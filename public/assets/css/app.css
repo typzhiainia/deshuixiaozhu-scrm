@@ -753,60 +753,6 @@ details.inline-form summary { user-select: none; }
     vertical-align: middle;
 }
 
-/* 号码归属地筛选：默认收起，选中地区后自动展开，不常驻占用版面 */
-.area-panel { border-top: 1px solid var(--border-soft); }
-.area-panel > summary {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 18px;
-    cursor: pointer;
-    list-style: none;
-    font-size: 12.5px;
-    color: var(--text-soft);
-    user-select: none;
-}
-.area-panel > summary::-webkit-details-marker { display: none; }
-.area-panel > summary::before {
-    content: '';
-    width: 0; height: 0;
-    border-left: 5px solid currentColor;
-    border-top: 4px solid transparent;
-    border-bottom: 4px solid transparent;
-    opacity: .55;
-    transition: transform .18s ease;
-}
-.area-panel[open] > summary::before { transform: rotate(90deg); }
-.area-panel > summary:hover { background: #fafbfc; }
-.area-panel-name { font-weight: 600; }
-.area-panel-current {
-    padding: 1px 9px;
-    border-radius: 99px;
-    background: var(--primary-soft);
-    color: #174ea6;
-    font-size: 12px;
-}
-.area-panel-hint { color: var(--text-mute); }
-.area-panel-body {
-    padding: 2px 18px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.area-chips-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-}
-.chip-title {
-    min-width: 28px;
-    font-size: 12px;
-    color: var(--text-mute);
-    margin-right: 2px;
-    white-space: nowrap;
-}
-
 /* 报表：当前筛选行高亮 + 合计行 */
 table.table tbody tr.row-active { background: #eef4ff; }
 table.table tfoot th {

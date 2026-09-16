@@ -47,55 +47,6 @@ $summaryTotal = array_sum($statusSummary);
         <a class="btn btn-sm <?= ($filters['scope'] ?? '') === 'stalled' ? 'btn-primary' : '' ?>" href="<?= e(url('/customers', array_merge($baseQuery, ['scope' => 'stalled']))) ?>">超期未跟进</a>
         <a class="btn btn-sm" href="<?= e(url('/customers')) ?>">重置</a>
     </div>
-
-    <?php
-    // 归属地筛选默认收起，避免常驻占用界面；仅在已选中地区时自动展开并回显条件
-    $currentProvince = (string) ($filters['province'] ?? '');
-    $currentCity     = (string) ($filters['city'] ?? '');
-    $areaActive      = $currentProvince !== '' || $currentCity !== '';
-    $areaQuery       = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
-    ?>
-    <?php if ($provinceStats): ?>
-        <details class="area-panel"<?= $areaActive ? ' open' : '' ?>>
-            <summary>
-                <span class="area-panel-name">号码归属地</span>
-                <?php if ($areaActive): ?>
-                    <span class="area-panel-current"><?= e($currentProvince !== '' ? $currentProvince : '全部省份') ?><?= $currentCity !== '' ? ' · ' . e($currentCity) : '' ?></span>
-                <?php else: ?>
-                    <span class="area-panel-hint"><?= count($provinceStats) ?> 个省份 / <?= (int) $areaIdentified ?> 条已识别</span>
-                <?php endif; ?>
-            </summary>
-            <div class="area-panel-body">
-                <div class="area-chips-row">
-                    <span class="chip-title">省份</span>
-                    <a class="btn btn-sm <?= $currentProvince === '' ? 'btn-primary' : '' ?>"
-                       href="<?= e(url('/customers', $areaQuery)) ?>">
-                        全部 <span class="text-muted"><?= (int) $areaIdentified ?></span>
-                    </a>
-                    <?php foreach ($provinceStats as $province => $count): ?>
-                        <a class="btn btn-sm <?= $currentProvince === (string) $province ? 'btn-primary' : '' ?>"
-                           href="<?= e(url('/customers', array_merge($areaQuery, ['province' => $province]))) ?>">
-                            <?= e($province) ?> <span class="text-muted"><?= (int) $count ?></span>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-
-                <?php if ($currentProvince !== '' && !empty($cityStats[$currentProvince])): ?>
-                    <div class="area-chips-row">
-                        <span class="chip-title">城市</span>
-                        <a class="btn btn-sm <?= $currentCity === '' ? 'btn-primary' : '' ?>"
-                           href="<?= e(url('/customers', array_merge($areaQuery, ['province' => $currentProvince]))) ?>">不限</a>
-                        <?php foreach ($cityStats[$currentProvince] as $city => $count): ?>
-                            <a class="btn btn-sm <?= $currentCity === (string) $city ? 'btn-primary' : '' ?>"
-                               href="<?= e(url('/customers', array_merge($areaQuery, ['province' => $currentProvince, 'city' => $city]))) ?>">
-                                <?= e($city) ?> <span class="text-muted"><?= (int) $count ?></span>
-                            </a>
-                        <?php endforeach; ?>
-                    </div>
-                <?php endif; ?>
-            </div>
-        </details>
-    <?php endif; ?>
 </div>
 
 <form class="filter-bar" method="get" action="<?= e(url('/customers')) ?>" data-autosubmit>
@@ -147,6 +98,30 @@ $summaryTotal = array_sum($statusSummary);
                 <option value="">全部</option>
                 <?php foreach ($departments as $id => $name): ?>
                     <option value="<?= (int) $id ?>" <?= (string) ($filters['department_id'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    <?php endif; ?>
+    <?php if ($provinceStats): ?>
+        <div class="f-item">
+            <label>归属地省份</label>
+            <select name="province" data-area-province>
+                <option value="">全部</option>
+                <?php foreach (array_keys($provinceStats) as $province): ?>
+                    <option value="<?= e($province) ?>" <?= ($filters['province'] ?? '') === (string) $province ? 'selected' : '' ?>><?= e($province) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="f-item">
+            <label>归属地城市</label>
+            <select name="city" data-area-city data-area-from="province" title="请先选择省份">
+                <option value="">全部</option>
+                <?php foreach ($cityStats as $province => $cities): ?>
+                    <optgroup label="<?= e($province) ?>" data-area-group="<?= e($province) ?>">
+                        <?php foreach (array_keys($cities) as $city): ?>
+                            <option value="<?= e($city) ?>" data-area-group="<?= e($province) ?>" <?= ($filters['city'] ?? '') === (string) $city ? 'selected' : '' ?>><?= e($city) ?></option>
+                        <?php endforeach; ?>
+                    </optgroup>
                 <?php endforeach; ?>
             </select>
         </div>
