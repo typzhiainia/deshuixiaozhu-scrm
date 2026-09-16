@@ -231,9 +231,17 @@ if (!function_exists('json_response')) {
 }
 
 if (!function_exists('old')) {
+    /**
+     * 读取上次提交的回填值
+     *
+     * 回填数据按「目标页面」分桶存放：不同表单的字段名可能重名
+     * （比如角色表单和客资表单都有 name、员工表单和客资表单都有 real_name），
+     * 不隔离就会把 A 表单的值回填进 B 表单，甚至把用户填好的字段清空。
+     */
     function old(string $key, $default = '')
     {
-        return $_SESSION['__old'][$key] ?? $default;
+        $bucket = $_SESSION['__old'][current_path()] ?? [];
+        return is_array($bucket) ? ($bucket[$key] ?? $default) : $default;
     }
 }
 
@@ -262,40 +270,44 @@ if (!function_exists('take_flashes')) {
 
 if (!function_exists('flash_errors')) {
     /**
-     * 记录表单校验错误
+     * 记录表单校验错误，按目标页面归档
      */
-    function flash_errors(array $errors): void
+    function flash_errors(array $errors, ?string $scope = null): void
     {
-        $_SESSION['__errors'] = $errors;
+        $_SESSION['__errors'][$scope ?? current_path()] = $errors;
     }
 }
 
 if (!function_exists('take_errors')) {
+    /**
+     * 取出当前页面的校验错误（取完即清，不会串到别的表单）
+     */
     function take_errors(): array
     {
-        $errors = $_SESSION['__errors'] ?? [];
-        unset($_SESSION['__errors']);
+        $scope  = current_path();
+        $errors = $_SESSION['__errors'][$scope] ?? [];
+        unset($_SESSION['__errors'][$scope]);
         return $errors;
     }
 }
 
 if (!function_exists('flash_old')) {
     /**
-     * 记住上次提交的输入，便于表单回填
+     * 记住上次提交的输入，便于表单回填（按目标页面归档）
      */
-    function flash_old(array $data): void
+    function flash_old(array $data, ?string $scope = null): void
     {
         foreach (['_token', 'password', 'password_confirmation', 'new_password', 'new_password_confirmation'] as $secret) {
             unset($data[$secret]);
         }
-        $_SESSION['__old'] = $data;
+        $_SESSION['__old'][$scope ?? current_path()] = $data;
     }
 }
 
 if (!function_exists('clear_old')) {
     function clear_old(): void
     {
-        unset($_SESSION['__old']);
+        unset($_SESSION['__old'][current_path()]);
     }
 }
 

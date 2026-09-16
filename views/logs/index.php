@@ -61,7 +61,7 @@ $userMap = $users;
                         <th class="nowrap">操作人</th>
                         <th class="nowrap">模块</th>
                         <th class="nowrap">操作</th>
-                        <th>详情</th>
+                        <th class="col-grow">详情</th>
                         <th class="nowrap">IP</th>
                     </tr>
                     </thead>
@@ -77,7 +77,7 @@ $userMap = $users;
                             </td>
                             <td class="nowrap"><span class="tag"><?= e($row['module']) ?></span></td>
                             <td class="nowrap"><?= e($row['action']) ?></td>
-                            <td class="text-soft"><?= e($row['detail']) ?></td>
+                            <td class="text-soft col-grow"><?= e($row['detail']) ?></td>
                             <td class="nowrap text-muted"><?= e($row['ip']) ?></td>
                         </tr>
                     <?php endforeach; ?>

@@ -93,7 +93,7 @@ $baseQuery = query_string($filters);
                             <th class="nowrap">状态</th>
                             <th class="nowrap">意向</th>
                             <th class="nowrap">渠道</th>
-                            <th>跟进备注</th>
+                            <th class="col-grow">跟进备注</th>
                             <th class="nowrap"></th>
                         </tr>
                         </thead>
@@ -116,7 +116,7 @@ $baseQuery = query_string($filters);
                                 <td class="nowrap"><?= badge('statuses', $row['status_after']) ?></td>
                                 <td class="nowrap"><?= badge('intents', $row['intent']) ?></td>
                                 <td class="nowrap text-soft"><?= e($row['source'] ?: '—') ?></td>
-                                <td style="min-width:260px"><?= e(str_limit($row['content'], 120)) ?></td>
+                                <td class="col-grow" style="min-width:260px"><?= e(str_limit($row['content'], 120)) ?></td>
                                 <td class="nowrap">
                                     <?php if (\App\Support\Acl::can('followup.delete')): ?>
                                         <form method="post" action="<?= e(url('/followups/' . $row['id'] . '/delete')) ?>" style="margin:0"

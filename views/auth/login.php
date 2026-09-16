@@ -8,6 +8,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="login-url" content="<?= e(url('/login')) ?>">
     <title>登录 · <?= e(config('app.name')) ?></title>
     <?php $cssVer = @filemtime(BASE_PATH . '/public/assets/css/app.css') ?: 1; ?>
     <?php $jsVer = @filemtime(BASE_PATH . '/public/assets/js/app.js') ?: 1; ?>

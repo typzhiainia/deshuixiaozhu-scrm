@@ -48,37 +48,53 @@ $summaryTotal = array_sum($statusSummary);
         <a class="btn btn-sm" href="<?= e(url('/customers')) ?>">重置</a>
     </div>
 
+    <?php
+    // 归属地筛选默认收起，避免常驻占用界面；仅在已选中地区时自动展开并回显条件
+    $currentProvince = (string) ($filters['province'] ?? '');
+    $currentCity     = (string) ($filters['city'] ?? '');
+    $areaActive      = $currentProvince !== '' || $currentCity !== '';
+    $areaQuery       = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
+    ?>
     <?php if ($provinceStats): ?>
-        <?php $currentProvince = (string) ($filters['province'] ?? ''); ?>
-        <div class="card-body area-chips">
-            <span class="chip-title">号码归属地</span>
-            <a class="btn btn-sm <?= $currentProvince === '' ? 'btn-primary' : '' ?>"
-               href="<?= e(url('/customers', array_diff_key($baseQuery, ['province' => 1, 'city' => 1]))) ?>">
-                全部 <span class="text-muted"><?= (int) $areaIdentified ?></span>
-            </a>
-            <?php foreach ($provinceStats as $province => $count): ?>
-                <a class="btn btn-sm <?= $currentProvince === (string) $province ? 'btn-primary' : '' ?>"
-                   href="<?= e(url('/customers', array_merge(array_diff_key($baseQuery, ['city' => 1]), ['province' => $province]))) ?>">
-                    <?= e($province) ?> <span class="text-muted"><?= (int) $count ?></span>
-                </a>
-            <?php endforeach; ?>
-        </div>
-
-        <?php if ($currentProvince !== '' && !empty($cityStats[$currentProvince])): ?>
-            <div class="card-body area-chips area-chips-sub">
-                <span class="chip-title"><?= e($currentProvince) ?> · 城市</span>
-                <a class="btn btn-sm <?= empty($filters['city']) ? 'btn-primary' : '' ?>"
-                   href="<?= e(url('/customers', array_merge(array_diff_key($baseQuery, ['city' => 1]), ['province' => $currentProvince]))) ?>">
-                    不限
-                </a>
-                <?php foreach ($cityStats[$currentProvince] as $city => $count): ?>
-                    <a class="btn btn-sm <?= ($filters['city'] ?? '') === (string) $city ? 'btn-primary' : '' ?>"
-                       href="<?= e(url('/customers', array_merge($baseQuery, ['province' => $currentProvince, 'city' => $city]))) ?>">
-                        <?= e($city) ?> <span class="text-muted"><?= (int) $count ?></span>
+        <details class="area-panel"<?= $areaActive ? ' open' : '' ?>>
+            <summary>
+                <span class="area-panel-name">号码归属地</span>
+                <?php if ($areaActive): ?>
+                    <span class="area-panel-current"><?= e($currentProvince !== '' ? $currentProvince : '全部省份') ?><?= $currentCity !== '' ? ' · ' . e($currentCity) : '' ?></span>
+                <?php else: ?>
+                    <span class="area-panel-hint"><?= count($provinceStats) ?> 个省份 / <?= (int) $areaIdentified ?> 条已识别</span>
+                <?php endif; ?>
+            </summary>
+            <div class="area-panel-body">
+                <div class="area-chips-row">
+                    <span class="chip-title">省份</span>
+                    <a class="btn btn-sm <?= $currentProvince === '' ? 'btn-primary' : '' ?>"
+                       href="<?= e(url('/customers', $areaQuery)) ?>">
+                        全部 <span class="text-muted"><?= (int) $areaIdentified ?></span>
                     </a>
-                <?php endforeach; ?>
+                    <?php foreach ($provinceStats as $province => $count): ?>
+                        <a class="btn btn-sm <?= $currentProvince === (string) $province ? 'btn-primary' : '' ?>"
+                           href="<?= e(url('/customers', array_merge($areaQuery, ['province' => $province]))) ?>">
+                            <?= e($province) ?> <span class="text-muted"><?= (int) $count ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+
+                <?php if ($currentProvince !== '' && !empty($cityStats[$currentProvince])): ?>
+                    <div class="area-chips-row">
+                        <span class="chip-title">城市</span>
+                        <a class="btn btn-sm <?= $currentCity === '' ? 'btn-primary' : '' ?>"
+                           href="<?= e(url('/customers', array_merge($areaQuery, ['province' => $currentProvince]))) ?>">不限</a>
+                        <?php foreach ($cityStats[$currentProvince] as $city => $count): ?>
+                            <a class="btn btn-sm <?= $currentCity === (string) $city ? 'btn-primary' : '' ?>"
+                               href="<?= e(url('/customers', array_merge($areaQuery, ['province' => $currentProvince, 'city' => $city]))) ?>">
+                                <?= e($city) ?> <span class="text-muted"><?= (int) $count ?></span>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
             </div>
-        <?php endif; ?>
+        </details>
     <?php endif; ?>
 </div>
 
@@ -188,7 +204,7 @@ $summaryTotal = array_sum($statusSummary);
                 <table class="table">
                     <thead>
                     <tr>
-                        <th class="nowrap">客户</th>
+                        <th class="nowrap col-grow">客户</th>
                         <th class="nowrap">联系方式</th>
                         <th class="nowrap">渠道来源</th>
                         <th class="nowrap">状态</th>
@@ -203,7 +219,7 @@ $summaryTotal = array_sum($statusSummary);
                     <tbody>
                     <?php foreach ($items as $row): ?>
                         <tr>
-                            <td>
+                            <td class="col-grow">
                                 <div class="cell-main"><a href="<?= e(url('/customers/' . $row['id'])) ?>"><?= e($row['name']) ?></a></div>
                                 <div class="cell-sub"><?= e($row['company'] ?: '—') ?> · #<?= (int) $row['id'] ?></div>
                             </td>

@@ -36,9 +36,22 @@ abstract class Controller
             return;
         }
         $token = (string) ($_POST['_token'] ?? '');
-        if ($token === '' || !hash_equals((string) ($_SESSION['__csrf'] ?? ''), $token)) {
-            abort(419, '页面已过期或重复提交，请返回重试。');
+        if ($token !== '' && hash_equals((string) ($_SESSION['__csrf'] ?? ''), $token)) {
+            return;
         }
+
+        // 退出登录不因令牌过期而失败：页面开着太久、会话被回收后令牌自然对不上，
+        // 若此时拒绝请求，用户会卡在「点了退出没反应」的状态里出不去。
+        // 退出本身只是丢弃会话、不改动任何数据，因此这里直接完成退出。
+        if (current_path() === '/logout') {
+            Auth::logout();
+            if (is_ajax()) {
+                json_response(['ok' => true, 'message' => '已退出登录', 'redirect' => url('/login')]);
+            }
+            redirect('/login');
+        }
+
+        abort(419, '页面已过期或重复提交，请返回重试。');
     }
 
     protected function view(string $template, array $data = [], ?string $layout = 'layouts.app'): void
@@ -106,6 +119,10 @@ abstract class Controller
 
     /**
      * 校验失败时回填并返回
+     *
+     * AJAX 场景下 errors 保持「字段 => 提示」的结构返回：
+     * 只回一个拍平的列表，前端就没法定位到底是哪个字段没过校验，
+     * 用户只能看到一句笼统的「XX 不能为空」而不知道改哪里。
      */
     protected function redirectWithErrors(string $path, array $errors, array $input = []): void
     {
@@ -113,11 +130,11 @@ abstract class Controller
             json_response([
                 'ok'      => false,
                 'message' => implode('；', $errors),
-                'errors'  => array_values($errors),
+                'errors'  => $errors,
             ], 422);
         }
-        flash_errors($errors);
-        flash_old($input);
+        flash_errors($errors, $path);
+        flash_old($input, $path);
         redirect($path);
     }
 }

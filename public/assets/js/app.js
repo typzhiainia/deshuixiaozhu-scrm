@@ -348,13 +348,80 @@
     }
 
     /* ------------------------------------------------------------
+     * 字段级校验错误
+     *
+     * 服务端返回的是「字段 => 提示」，这里把它落到对应控件上：
+     * 只弹一句合并后的提示，用户根本看不出是哪个字段没过校验，
+     * 就会出现「我明明填了却说没填」的困惑。
+     * ---------------------------------------------------------- */
+    function loginUrl() {
+        var meta = doc.querySelector('meta[name="login-url"]');
+        return meta ? meta.getAttribute('content') : '/login';
+    }
+
+    function isLoginUrl(url) {
+        try {
+            return new URL(url, location.href).pathname === new URL(loginUrl(), location.href).pathname;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function clearFieldErrors(form) {
+        Array.prototype.forEach.call(form.querySelectorAll('.has-error'), function (el) {
+            el.classList.remove('has-error');
+        });
+        Array.prototype.forEach.call(form.querySelectorAll('[data-field-error]'), function (el) {
+            el.remove();
+        });
+    }
+
+    function showFieldErrors(form, errors) {
+        if (!errors || Object.prototype.toString.call(errors) !== '[object Object]') {
+            return false;    // 数组形式的错误无法定位字段，只走 Toast
+        }
+        var first = null;
+
+        Object.keys(errors).forEach(function (name) {
+            var el = form.querySelector('[name="' + name.replace(/"/g, '\\"') + '"]');
+            if (!el) { return; }
+            el.classList.add('has-error');
+
+            var box = doc.createElement('div');
+            box.className = 'err';
+            box.setAttribute('data-field-error', '1');
+            box.textContent = errors[name];
+
+            var holder = el.closest ? el.closest('.field') : null;
+            if (holder) {
+                holder.appendChild(box);
+            } else if (el.insertAdjacentElement) {
+                el.insertAdjacentElement('afterend', box);
+            }
+
+            if (!first) { first = el; }
+        });
+
+        if (first) {
+            // 滚动并聚焦到第一个出错的字段，用户一眼就能看到要改哪里
+            if (first.scrollIntoView) { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+            if (first.focus) {
+                try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /* ------------------------------------------------------------
      * 无刷新提交
      * ---------------------------------------------------------- */
     function sendForm(form, submitter) {
         var mode = form.getAttribute('data-ajax') || 'redirect';
         var btn = submitter || form.querySelector('button[type="submit"]');
         // 按钮可通过 formaction 覆盖表单默认地址（如"删除角色"按钮）
-        var action = (btn && btn.formAction) || form.action;
+        var action = (btn && btn.getAttribute && btn.getAttribute('formaction')) || form.action;
+        clearFieldErrors(form);
         setBusy(btn, true);
         progressStart();
 
@@ -367,11 +434,27 @@
             },
             credentials: 'same-origin'
         }).then(function (res) {
+            // 401/419 说明登录态已失效（会话被回收、页面放太久），
+            // 这类响应不带 ok 字段，必须单独识别，否则只会停原地报「操作失败」
+            if (res.status === 401 || res.status === 419) {
+                return res.json().catch(function () { return null; }).then(function (payload) {
+                    return {
+                        __reauth: true,
+                        message: (payload && (payload.message || payload.error)) || ''
+                    };
+                });
+            }
             return res.json().catch(function () { return null; });
         }).then(function (data) {
             setBusy(btn, false);
             // 局部刷新模式下进度条交给 refreshList 收尾，避免进度条闪回
             if (!data || !data.ok || mode !== 'list') { progressDone(); }
+
+            if (data && data.__reauth) {
+                stashFlash('warning', data.message || '登录状态已失效，请重新登录');
+                location.replace(loginUrl());
+                return;
+            }
 
             if (!data) {
                 // 非 JSON 响应（例如调试页 / 500），退回传统整页提交
@@ -397,13 +480,23 @@
                     location.reload();
                     return;
                 }
-                location.assign(data.redirect || location.href);
+                var target = data.redirect || location.href;
+                // 退出登录这类跳登录页的场景用 replace：否则「后退」又能回到已退出的页面
+                if (isLoginUrl(target)) {
+                    location.replace(target);
+                } else {
+                    location.assign(target);
+                }
                 return;
             }
 
+            var marked = showFieldErrors(form, data.errors);
             toast('error', data.message || '操作失败，请稍后重试');
-            form.classList.add('shake');
-            setTimeout(function () { form.classList.remove('shake'); }, 420);
+            if (!marked) {
+                // 定位不到具体字段时，抖动整个表单给出反馈
+                form.classList.add('shake');
+                setTimeout(function () { form.classList.remove('shake'); }, 420);
+            }
         }).catch(function () {
             setBusy(btn, false);
             progressDone();

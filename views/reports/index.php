@@ -68,28 +68,30 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
             <?php endforeach; ?>
         </select>
     </div>
-    <div class="f-item">
-        <label>归属地省份</label>
-        <select name="province" data-area-province>
-            <option value="">全部</option>
-            <?php foreach (array_keys($provinceStats) as $province): ?>
-                <option value="<?= e($province) ?>" <?= ($filters['province'] ?? '') === (string) $province ? 'selected' : '' ?>><?= e($province) ?></option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-    <div class="f-item">
-        <label>归属地城市</label>
-        <select name="city" data-area-city data-area-from="province" title="请先选择省份">
-            <option value="">全部</option>
-            <?php foreach ($cityStats as $province => $cities): ?>
-                <optgroup label="<?= e($province) ?>" data-area-group="<?= e($province) ?>">
-                    <?php foreach (array_keys($cities) as $city): ?>
-                        <option value="<?= e($city) ?>" data-area-group="<?= e($province) ?>" <?= ($filters['city'] ?? '') === (string) $city ? 'selected' : '' ?>><?= e($city) ?></option>
-                    <?php endforeach; ?>
-                </optgroup>
-            <?php endforeach; ?>
-        </select>
-    </div>
+    <?php if ($provinceStats): ?>
+        <div class="f-item">
+            <label>归属地省份</label>
+            <select name="province" data-area-province>
+                <option value="">全部</option>
+                <?php foreach (array_keys($provinceStats) as $province): ?>
+                    <option value="<?= e($province) ?>" <?= ($filters['province'] ?? '') === (string) $province ? 'selected' : '' ?>><?= e($province) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="f-item">
+            <label>归属地城市</label>
+            <select name="city" data-area-city data-area-from="province" title="请先选择省份">
+                <option value="">全部</option>
+                <?php foreach ($cityStats as $province => $cities): ?>
+                    <optgroup label="<?= e($province) ?>" data-area-group="<?= e($province) ?>">
+                        <?php foreach (array_keys($cities) as $city): ?>
+                            <option value="<?= e($city) ?>" data-area-group="<?= e($province) ?>" <?= ($filters['city'] ?? '') === (string) $city ? 'selected' : '' ?>><?= e($city) ?></option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    <?php endif; ?>
     <div class="f-actions">
         <?php /* 隐藏提交按钮：条件变化即自动刷新，这里只为保留回车提交与无脚本兜底 */ ?>
         <button class="visually-hidden" type="submit">生成报表</button>
@@ -249,6 +251,8 @@ if (!empty($filters['province']) && !empty($cityStats[$filters['province']])) {
 }
 $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
 ?>
+<?php /* 无归属地数据时整块不展示，避免空卡片白占版面 */ ?>
+<?php if ($provinceStats): ?>
 <div class="card">
     <div class="card-head">
         <span>客户号码归属地分布</span>
@@ -256,9 +260,6 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
         <span class="text-muted" style="font-size:12.5px">按客户手机号号段自动识别，已识别 <?= (int) $areaIdentified ?> 条</span>
     </div>
     <div class="card-body">
-        <?php if (!$provinceStats): ?>
-            <div class="text-muted">统计区间内暂无可识别的号码归属地</div>
-        <?php else: ?>
             <div class="grid grid-2">
                 <div class="table-wrap">
                     <table class="table">
@@ -309,9 +310,9 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
                     </table>
                 </div>
             </div>
-        <?php endif; ?>
     </div>
 </div>
+<?php endif; ?>
 
 <div class="card">
     <div class="card-head">

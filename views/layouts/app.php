@@ -54,6 +54,7 @@ $navGroups = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="login-url" content="<?= e(url('/login')) ?>">
     <title><?= e($title) ?> · <?= e(config('app.name')) ?></title>
     <?php
     $cssVer = @filemtime(BASE_PATH . '/public/assets/css/app.css') ?: 1;
@@ -106,7 +107,7 @@ $navGroups = [
                 </div>
                 <form method="post" action="<?= e(url('/logout')) ?>" style="margin:0" data-ajax="redirect">
                     <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-sm btn-outlined">退出</button>
+                    <button type="submit" class="btn btn-sm btn-outlined" formaction="<?= e(url('/logout')) ?>" formmethod="post">退出</button>
                 </form>
             <?php endif; ?>
         </header>

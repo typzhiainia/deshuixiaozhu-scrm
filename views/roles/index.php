@@ -92,11 +92,11 @@ use App\Models\Role;
                 <div class="form-grid">
                     <div class="field">
                         <label>角色名称 <span class="req">*</span></label>
-                        <input type="text" name="name" required maxlength="30" placeholder="如：电销专员">
+                        <input type="text" name="name" value="<?= e(old('name')) ?>" required maxlength="30" placeholder="如：电销专员">
                     </div>
                     <div class="field">
                         <label>角色标识 <span class="req">*</span></label>
-                        <input type="text" name="code" required maxlength="20" placeholder="如：telesales">
+                        <input type="text" name="code" value="<?= e(old('code')) ?>" required maxlength="20" placeholder="如：telesales">
                         <div class="tip">3~20 位字母、数字或下划线，创建后不可修改</div>
                     </div>
                     <div class="field full">
