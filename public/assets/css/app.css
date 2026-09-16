@@ -189,6 +189,8 @@ a:hover { color: var(--primary-hover); text-decoration: none; }
     transition: box-shadow .2s;
 }
 .card:hover { box-shadow: var(--shadow-1); }
+/* 图表卡片允许浮层溢出：默认 overflow:hidden 会把提示框裁掉上下两端 */
+.card--chart { overflow: visible; }
 .card > .card-head {
     padding: 15px 20px;
     border-bottom: 1px solid var(--border-soft);
@@ -464,6 +466,154 @@ select {
 .bar-chart .col .b1 { background: #a8c7fa; border-radius: 3px 3px 0 0; }
 .bar-chart .col .b2 { background: #1a73e8; }
 .bar-chart .col .lb { font-size: 11px; color: var(--text-mute); white-space: nowrap; transform: scale(.9); }
+
+/* ============================================================
+   图表悬停提示
+   ============================================================ */
+
+/* 悬停热区：整列都要可命中，柱子太细时也能方便地指到 */
+.chart-hit {
+    position: relative;
+    outline: none;
+    transition: background-color .15s ease;
+}
+.chart-hit:hover, .chart-hit.is-active { background-color: rgba(26, 115, 232, .07); }
+.chart-hit:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
+
+/* 浮层：默认隐藏但保留占位（visibility 而非 display），
+   这样脚本能直接量出宽度来做边缘收敛 */
+.chart-tip {
+    position: absolute;
+    bottom: calc(100% + 7px);
+    left: 50%;
+    transform: translate(-50%, 5px);
+    min-width: 176px;
+    padding: 9px 12px;
+    background: rgba(32, 33, 36, .96);
+    color: #fff;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.75;
+    white-space: nowrap;
+    text-align: left;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .15s ease, transform .15s ease;
+    z-index: 30;
+}
+.chart-tip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: rgba(32, 33, 36, .96);
+}
+.chart-hit:hover > .chart-tip,
+.chart-hit.is-active > .chart-tip,
+.chart-hit:focus-visible > .chart-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+}
+/* 图表贴着视口顶部时上方放不下，翻到列下方显示 */
+.chart-tip.is-below {
+    bottom: auto;
+    top: calc(100% + 7px);
+    transform: translate(-50%, -5px);
+}
+.chart-tip.is-below::after {
+    top: auto;
+    bottom: 100%;
+    border-top-color: transparent;
+    border-bottom-color: rgba(32, 33, 36, .96);
+}
+.chart-hit:hover > .chart-tip.is-below,
+.chart-hit.is-active > .chart-tip.is-below,
+.chart-hit:focus-visible > .chart-tip.is-below {
+    transform: translate(-50%, 0);
+}
+.chart-tip .tip-head { display: block; font-weight: 600; margin-bottom: 5px; }
+.chart-tip .tip-head em { font-style: normal; font-weight: 400; color: #bdc1c6; margin-left: 6px; }
+.chart-tip .tip-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.chart-tip .tip-row i { font-style: normal; color: #bdc1c6; }
+.chart-tip .tip-row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart-tip .tip-row b.up { color: #81c995; }
+.chart-tip .tip-row b.down { color: #f28b82; }
+.chart-tip .tip-row b.flat { color: #bdc1c6; }
+
+/* ---------------- 成交趋势图 ---------------- */
+.chart-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 30px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+    border-bottom: 1px dashed var(--border-soft);
+}
+.chart-stat { display: flex; flex-direction: column; gap: 3px; }
+.chart-stat .k { font-size: 12px; color: var(--text-mute); }
+.chart-stat .v { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart-stat .v .sub { font-size: 11.5px; font-weight: 400; color: var(--text-mute); margin-left: 7px; }
+
+.trend-plot {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 170px;
+}
+.trend-col {
+    flex: 1;
+    height: 100%;
+    min-width: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    border-radius: 6px 6px 0 0;
+}
+.trend-bar {
+    width: 100%;
+    max-width: 28px;
+    min-height: 2px;
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, #4c8df6, #1a73e8);
+    transition: filter .15s ease;
+}
+.trend-col:hover .trend-bar, .trend-col.is-active .trend-bar { filter: brightness(1.15); }
+.trend-col .trend-bar.is-zero { background: #e8eaed; }
+
+/* 7 日移动平均线：用百分比坐标 + 非缩放描边，随容器宽度自适应且线宽不变形 */
+.trend-line {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+.trend-line polyline {
+    fill: none;
+    stroke: #f9ab00;
+    stroke-width: 2;
+    stroke-dasharray: 5 4;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.trend-axis {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--text-mute);
+}
+.trend-legend { display: inline-flex; align-items: center; gap: 6px; }
+.trend-legend i { display: inline-block; width: 16px; height: 0; border-top: 2px dashed #f9ab00; }
 
 .kv-list { display: flex; flex-direction: column; }
 .kv-list .kv { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px dashed var(--border-soft); font-size: 13px; }

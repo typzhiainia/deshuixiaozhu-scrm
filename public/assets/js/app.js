@@ -237,6 +237,8 @@
                 var tone = el.getAttribute('data-flash-alert') || 'info';
                 setTimeout(function () { toast(tone, el.textContent.trim()); }, i * 150);
             });
+            // 新换上的图表节点需要重新绑定悬停提示
+            initCharts(doc);
             syncFilterForm(url);
             // 翻页/切换视图产生新的历史记录；筛选条件变化只覆盖当前记录，
             // 避免边打字边堆叠历史，导致"后退"要按十几次
@@ -412,6 +414,65 @@
         }
         return false;
     }
+
+    /* ------------------------------------------------------------
+     * 图表悬停提示
+     *
+     * 显隐完全交给 CSS（:hover / :focus-visible），脚本只补一件事：
+     * 靠近图表左右边缘时把浮层往回收，避免贴边的点提示被裁掉或溢出。
+     * 这样即使脚本没跑起来，鼠标悬停依然能看到数值。
+     * ---------------------------------------------------------- */
+    function positionChartTip(col) {
+        var tip = col.querySelector('.chart-tip');
+        if (!tip || !tip.offsetWidth) { return; }
+
+        var plot = col.closest ? col.closest('[data-chart]') : null;
+        if (!plot) { return; }
+
+        var colRect = col.getBoundingClientRect();
+
+        // 垂直方向：图表贴着视口顶部时上方放不下，翻到列下方显示
+        if (colRect.top - tip.offsetHeight - 12 < 0) {
+            tip.classList.add('is-below');
+        } else {
+            tip.classList.remove('is-below');
+        }
+
+        // 水平方向：靠近图表左右边缘时把浮层往回收，避免溢出
+        var plotRect = plot.getBoundingClientRect();
+        var half     = tip.offsetWidth / 2;
+        var center   = colRect.left + colRect.width / 2;
+        var min      = plotRect.left + half + 4;
+        var max      = plotRect.right - half - 4;
+        // 图表太窄放不下时保持居中，不做收敛
+        var target   = max > min ? Math.min(Math.max(center, min), max) : center;
+
+        tip.style.left = (target - colRect.left) + 'px';
+    }
+
+    function initCharts(root) {
+        var scope = root && root.querySelectorAll ? root : doc;
+        Array.prototype.forEach.call(scope.querySelectorAll('.chart-hit'), function (col) {
+            if (col.getAttribute('data-chart-bound') === '1') { return; }
+            col.setAttribute('data-chart-bound', '1');
+
+            var show = function () {
+                col.classList.add('is-active');
+                positionChartTip(col);
+            };
+            var hide = function () { col.classList.remove('is-active'); };
+
+            col.addEventListener('mouseenter', show);
+            col.addEventListener('mouseleave', hide);
+            col.addEventListener('focus', show);
+            col.addEventListener('blur', hide);
+        });
+    }
+
+    /* 窗口尺寸变化时，正在展示的浮层要重新收敛位置 */
+    window.addEventListener('resize', function () {
+        Array.prototype.forEach.call(doc.querySelectorAll('.chart-hit.is-active'), positionChartTip);
+    });
 
     /* ------------------------------------------------------------
      * 无刷新提交
@@ -646,6 +707,9 @@
 
         // 归属地「省份 / 城市」联动初始状态
         Array.prototype.forEach.call(doc.querySelectorAll('form[data-autosubmit]'), syncAreaSelect);
+
+        // 图表悬停提示
+        initCharts(doc);
 
         // 服务端已渲染的提示，统一收敛成 Toast 并带自动消失
         Array.prototype.forEach.call(doc.querySelectorAll('[data-flash-alert]'), function (el, i) {

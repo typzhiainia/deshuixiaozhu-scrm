@@ -109,7 +109,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     <div class="stat slate"><div class="accent"></div><div class="label">跟进记录</div><div class="value"><?= (int) $followTotal ?></div><div class="hint">区间内跟进总量</div></div>
 </div>
 
-<div class="card">
+<div class="card card--chart">
     <div class="card-head">
         <span>新增 / 成交趋势</span>
         <div class="spacer"></div>
@@ -117,9 +117,8 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
         <span class="tag"><span style="display:inline-block;width:8px;height:8px;background:#2563eb;border-radius:2px"></span> 成交</span>
     </div>
     <div class="card-body">
-        <?php if (count($trend) > 60): ?>
-            <div class="text-muted">区间过长（<?= count($trend) ?> 天），仅展示最近 60 天趋势，请缩小查询区间查看细节。</div>
-            <?php $trend = array_slice($trend, -60); ?>
+        <?php if ($trendNote !== ''): ?>
+            <div class="text-muted" style="margin-bottom:10px"><?= e($trendNote) ?></div>
         <?php endif; ?>
         <?php
         $hasTrend = false;
@@ -132,23 +131,122 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
                 <div class="big">📈</div>统计区间内暂无新增或成交记录，可调整日期范围查看
             </div>
         <?php else: ?>
-            <div class="bar-chart">
+            <div class="bar-chart" data-chart="overview">
                 <?php foreach ($trend as $t): ?>
                     <?php
                     $h1 = round((int) $t['created'] / $maxTrend * 100);
                     $h2 = round((int) $t['deal'] / $maxTrend * 100);
                     ?>
-                    <div class="col" title="<?= e($t['date']) ?>：新增 <?= (int) $t['created'] ?>，成交 <?= (int) $t['deal'] ?>">
+                    <div class="col chart-hit" tabindex="0">
                         <div class="stack">
                             <div class="b2" style="height:<?= $h2 ?>%"></div>
                             <div class="b1" style="height:<?= $h1 ?>%"></div>
                         </div>
+                        <span class="chart-tip" role="tooltip">
+                            <span class="tip-head"><?= e($t['date']) ?></span>
+                            <span class="tip-row"><i>新增客资</i><b><?= (int) $t['created'] ?> 条</b></span>
+                            <span class="tip-row"><i>成交数量</i><b><?= (int) $t['deal'] ?> 单</b></span>
+                        </span>
                     </div>
                 <?php endforeach; ?>
             </div>
             <div class="flex" style="justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:6px">
                 <span><?= e($trend[0]['date']) ?></span>
                 <span><?= e(end($trend)['date']) ?></span>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<?php
+// 成交趋势：柱状为每日成交，虚线为 7 日移动平均（趋势值）
+$maxDeal   = 1;
+$dealCount = count($dealTrend);
+foreach ($dealTrend as $row) {
+    $maxDeal = max($maxDeal, (int) $row['deal']);
+}
+$maPoints = [];
+foreach ($dealTrend as $i => $row) {
+    // 折线用 0~100 百分比坐标：x 取列中心，y 由 7 日均值归一化。
+    // 配合 vector-effect="non-scaling-stroke"，容器变宽时线宽不会被拉变形。
+    $x = $dealCount > 0 ? round(($i + 0.5) / $dealCount * 100, 3) : 0.0;
+    $y = round(100 - ((float) $row['avg7'] / $maxDeal * 100), 3);
+    $maPoints[] = $x . ',' . $y;
+}
+$hasDeal = false;
+foreach ($dealTrend as $row) {
+    if ((int) $row['deal'] > 0) { $hasDeal = true; break; }
+}
+$directions = ['up' => ['上行', 'green'], 'down' => ['下行', 'red'], 'flat' => ['震荡', 'slate']];
+[$dirLabel, $dirTone] = $directions[$dealSummary['direction']] ?? ['震荡', 'slate'];
+// 摘要统计的是「图表窗口内」的数字：区间被裁剪时要如实标注，否则"区间成交"会让人以为是全区间
+$dealScopeLabel = $trendNote !== '' ? '近 ' . (int) $dealSummary['days'] . ' 天' : '区间';
+?>
+<div class="card card--chart">
+    <div class="card-head">
+        <span>成交趋势</span>
+        <div class="spacer"></div>
+        <span class="badge badge-<?= e($dirTone) ?>">趋势<?= e($dirLabel) ?></span>
+    </div>
+    <div class="card-body">
+        <?php if ($trendNote !== ''): ?>
+            <div class="text-muted" style="margin-bottom:10px"><?= e($trendNote) ?></div>
+        <?php endif; ?>
+        <?php if (!$dealTrend || !$hasDeal): ?>
+            <div class="empty" style="padding:34px">
+                <div class="big">📊</div>统计区间内暂无成交记录，可调整日期范围查看
+            </div>
+        <?php else: ?>
+            <div class="chart-summary">
+                <div class="chart-stat"><span class="k"><?= e($dealScopeLabel) ?>成交</span><span class="v"><?= (int) $dealSummary['total'] ?> 单</span></div>
+                <div class="chart-stat"><span class="k"><?= e($dealScopeLabel) ?>日均</span><span class="v"><?= e($dealSummary['average']) ?> 单</span></div>
+                <div class="chart-stat">
+                    <span class="k">单日峰值</span>
+                    <span class="v"><?= (int) $dealSummary['peak'] ?> 单<span class="sub"><?= e($dealSummary['peak_date']) ?></span></span>
+                </div>
+                <div class="chart-stat">
+                    <span class="k">环比上升 / 下降</span>
+                    <span class="v"><?= (int) $dealSummary['up_days'] ?> / <?= (int) $dealSummary['down_days'] ?> 天</span>
+                </div>
+            </div>
+
+            <div class="trend-plot" data-chart="deal">
+                <?php if (count($maPoints) > 1): ?>
+                    <svg class="trend-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                        <polyline points="<?= e(implode(' ', $maPoints)) ?>" vector-effect="non-scaling-stroke"></polyline>
+                    </svg>
+                <?php endif; ?>
+                <?php foreach ($dealTrend as $row): ?>
+                    <?php $barHeight = round((int) $row['deal'] / $maxDeal * 100); ?>
+                    <div class="trend-col chart-hit" tabindex="0">
+                        <span class="trend-bar<?= (int) $row['deal'] === 0 ? ' is-zero' : '' ?>" style="height:<?= $barHeight ?>%"></span>
+                        <span class="chart-tip" role="tooltip">
+                            <span class="tip-head"><?= e($row['date']) ?><em><?= e($row['weekday']) ?></em></span>
+                            <span class="tip-row"><i>成交数量</i><b><?= (int) $row['deal'] ?> 单</b></span>
+                            <span class="tip-row"><i>当日新增</i><b><?= (int) $row['created'] ?> 条</b></span>
+                            <span class="tip-row"><i>成交占比</i><b><?= $row['ratio'] === null ? '—' : e($row['ratio']) . '%' ?></b></span>
+                            <span class="tip-row">
+                                <i>较前一日</i>
+                                <?php if ($row['delta'] === null): ?>
+                                    <b class="flat">—</b>
+                                <?php elseif ((int) $row['delta'] > 0): ?>
+                                    <b class="up">+<?= (int) $row['delta'] ?> ↑</b>
+                                <?php elseif ((int) $row['delta'] < 0): ?>
+                                    <b class="down"><?= (int) $row['delta'] ?> ↓</b>
+                                <?php else: ?>
+                                    <b class="flat">持平</b>
+                                <?php endif; ?>
+                            </span>
+                            <span class="tip-row"><i>7 日均值</i><b><?= e($row['avg7']) ?> 单</b></span>
+                            <span class="tip-row"><i>累计成交</i><b><?= (int) $row['cumulative'] ?> 单</b></span>
+                        </span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <div class="trend-axis">
+                <span><?= e($dealTrend[0]['date']) ?></span>
+                <span class="trend-legend"><i></i>7 日移动平均</span>
+                <span><?= e($dealTrend[$dealCount - 1]['date']) ?></span>
             </div>
         <?php endif; ?>
     </div>

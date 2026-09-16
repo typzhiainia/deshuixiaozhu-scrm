@@ -65,6 +65,15 @@ class ReportController extends Controller
 
         $trend = Customer::dailyTrend($filters, $range['from'], $range['to']);
 
+        // 区间过长时只展示最近 60 天，两个趋势图取同一窗口，避免口径不一致
+        $trendNote = '';
+        if (count($trend) > 60) {
+            $trendNote = '查询区间共 ' . count($trend) . ' 天，趋势图仅展示最近 60 天，可缩小日期范围查看细节。';
+            $trend = array_slice($trend, -60);
+        }
+        $dealTrend   = self::buildDealTrend($trend);
+        $dealSummary = self::summarizeDealTrend($dealTrend);
+
         // 号码归属地分布：排除省份 / 城市自身，选中某地区后其他地区仍然可见
         $areaFilters = $filters;
         unset($areaFilters['province'], $areaFilters['city']);
@@ -106,6 +115,9 @@ class ReportController extends Controller
             'performance'   => $performance,
             'departmentStats' => $departmentStats,
             'trend'         => $trend,
+            'trendNote'     => $trendNote,
+            'dealTrend'     => $dealTrend,
+            'dealSummary'   => $dealSummary,
             'followTotal'   => $followTotal,
             'followByType'  => $followByType,
             'followByUser'  => $followByUser,
@@ -160,6 +172,87 @@ class ReportController extends Controller
         csv_download('员工业绩报表_' . date('YmdHis') . '.csv', [
             '员工', '部门', '客资总数', '成交数', '意向数', '无效数', '待跟进', '成交率',
         ], $rows);
+    }
+
+    /**
+     * 成交趋势：把按天的成交数补全为可用于图表与悬停提示的指标
+     *
+     * 成交口径与 dailyTrend 保持一致：当天跟进记录中状态变为「已成交」的客资数（按客户去重）。
+     * 这里再算出环比、7 日移动平均、累计成交与当日成交占比，
+     * 让悬停提示一次就能回答「这一天是什么水平、比前一天好还是差」。
+     */
+    private static function buildDealTrend(array $trend): array
+    {
+        $rows       = [];
+        $cumulative = 0;
+        $window     = [];
+        $prevDeal   = null;
+        $weekdays   = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+        foreach ($trend as $day) {
+            $deal    = (int) $day['deal'];
+            $created = (int) $day['created'];
+            $ts      = strtotime((string) $day['date']);
+
+            $cumulative += $deal;
+            $window[]    = $deal;
+            if (count($window) > 7) {
+                array_shift($window);
+            }
+
+            $rows[] = [
+                'date'       => (string) $day['date'],
+                'label'      => date('n/j', $ts ?: time()),
+                'weekday'    => $weekdays[(int) date('w', $ts ?: time())],
+                'deal'       => $deal,
+                'created'    => $created,
+                'cumulative' => $cumulative,
+                'delta'      => $prevDeal === null ? null : $deal - $prevDeal,
+                'ratio'      => $created > 0 ? round($deal / $created * 100, 1) : null,
+                'avg7'       => round(array_sum($window) / count($window), 2),
+            ];
+            $prevDeal = $deal;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * 成交趋势摘要：总量 / 日均 / 峰值 / 走势方向
+     */
+    private static function summarizeDealTrend(array $rows): array
+    {
+        $total    = 0;
+        $peak     = 0;
+        $peakDate = '';
+        $upDays   = 0;
+        $downDays = 0;
+
+        foreach ($rows as $row) {
+            $total += (int) $row['deal'];
+            if ((int) $row['deal'] > $peak) {
+                $peak     = (int) $row['deal'];
+                $peakDate = (string) $row['date'];
+            }
+            if ($row['delta'] !== null && $row['delta'] > 0) {
+                $upDays++;
+            } elseif ($row['delta'] !== null && $row['delta'] < 0) {
+                $downDays++;
+            }
+        }
+
+        $days = count($rows);
+
+        return [
+            'days'      => $days,
+            'total'     => $total,
+            'average'   => $days > 0 ? round($total / $days, 1) : 0.0,
+            'peak'      => $peak,
+            'peak_date' => $peakDate,
+            'up_days'   => $upDays,
+            'down_days' => $downDays,
+            'direction' => $upDays === $downDays ? 'flat' : ($upDays > $downDays ? 'up' : 'down'),
+        ];
     }
 
     private function buildFilters(): array
