@@ -145,6 +145,8 @@ crontab -e
 │   ├── upgrade.php          # 增量升级：补齐表结构并回填历史数据
 │   ├── build-phone-data.php # 重新生成号段归属地数据文件
 │   └── auto-recycle.php     # 自动回收定时任务
+├── docs/
+│   └── ui-guide.md          # UI 套件使用指南（把 app.css / app.js 用到别的项目）
 ├── data/                    # 号段归属地数据（构建产物，运行时只读）
 │   ├── phone_codes.php      #   省份 / 城市 / 运营商字典
 │   └── phone_area.dat       #   号段索引，定长记录 + 二分查找
