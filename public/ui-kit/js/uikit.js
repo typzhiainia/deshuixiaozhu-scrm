@@ -103,7 +103,7 @@
         if (!message) { return; }
         type = type || 'info';
         var el = doc.createElement('div');
-        el.className = 'toast toast-' + type;
+        el.className = 'kit-kit-toast kit-toast-' + type;
         el.setAttribute('role', 'status');
         el.innerHTML = '<span class="toast-icon"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">'
             + '<path d="' + (ICONS[type] || ICONS.info) + '"/></svg></span>'
@@ -412,7 +412,7 @@
             box.setAttribute('data-field-error', '1');
             box.textContent = errors[name];
 
-            var holder = el.closest ? el.closest('.field') : null;
+            var holder = el.closest ? el.closest('.kit-kit-form-group') : null;
             if (holder) {
                 holder.appendChild(box);
             } else if (el.insertAdjacentElement) {
@@ -722,8 +722,62 @@
     // 兼容旧调用名
     window.CRM = window.UIKit;
 
+    /* ------------------------------------------------------------
+     * 下拉菜单
+     * 结构：.kit-dropdown[data-dropdown]
+     *         > .kit-dropdown-toggle（通常是个 .kit-btn）
+     *         + .kit-dropdown-menu
+     * 开合用 .is-open；脚本缺席时 CSS 的 :focus-within 兜底，键盘仍可操作
+     * ------------------------------------------------------------ */
+    function setDropdown(dd, open) {
+        dd.classList.toggle('is-open', open);
+        var toggle = dd.querySelector('.kit-dropdown-toggle');
+        if (toggle) {
+            toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+    }
+
+    function initDropdowns(root) {
+        Array.prototype.forEach.call(root.querySelectorAll('[data-dropdown]'), function (dd) {
+            var toggle = dd.querySelector('.kit-dropdown-toggle');
+            if (!toggle) { return; }
+
+            setDropdown(dd, dd.classList.contains('is-open'));
+            toggle.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();   // 别让下面的「点空白处」监听立刻又关掉
+                setDropdown(dd, !dd.classList.contains('is-open'));
+            });
+            // 选中菜单项后收起；需要保持展开的项加 data-keep-open
+            dd.addEventListener('click', function (e) {
+                var item = e.target.closest ? e.target.closest('.kit-dropdown-item') : null;
+                if (item && !item.hasAttribute('data-keep-open')) {
+                    setDropdown(dd, false);
+                }
+            });
+        });
+    }
+
+    function closeAllDropdowns(except) {
+        Array.prototype.forEach.call(doc.querySelectorAll('[data-dropdown].is-open'), function (dd) {
+            if (dd !== except) { setDropdown(dd, false); }
+        });
+    }
+
+    doc.addEventListener('click', function (e) {
+        Array.prototype.forEach.call(doc.querySelectorAll('[data-dropdown].is-open'), function (dd) {
+            if (!dd.contains(e.target)) { setDropdown(dd, false); }
+        });
+    });
+    doc.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { closeAllDropdowns(null); }
+    });
+
     function init() {
         drainFlash();
+
+        // 下拉菜单
+        initDropdowns(doc);
 
         // 归属地「省份 / 城市」联动初始状态
         Array.prototype.forEach.call(doc.querySelectorAll('form[data-autosubmit]'), syncAreaSelect);

@@ -3,6 +3,9 @@
 零依赖、零构建、可整包搬运的后台界面样式体系。把 `ui-kit/` 整个目录复制到任意项目即可使用，
 不绑定任何框架、不需要 npm、不需要打包工具。
 
+**所有类名带 `kit-` 前缀、所有设计令牌带 `--kit-` 前缀，整库位于 `@layer kit` 层**，
+所以把它丢进已有项目、或与 Bootstrap 等框架并存时，不会互相串味。见第二节「命名规范」。
+
 ```
 ui-kit/
 ├── index.html          # 组件预览页（纯静态，双击即可打开）
@@ -35,20 +38,43 @@ ui-kit/
 
 | 类别 | 规则 | 示例 |
 | --- | --- | --- |
-| 布局 / 组件 | 单层短名，全小写，连字符分隔 | `.card` `.btn` `.table` `.row` `.col` |
-| 组件子元素 | `组件名-子元素` | `.card-head` `.card-body` `.form-group` `.toast-msg` |
-| 修饰符 / 变体 | 独立后缀类，不嵌套 | `.btn-primary` `.btn-sm` `.badge-success` `.stat.primary` |
+| **命名空间** | **库内类名统一前缀 `kit-`** | `.kit-card` `.kit-btn` `.kit-col-md-6` |
+| 布局 / 组件 | 前缀之后用单层短名，全小写，连字符分隔 | `.kit-card` `.kit-btn` `.kit-table` `.kit-row` `.kit-col` |
+| 组件子元素 | `组件名-子元素` | `.kit-card-head` `.kit-card-body` `.kit-form-group` `.kit-toast-msg` |
+| 修饰符 / 变体 | 独立后缀类，不嵌套 | `.kit-btn-primary` `.kit-btn-sm` `.kit-badge-success` `.kit-stat.kit-primary` |
 | 状态 | `is-` 前缀 | `.is-active` `.is-invalid` `.is-busy` `.is-loading` `.is-in` |
-| 工具类 | `属性-值[-断点]` | `.mt-3` `.d-flex` `.text-center` `.col-md-6` |
+| 工具类 | `属性-值[-断点]` | `.kit-mt-3` `.kit-d-flex` `.kit-text-center` `.kit-col-md-6` |
 | JS 钩子 | `data-` 属性，不写进 class | `data-ajax` `data-confirm` `data-list-results` |
-| 供 JS 查询的类 | 只加 `js-` 前缀或不参与样式 | `.chart-hit`、`[data-field-error]` |
+| 供 JS 查询的类 | 只加 `js-` 前缀或不参与样式 | `.kit-chart-hit`、`[data-field-error]` |
 
 **几条约定**
 
-1. 变体一律用独立类，不用后代选择器堆叠。写 `.btn.btn-primary`，不写 `.btn.primary-btn`。
+1. 变体一律用独立类，不用后代选择器堆叠。写 `.kit-btn.kit-btn-primary`，不写 `.kit-btn.primary-btn`。
 2. 状态用 `is-` 前缀，且只用于「可被脚本切换」的状态；纯装饰性的差异用变体类。
 3. 工具类只做一件事，且带 `!important` —— 保证它能覆盖组件样式（这也是它存在的意义）。
 4. 组件内部的元素默认不做外边距，间距由使用者用工具类或父容器控制（避免意外塌陷）。
+
+### 防冲突的三层机制
+
+| 机制 | 做法 | 解决什么问题 |
+| --- | --- | --- |
+| 类名前缀 | 全部类名带 `kit-` | 不与第三方 CSS 的 `.card` `.btn` `.row` 撞名——这是最常见的冲突来源 |
+| 变量前缀 | 全部令牌带 `--kit-` | 宿主页面或别的库定义 `--primary` `--radius` 时互不影响 |
+| 层 | 整库包在 `@layer kit { }` 里 | 宿主页面未分层的样式优先级更高，即**宿主总能盖过本库**，本库不会跟宿主抢样式 |
+
+两个故意不加前缀的例外：
+
+- **状态类**：`is-active` / `is-invalid` / `is-open` / `is-loading`。与 Bootstrap 的做法一致，
+  它们永远与带前缀的组件类组合出现（`.kit-nav-item.is-active`），选择器优先级已足够自保。
+- **`data-*` 属性**：`data-ajax` / `data-confirm` / `data-list-results`。它们属于行为契约而非样式，
+  加前缀只会让 HTML 变啰嗦。
+
+> 想让本库盖过宿主样式，反向利用层级即可：在引入本库**之前**先声明 `@layer kit, overrides;`，
+> 再把你的覆盖规则写进 `overrides` 层。
+
+### 换肤
+
+只覆盖令牌，不要改 `uikit.css`。因为都在 `kit` 层内，你写在普通样式表里的覆盖会自动生效，无需 `!important`。
 
 ---
 
@@ -63,59 +89,59 @@ ui-kit/
     <link rel="stylesheet" href="ui-kit/css/uikit.css">
 </head>
 <body>
-<div class="app">
-    <aside class="app-sidebar">
-        <div class="brand"><span class="logo">◆</span><span class="brand-text">我的系统</span></div>
-        <div class="nav-group">业务中心</div>
-        <a class="nav-item is-active" href="/">工作台</a>
-        <a class="nav-item" href="/list">数据列表</a>
-        <div class="sidebar-foot">v1.0</div>
+<div class="kit-app">
+    <aside class="kit-app-sidebar">
+        <div class="kit-brand"><span class="kit-logo">◆</span><span class="kit-brand-text">我的系统</span></div>
+        <div class="kit-nav-group">业务中心</div>
+        <a class="kit-nav-item is-active" href="/">工作台</a>
+        <a class="kit-nav-item" href="/list">数据列表</a>
+        <div class="kit-sidebar-foot">v1.0</div>
     </aside>
 
-    <div class="app-main">
-        <header class="app-topbar">
-            <div class="page-title">数据列表</div>
-            <div class="spacer"></div>
-            <div class="user-chip">
-                <span class="avatar">张</span>
-                <span class="user-chip-text">张三</span>
+    <div class="kit-app-main">
+        <header class="kit-app-topbar">
+            <div class="kit-page-title">数据列表</div>
+            <div class="kit-spacer"></div>
+            <div class="kit-user-chip">
+                <span class="kit-avatar">张</span>
+                <span class="kit-user-chip-text">张三</span>
             </div>
         </header>
 
-        <main class="app-content">
-            <div class="page-head">
+        <main class="kit-app-content">
+            <div class="kit-page-head">
                 <h1>数据列表</h1>
-                <span class="sub">共 128 条</span>
-                <div class="spacer"></div>
-                <button class="btn btn-sm btn-primary">+ 新建</button>
+                <span class="kit-sub">共 128 条</span>
+                <div class="kit-spacer"></div>
+                <button class="kit-btn kit-btn-sm kit-btn-primary">+ 新建</button>
             </div>
 
-            <div class="card">
-                <div class="card-head">
+            <div class="kit-card">
+                <div class="kit-card-head">
                     <span>全部数据</span>
-                    <div class="spacer"></div>
-                    <span class="tag">最近更新 3 分钟前</span>
+                    <div class="kit-spacer"></div>
+                    <span class="kit-tag">最近更新 3 分钟前</span>
                 </div>
-                <div class="card-body tight">
-                    <div class="table-wrap">
-                        <table class="table">
+                <div class="kit-card-body kit-tight">
+                    <div class="kit-table-wrap">
+                        <table class="kit-table">
                             <thead>
                             <tr>
-                                <th class="col-grow">名称</th>
-                                <th class="nowrap">状态</th>
-                                <th class="nowrap">操作</th>
+                                <th class="kit-col-grow">名称</th>
+                                <th class="kit-nowrap">状态</th>
+                                <th class="kit-nowrap">操作</th>
                             </tr>
                             </thead>
                             <tbody>
                             <tr>
-                                <td class="col-grow">
-                                    <div class="cell-main">张三</div>
-                                    <div class="cell-sub">星辰科技</div>
+                                <td class="kit-col-grow">
+                                    <div class="kit-cell-main">张三</div>
+                                    <div class="kit-cell-sub">星辰科技</div>
                                 </td>
-                                <td class="nowrap"><span class="badge badge-success">已完成</span></td>
+                                <td class="kit-nowrap"><span class="kit-badge kit-badge-success">已完成</span></td>
                                 <td>
-                                    <div class="actions">
-                                        <button class="btn btn-sm">查看</button>
+                                    <div class="kit-actions">
+                                        <button class="kit-btn kit-btn-sm">查看</button>
                                     </div>
                                 </td>
                             </tr>
@@ -137,32 +163,43 @@ ui-kit/
 
 | 组件 | 类名 | 说明 |
 | --- | --- | --- |
-| 容器 | `.container` `.container-fluid` | 定宽居中 / 满宽 |
-| 栅格 | `.row` `.col` `.col-1~12` `.col-md-*` `.col-lg-*` | 12 栏，移动优先 |
-| 自适应网格 | `.grid-auto` | `auto-fill` 多列，无需媒体查询 |
-| 应用骨架 | `.app` `.app-sidebar` `.app-main` `.app-topbar` `.app-content` | 侧栏 + 顶栏 + 内容区 |
-| 按钮 | `.btn` + `.btn-primary/success/warning/danger/dark/ghost/outline` | 胶囊形；`.btn-sm/.btn-lg/.btn-block/.btn-square` |
-| 按钮组 | `.btn-group` | 多个按钮连成一体 |
-| 徽标 | `.badge` + `.badge-primary/success/warning/danger/violet/neutral` | 彩色浅底，用于状态 |
-| 标签 | `.tag` | 白底描边，中性信息；内含 `.dot` 显示圆点 |
-| 卡片 | `.card` `.card-head` `.card-body(.tight)` `.card-foot` | `.card--overflow` 允许内容向上溢出 |
-| 页面标题 | `.page-head` | 标题 + 说明 + 右侧操作 |
-| 统计卡 | `.stat` + `.primary/success/warning/danger/violet/neutral` | 顶部彩条 + `.label/.value/.hint` |
-| 表单 | `.form-group` `.form-label` `.form-control` `.form-select` | `.form-grid` 两列栅格，`.full` 跨行 |
-| 校验态 | `.is-invalid` `.form-hint` `.form-error` | 错误边框 + 说明/错误文字 |
-| 勾选 | `.check-line` `.check-grid` | 单行勾选 / 自适应多列勾选 |
-| 筛选栏 | `.filter-bar` `.f-item(.grow)` `.f-actions` `.live-hint` | 条件横排自动换行 |
-| 表格 | `.table-wrap` > `table.table` | `th/td.nowrap` `.col-grow` `.cell-main` `.cell-sub` `.actions` `.is-active` |
-| 提示条 | `.alert` + `.alert-info/success/warning/error` | 浅底 + 同色边框 |
-| 键值列表 | `.kv-list` > `.kv` > `.k/.v` | 虚线分隔的两栏 |
-| 描述列表 | `.desc` > `.row-item` > `.k/.v` | 详情页信息网格，`.full` 跨行 |
-| 进度条 | `.progress` > `i` | `.is-success/is-warning/is-danger`；配 `.progress-row` 用 |
-| 时间线 | `.timeline` > `.item` | `success/warning/danger/neutral` 改圆点颜色 |
-| 分页 | `.pagination` | `.is-active` `.is-disabled` `.ellipsis` |
-| 空状态 | `.empty` > `.big` | 居中图标 + 文案 |
-| 图表 | `.bar-chart` `.trend-plot` `.trend-line` `.trend-axis` `.chart-summary` | 纯 CSS/SVG |
-| 悬停浮层 | `.chart-hit` > `.chart-tip` | `.tip-head` `.tip-row` `b.is-up/.is-down/.is-flat` |
-| 交互组件 | `.toast-host` `.progress-top` `.modal-mask` | 节点由 uikit.js 生成，HTML 里只放 `.toast-host` |
+| 容器 | `.kit-container` `.kit-container-fluid` | 定宽居中 / 满宽 |
+| 栅格 | `.kit-row` `.kit-col` `.kit-col-1~12` `.col-md-*` `.col-lg-*` | 12 栏，移动优先 |
+| 自适应网格 | `.kit-grid-auto` | `auto-fill` 多列，无需媒体查询 |
+| 应用骨架 | `.kit-app` `.kit-app-sidebar` `.kit-app-main` `.kit-app-topbar` `.kit-app-content` | 侧栏 + 顶栏 + 内容区 |
+| 按钮 | `.kit-btn` + `.kit-btn-primary/success/warning/danger/dark/ghost/outline` | 胶囊形；`.kit-btn-sm/.kit-btn-lg/.kit-btn-block/.kit-btn-square` |
+| 按钮组 | `.kit-btn-group` | 多个按钮连成一体 |
+| 徽标 | `.kit-badge` + `.kit-badge-primary/success/warning/danger/violet/neutral` | 彩色浅底，用于状态 |
+| 标签 | `.kit-tag` | 白底描边，中性信息；内含 `.kit-dot` 显示圆点 |
+| 卡片 | `.kit-card` `.kit-card-head` `.kit-card-body(.kit-tight)` `.kit-card-foot` | `.kit-card--overflow` 允许内容向上溢出 |
+| 页面标题 | `.kit-page-head` | 标题 + 说明 + 右侧操作 |
+| 统计卡 | `.kit-stat` + `.kit-primary/success/warning/danger/violet/neutral` | 顶部彩条 + `.kit-label/.kit-value/.kit-hint` |
+| 表单 | `.kit-form-group` `.kit-form-label` `.kit-form-control` `.kit-form-select` | `.kit-form-grid` 两列栅格，`.kit-full` 跨行 |
+| 校验态 | `.is-invalid` `.kit-form-hint` `.kit-form-error` | 错误边框 + 说明/错误文字 |
+| 勾选 | `.kit-check-line` `.kit-check-grid` | 单行勾选 / 自适应多列勾选 |
+| 筛选栏 | `.kit-filter-bar` `.kit-f-item(.kit-grow)` `.kit-f-actions` `.kit-live-hint` | 条件横排自动换行 |
+| 表格 | `.kit-table-wrap` > `table.kit-table` | `th/td.kit-nowrap` `.kit-col-grow` `.kit-cell-main` `.kit-cell-sub` `.kit-actions` `.is-active` |
+| 提示条 | `.kit-alert` + `.kit-alert-info/success/warning/error` | 浅底 + 同色边框 |
+| 键值列表 | `.kit-kv-list` > `.kit-kv` > `.kit-k/.kit-v` | 虚线分隔的两栏 |
+| 描述列表 | `.kit-desc` > `.kit-row-item` > `.kit-k/.kit-v` | 详情页信息网格，`.kit-full` 跨行 |
+| 进度条 | `.kit-progress` > `i` | `.is-success/is-warning/is-danger`；配 `.kit-progress-row` 用 |
+| 时间线 | `.kit-timeline` > `.kit-item` | `success/warning/danger/neutral` 改圆点颜色 |
+| 分页 | `.kit-pagination` | `.is-active` `.is-disabled` `.kit-ellipsis` |
+| 空状态 | `.kit-empty` > `.kit-big` | 居中图标 + 文案 |
+| 图表 | `.kit-bar-chart` `.kit-trend-plot` `.kit-trend-line` `.kit-trend-axis` `.kit-chart-summary` | 纯 CSS/SVG |
+| 悬停浮层 | `.kit-chart-hit` > `.kit-chart-tip` | `.kit-tip-head` `.kit-tip-row` `b.is-up/.is-down/.is-flat` |
+| 下拉菜单 | `.kit-dropdown` > `.kit-dropdown-toggle` + `.kit-dropdown-menu` | 菜单项 `.kit-dropdown-item`（`.is-danger` 红色），分组 `.kit-dropdown-head` / `.kit-dropdown-divider`，右对齐 `.is-right` |
+| 选项卡 | `.kit-tabs` > `.kit-tab` | `.kit-tab.is-active` 显示下划线指示条；内容区用 `.kit-tab-panel` |
+| 分段控件 | `.kit-segmented` > 按钮 | 互斥切换，比按钮组更轻；`> .is-active` 表示选中 |
+| 开关 | `.kit-switch` > `input[type=checkbox]` | 单元素实现，无需额外标签；`checked` / `disabled` 自动带样式 |
+| 分段输入 | `.kit-input-group` | 子元素共享边框；纯文字说明用 `.kit-input-group-text` |
+| 面包屑 | `.kit-breadcrumb` > `.kit-breadcrumb-item` | 分隔符由 `::before` 生成，末项加 `.is-active` |
+| 头像 | `.kit-avatar` | `.kit-avatar-sm/lg`，浅色 `.kit-avatar-soft`，叠放 `.kit-avatar-group` |
+| 状态圆点 | `.kit-dot` | `.kit-dot-primary/success/warning/danger` |
+| 加载态 | `.kit-spinner` | `.kit-spinner-sm/lg`；整块占位用 `.kit-loading-block` |
+| 骨架屏 | `.kit-skeleton` | `.kit-skeleton-title/text/short/block/circle`，用高度宽度类拼形状 |
+| 表头吸顶 | `.kit-sticky-head` | 加在 `table` 上；外层 `.kit-table-wrap` 需设 `max-height` 与 `overflow:auto` |
+| 交互组件 | `.kit-toast-host` `.kit-progress-top` `.kit-modal-mask` | 节点由 uikit.js 生成，HTML 里只放 `.kit-toast-host` |
 
 ---
 
@@ -170,25 +207,34 @@ ui-kit/
 
 | 分组 | 写法 | 取值 |
 | --- | --- | --- |
-| 显示 | `.d-none` `.d-block` `.d-flex` `.d-inline-flex` `.d-grid` | 加断点：`.d-md-none` `.d-lg-flex` |
-| Flex 方向 | `.flex-row` `.flex-column` `.flex-wrap` `.flex-nowrap` | |
-| Flex 伸缩 | `.flex-1` `.flex-fill` `.flex-none` | |
-| 主轴对齐 | `.justify-start` `.justify-center` `.justify-end` `.justify-between` | |
-| 交叉轴对齐 | `.align-start` `.align-center` `.align-end` `.align-stretch` | |
-| 间隔 | `.gap-0` ~ `.gap-5` | 0/4/8/12/16/24px |
+| 显示 | `.kit-d-none` `.kit-d-block` `.kit-d-flex` `.kit-d-inline-flex` `.kit-d-grid` | 加断点：`.kit-d-md-none` `.kit-d-lg-flex` |
+| Flex 方向 | `.kit-flex-row` `.kit-flex-column` `.kit-flex-wrap` `.kit-flex-nowrap` | |
+| Flex 伸缩 | `.kit-flex-1` `.kit-flex-fill` `.kit-flex-none` | |
+| 主轴对齐 | `.kit-justify-start` `.kit-justify-center` `.kit-justify-end` `.kit-justify-between` | |
+| 交叉轴对齐 | `.kit-align-start` `.kit-align-center` `.kit-align-end` `.kit-align-stretch` | |
+| 间隔 | `.kit-gap-0` ~ `.kit-gap-5` | 0/4/8/12/16/24px |
 | 外边距 | `.m-*` `.mt-*` `.mr-*` `.mb-*` `.ml-*` `.mx-*` `.my-*` | 刻度 0~6 |
 | 内边距 | `.p-*` `.pt-*` `.pr-*` `.pb-*` `.pl-*` `.px-*` `.py-*` | 刻度 0~6 |
-| 尺寸 | `.w-100` `.h-100` `.mx-auto` | |
-| 文字对齐 | `.text-left` `.text-center` `.text-right` | |
-| 文字颜色 | `.text-muted` `.text-soft` `.text-strong` `.text-primary/success/warning/danger/violet` | |
-| 背景色 | `.bg-panel` `.bg-sunken` `.bg-primary-soft` `.bg-success-soft` … | |
-| 字号 | `.fs-xs` `.fs-sm` `.fs-base` `.fs-md` `.fs-lg` `.fs-xl` `.fs-2xl` | |
-| 字重 | `.fw-normal` `.fw-medium` `.fw-bold` | |
-| 文本 | `.text-nowrap` `.text-truncate` `.text-break` `.tabular` | |
-| 其他 | `.spacer` `.divider` `.visually-hidden` | `.spacer` 是 `flex:1`，用来把后面的内容顶到另一侧 |
+| 尺寸 | `.kit-w-100` `.kit-h-100` `.kit-mx-auto` | |
+| 文字对齐 | `.kit-text-left` `.kit-text-center` `.kit-text-right` | |
+| 文字颜色 | `.kit-text-muted` `.kit-text-soft` `.kit-text-strong` `.kit-text-primary/success/warning/danger/violet` | |
+| 背景色 | `.kit-bg-panel` `.kit-bg-sunken` `.kit-bg-primary-soft` `.kit-bg-success-soft` … | |
+| 字号 | `.kit-fs-xs` `.kit-fs-sm` `.kit-fs-base` `.kit-fs-md` `.kit-fs-lg` `.kit-fs-xl` `.kit-fs-2xl` | |
+| 字重 | `.kit-fw-normal` `.kit-fw-medium` `.kit-fw-bold` | |
+| 文本 | `.kit-text-nowrap` `.kit-text-truncate` `.kit-text-break` `.kit-tabular` | |
+| 定位 | `.kit-relative` `.kit-absolute` `.kit-sticky` `.kit-fixed` | |
+| 层级 | `.kit-z-0` `.kit-z-1` `.kit-z-10` `.kit-z-20` `.kit-z-50` | |
+| 溢出 | `.kit-overflow-hidden` `.kit-overflow-auto` `.kit-overflow-x-auto` | |
+| 圆角 | `.kit-rounded-0` `.kit-rounded` `.kit-rounded-md` `.kit-rounded-lg` `.kit-rounded-pill` `.kit-rounded-circle` | |
+| 边框 | `.kit-border` `.kit-border-top` `.kit-border-bottom` `.kit-border-left` `.kit-border-0` | |
+| 透明度 | `.kit-opacity-0` `.kit-opacity-25` `.kit-opacity-50` `.kit-opacity-75` | |
+| 可见性与交互 | `.kit-invisible` `.kit-pointer-events-none` `.kit-user-select-none` `.kit-cursor-pointer` `.kit-cursor-not-allowed` | |
+| 媒体 | `.kit-object-fit-cover` `.kit-object-fit-contain` | |
+| 多行截断 | `.kit-line-clamp-1` `.kit-line-clamp-2` `.kit-line-clamp-3` | 单行截断仍用 `.kit-text-truncate` |
+| 其他 | `.kit-spacer` `.kit-divider` `.kit-visually-hidden` | `.kit-spacer` 是 `flex:1`，用来把后面的内容顶到另一侧 |
 
 **间距刻度**：`0` = 0，`1` = 4px，`2` = 8px，`3` = 12px，`4` = 16px，`5` = 24px，`6` = 32px。
-刻度值定义在 `--sp-1` ~ `--sp-6`，需要更多档位时改变量并补对应工具类即可。
+刻度值定义在 `--kit-sp-1` ~ `--kit-sp-6`，需要更多档位时改变量并补对应工具类即可。
 
 ---
 
@@ -199,11 +245,11 @@ ui-kit/
 | `sm` | ≥ 576px | 显示类切换 |
 | `md` | ≥ 768px | `col-md-*` 生效；显示类切换 |
 | `lg` | ≥ 992px | `col-lg-*` 生效；显示类切换 |
-| — | ≤ 992px | `.form-grid` / `.desc` 收成单列 |
+| — | ≤ 992px | `.kit-form-grid` / `.kit-desc` 收成单列 |
 | — | ≤ 900px | 侧栏折成顶部横向导航 |
-| — | ≤ 576px | `.page-head` 纵向排列；筛选条件占满整行 |
+| — | ≤ 576px | `.kit-page-head` 纵向排列；筛选条件占满整行 |
 
-栅格**移动优先**：`.col-6` 在所有尺寸都是 50%；`.col-12 .col-md-6` 表示窄屏整行、≥768px 变半行。
+栅格**移动优先**：`.kit-col-6` 在所有尺寸都是 50%；`.kit-col-12 .kit-col-md-6` 表示窄屏整行、≥768px 变半行。
 
 ---
 
@@ -222,7 +268,8 @@ ui-kit/
 | `data-autosubmit` | 筛选表单：条件改动即查询（关键字输入防抖 520ms） |
 | `data-list-head` / `-chips` / `-results` | 声明可被局部替换的区域 |
 | `data-area-province` / `data-area-city` / `data-area-group` | 省市级联下拉 |
-| `data-chart` + `.chart-hit` | 图表数据点悬停浮层 |
+| `data-dropdown` | 下拉菜单容器，点开关切 `.is-open`，点空白处 / Esc 关闭；项上加 `data-keep-open` 可不自动收起 |
+| `data-chart` + `.kit-chart-hit` | 图表数据点悬停浮层 |
 | `data-flash-alert` | 服务端渲染的提示，自动收敛成 Toast 并移除原节点 |
 | `<a data-no-ajax>` | 该链接不走局部刷新 |
 | `<meta name="login-url" content="/login">` | 登录失效 / 退出登录的跳转目标 |
@@ -276,13 +323,13 @@ UIKit.progress.done();
 
 ```css
 :root {
-    --primary: #0f766e;        /* 主色 */
-    --primary-hover: #115e59;
-    --primary-soft: #ccfbf1;   /* 主色浅底：hover、选中态、浅色徽标 */
-    --radius: 10px;            /* 卡片圆角，默认 16px */
-    --radius-pill: 6px;        /* 按钮圆角，默认 999px 胶囊形 */
-    --sidebar-w: 220px;        /* 侧栏宽度 */
-    --container: 1320px;       /* .container 最大宽度 */
+    --kit-primary: #0f766e;        /* 主色 */
+    --kit-primary-hover: #115e59;
+    --kit-primary-soft: #ccfbf1;   /* 主色浅底：hover、选中态、浅色徽标 */
+    --kit-radius: 10px;            /* 卡片圆角，默认 16px */
+    --kit-radius-pill: 6px;        /* 按钮圆角，默认 999px 胶囊形 */
+    --kit-sidebar-w: 220px;        /* 侧栏宽度 */
+    --kit-container: 1320px;       /* .kit-container 最大宽度 */
 }
 ```
 
@@ -292,7 +339,7 @@ UIKit.progress.done();
 
 ## 九、裁剪与扩展
 
-- **用不到图表**：删掉 `uikit.css` 里的「8. 组件：图表容器与悬停提示」整节，以及 `uikit.js` 里的 `initCharts` / `positionChartTip`。
+- **用不到图表**：删掉 `uikit.css` 里的「9. 组件：图表容器与悬停提示」整节，以及 `uikit.js` 里的 `initCharts` / `positionChartTip`。
 - **用不到无刷新交互**：只引 `uikit.css`，不引 `uikit.js` 即可，所有组件照常工作。
 - **要加间距档位**：在 `:root` 补 `--sp-7` 等变量，再按同样格式补 `.mt-7` / `.p-7` 等工具类。
 - **要加断点**：在文件末尾按现有 `@media (min-width: …)` 的格式复制一份，把 `-md-` 换成新前缀。
@@ -301,9 +348,9 @@ UIKit.progress.done();
 
 ## 十、已知限制
 
-- **没有暗色模式**。颜色是浅色底硬编码的，做暗色主要是改 `--bg` / `--panel` / `--text` / `--border` 四组变量，但部分组件（如 `.toast`、`.chart-tip`、`.btn`）有字面色值，需要一并处理。
-- **按钮默认是胶囊形**（`--radius-pill: 999px`）。要改方角得同时盖 `.btn`、`.badge`、`.tag`。
-- **表格必须包 `.table-wrap`**，否则窄屏会撑破布局。
-- **`.card` 默认 `overflow: hidden`**（用来裁圆角处的表格行背景）。任何需要向上溢出的浮层，卡片要加 `.card--overflow`。
+- **没有暗色模式**。颜色是浅色底硬编码的，做暗色主要是改 `--kit-bg` / `--kit-panel` / `--kit-text` / `--kit-border` 四组变量，但部分组件（如 `.kit-toast`、`.kit-chart-tip`、`.kit-btn`）有字面色值，需要一并处理。
+- **按钮默认是胶囊形**（`--kit-radius-pill: 999px`）。要改方角得同时盖 `.kit-btn`、`.kit-badge`、`.kit-tag`。
+- **表格必须包 `.kit-table-wrap`**，否则窄屏会撑破布局。
+- **`.kit-card` 默认 `overflow: hidden`**（用来裁圆角处的表格行背景）。任何需要向上溢出的浮层，卡片要加 `.kit-card--overflow`。
 - **图标不在库里**。示例用的是内联 SVG，需要图标请自备图标集（或直接内联 `<svg><path d="…"/></svg>`）。
 - **栅格只到 12 栏**，且只提供了 `md` / `lg` 两档响应式列宽；需要 `sm` / `xl` 按同样格式补。
