@@ -57,67 +57,65 @@ $navGroups = [
     <meta name="login-url" content="<?= e(url('/login')) ?>">
     <title><?= e($title) ?> · <?= e(config('app.name')) ?></title>
     <?php
-    $cssVer = @filemtime(BASE_PATH . '/public/assets/css/app.css') ?: 1;
-    $jsVer  = @filemtime(BASE_PATH . '/public/assets/js/app.js') ?: 1;
     ?>
     <link rel="stylesheet" href="<?= e(url('ui-kit/css/tokens.css', ['v' => @filemtime(BASE_PATH . '/public/ui-kit/css/tokens.css') ?: 1])) ?>">
-    <link rel="stylesheet" href="<?= e(url('assets/css/app.css', ['v' => $cssVer])) ?>">
+    <link rel="stylesheet" href="<?= e(url('ui-kit/css/uikit.css', ['v' => @filemtime(BASE_PATH . '/public/ui-kit/css/uikit.css') ?: 1])) ?>">
 </head>
 <body>
-<div class="layout">
-    <aside class="sidebar">
-        <div class="brand">
-            <span class="logo">
+<div class="kit-app">
+    <aside class="kit-app-sidebar">
+        <div class="kit-brand">
+            <span class="kit-logo">
                 <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             </span>
-            <span class="brand-text"><?= e(config('app.name')) ?></span>
+            <span class="kit-brand-text"><?= e(config('app.name')) ?></span>
         </div>
 
         <?php foreach ($navGroups as $groupName => $items): ?>
             <?php $visible = array_filter($items, static fn($i) => !empty($i['show'])); ?>
             <?php if (!$visible) { continue; } ?>
-            <div class="nav-group"><?= e($groupName) ?></div>
+            <div class="kit-nav-group"><?= e($groupName) ?></div>
             <?php foreach ($visible as $item): ?>
-                <a class="nav-item <?= nav_active($item['path'], $path) ?>" href="<?= e(url($item['path'])) ?>">
-                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="<?= e($icons[$item['icon']] ?? $icons['dashboard']) ?>"/></svg>
+                <a class="kit-nav-item <?= nav_active($item['path'], $path) ?>" href="<?= e(url($item['path'])) ?>">
+                    <svg class="kit-icon" viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="<?= e($icons[$item['icon']] ?? $icons['dashboard']) ?>"/></svg>
                     <span><?= e($item['label']) ?></span>
                     <?php if (!empty($item['badge'])): ?>
-                        <span class="nav-badge"><?= (int) $item['badge'] ?></span>
+                        <span class="kit-nav-badge"><?= (int) $item['badge'] ?></span>
                     <?php endif; ?>
                 </a>
             <?php endforeach; ?>
         <?php endforeach; ?>
 
-        <div class="sidebar-foot">
+        <div class="kit-sidebar-foot">
             <?= e(config('app.short', 'CRM')) ?> v1.0 · <?= e(config('database.driver') === 'mysql' ? 'MySQL' : 'SQLite') ?>
         </div>
     </aside>
 
-    <div class="main">
-        <header class="topbar">
-            <div class="page-title"><?= e($title) ?></div>
-            <span class="scope-tag">数据范围：<?= e(Acl::scopeLabel()) ?></span>
-            <div class="spacer"></div>
+    <div class="kit-app-main">
+        <header class="kit-app-topbar">
+            <div class="kit-page-title"><?= e($title) ?></div>
+            <span class="kit-scope-tag">数据范围：<?= e(Acl::scopeLabel()) ?></span>
+            <div class="kit-spacer"></div>
             <?php if ($user): ?>
-                <div class="user-chip">
-                    <span class="avatar"><?= e(mb_substr((string) $user['real_name'], 0, 1, 'UTF-8')) ?></span>
-                    <span class="user-chip-text">
+                <div class="kit-user-chip">
+                    <span class="kit-avatar"><?= e(mb_substr((string) $user['real_name'], 0, 1, 'UTF-8')) ?></span>
+                    <span class="kit-user-chip-text">
                         <?= e($user['real_name']) ?>
-                        <span class="text-muted">· <?= e($user['role_name'] ?? '') ?></span>
+                        <span class="kit-text-muted">· <?= e($user['role_name'] ?? '') ?></span>
                     </span>
                 </div>
                 <form method="post" action="<?= e(url('/logout')) ?>" style="margin:0" data-ajax="redirect">
                     <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-sm btn-outlined" formaction="<?= e(url('/logout')) ?>" formmethod="post">退出</button>
+                    <button type="submit" class="kit-btn kit-btn-sm kit-btn-outline" formaction="<?= e(url('/logout')) ?>" formmethod="post">退出</button>
                 </form>
             <?php endif; ?>
         </header>
 
-        <main class="content">
+        <main class="kit-app-content">
             <?php $flashes = take_flashes(); ?>
             <?php foreach ($flashes as $f): ?>
                 <?php $tone = $f['type'] === 'error' ? 'error' : ($f['type'] === 'info' ? 'info' : ($f['type'] === 'warning' ? 'warning' : 'success')); ?>
-                <div class="alert alert-<?= e($tone) ?>" data-flash-alert="<?= e($tone) ?>">
+                <div class="kit-alert kit-alert-<?= e($tone) ?>" data-flash-alert="<?= e($tone) ?>">
                     <span><?= e($f['message']) ?></span>
                 </div>
             <?php endforeach; ?>
@@ -127,7 +125,7 @@ $navGroups = [
     </div>
 </div>
 <?php clear_old(); ?>
-<div class="toast-host" aria-live="polite"></div>
-<script src="<?= e(url('assets/js/app.js', ['v' => $jsVer])) ?>" defer></script>
+<div class="kit-toast-host" aria-live="polite"></div>
+<script src="<?= e(url('ui-kit/js/uikit.js', ['v' => @filemtime(BASE_PATH . '/public/ui-kit/js/uikit.js') ?: 1])) ?>" defer></script>
 </body>
 </html>

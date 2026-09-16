@@ -417,13 +417,13 @@ if (!function_exists('badge')) {
     function badge(string $group, ?string $key, string $fallback = '—'): string
     {
         if ($key === null || $key === '') {
-            return '<span class="text-muted">' . e($fallback) . '</span>';
+            return '<span class="kit-text-muted">' . e($fallback) . '</span>';
         }
         $map = config('business.' . $group, []);
         $item = $map[$key] ?? null;
         $label = is_array($item) ? ($item['label'] ?? $key) : (is_string($item) ? $item : $key);
-        $tone = is_array($item) ? ($item['tone'] ?? 'slate') : 'slate';
-        return '<span class="badge badge-' . e($tone) . '">' . e($label) . '</span>';
+        $tone = is_array($item) ? ($item['tone'] ?? 'neutral') : 'neutral';
+        return '<span class="kit-badge kit-badge-' . e($tone) . '">' . e($label) . '</span>';
     }
 }
 
@@ -469,11 +469,11 @@ if (!function_exists('paginate_links')) {
         if ($totalPages <= 1) {
             return '';
         }
-        $html = '<nav class="pagination">';
+        $html = '<nav class="kit-pagination">';
         $prev = max(1, $current - 1);
         $html .= $current > 1
             ? '<a href="' . e(url(current_path(), array_merge($query, ['page' => $prev]))) . '">上一页</a>'
-            : '<span class="disabled">上一页</span>';
+            : '<span class="is-disabled">上一页</span>';
 
         $start = max(1, $current - 2);
         $end   = min($totalPages, $start + 4);
@@ -482,17 +482,17 @@ if (!function_exists('paginate_links')) {
         if ($start > 1) {
             $html .= '<a href="' . e(url(current_path(), array_merge($query, ['page' => 1]))) . '">1</a>';
             if ($start > 2) {
-                $html .= '<span class="ellipsis">…</span>';
+                $html .= '<span class="kit-ellipsis">…</span>';
             }
         }
         for ($i = $start; $i <= $end; $i++) {
             $html .= $i === $current
-                ? '<span class="active">' . $i . '</span>'
+                ? '<span class="is-active">' . $i . '</span>'
                 : '<a href="' . e(url(current_path(), array_merge($query, ['page' => $i]))) . '">' . $i . '</a>';
         }
         if ($end < $totalPages) {
             if ($end < $totalPages - 1) {
-                $html .= '<span class="ellipsis">…</span>';
+                $html .= '<span class="kit-ellipsis">…</span>';
             }
             $html .= '<a href="' . e(url(current_path(), array_merge($query, ['page' => $totalPages]))) . '">' . $totalPages . '</a>';
         }
@@ -500,7 +500,7 @@ if (!function_exists('paginate_links')) {
         $next = min($totalPages, $current + 1);
         $html .= $current < $totalPages
             ? '<a href="' . e(url(current_path(), array_merge($query, ['page' => $next]))) . '">下一页</a>'
-            : '<span class="disabled">下一页</span>';
+            : '<span class="is-disabled">下一页</span>';
 
         return $html . '</nav>';
     }
@@ -526,9 +526,9 @@ if (!function_exists('nav_active')) {
     {
         $current = $current ?? current_path();
         if ($prefix === '/') {
-            return $current === '/' ? 'active' : '';
+            return $current === '/' ? 'is-active' : '';
         }
-        return strncmp($current, $prefix, strlen($prefix)) === 0 ? 'active' : '';
+        return strncmp($current, $prefix, strlen($prefix)) === 0 ? 'is-active' : '';
     }
 }
 

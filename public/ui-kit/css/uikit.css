@@ -1151,6 +1151,8 @@ table.kit-table .kit-actions { display: flex; align-items: center; gap: 0.5rem; 
 .kit-timeline .kit-item.kit-warning::before { border-color: #f9ab00; }
 .kit-timeline .kit-item.kit-danger::before { border-color: var(--kit-danger); }
 .kit-timeline .kit-item.kit-neutral::before { border-color: var(--kit-text-mute); }
+.kit-timeline .kit-item.kit-primary::before { border-color: var(--kit-primary); }
+.kit-timeline .kit-item.kit-violet::before { border-color: var(--kit-violet); }
 .kit-timeline .kit-item .kit-head { display: flex; align-items: baseline; gap: 0.625rem; flex-wrap: wrap; }
 .kit-timeline .kit-item .kit-who { font-weight: 600; }
 .kit-timeline .kit-item .kit-when { font-size: var(--kit-fs-caption); color: var(--kit-text-mute); }

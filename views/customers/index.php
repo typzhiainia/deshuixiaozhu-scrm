@@ -19,42 +19,42 @@ $canCreate  = \App\Support\Acl::can('customer.create');
 $baseQuery  = query_string($filters);
 $summaryTotal = array_sum($statusSummary);
 ?>
-<div class="page-head" data-list-head>
+<div class="kit-page-head" data-list-head>
     <h1>客资管理</h1>
-    <span class="sub">共 <?= (int) $total ?> 条符合条件 · 数据范围 <?= e(\App\Support\Acl::scopeLabel()) ?><?php if ($areaIdentified > 0): ?> · 已识别号码归属地 <?= (int) $areaIdentified ?> 条<?php endif; ?></span>
-    <div class="spacer"></div>
+    <span class="kit-sub">共 <?= (int) $total ?> 条符合条件 · 数据范围 <?= e(\App\Support\Acl::scopeLabel()) ?><?php if ($areaIdentified > 0): ?> · 已识别号码归属地 <?= (int) $areaIdentified ?> 条<?php endif; ?></span>
+    <div class="kit-spacer"></div>
     <?php if ($canExport): ?>
-        <a class="btn" href="<?= e(url('/customers/export', $baseQuery)) ?>">导出 CSV</a>
+        <a class="kit-btn" href="<?= e(url('/customers/export', $baseQuery)) ?>">导出 CSV</a>
     <?php endif; ?>
     <?php if ($canCreate): ?>
-        <a class="btn btn-primary" href="<?= e(url('/customers/create')) ?>">+ 录入客资</a>
+        <a class="kit-btn kit-btn-primary" href="<?= e(url('/customers/create')) ?>">+ 录入客资</a>
     <?php endif; ?>
 </div>
 
-<div class="card" style="margin-bottom:16px" data-list-chips>
-    <div class="card-body" style="padding:10px 18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <a class="btn btn-sm <?= empty($filters['status']) ? 'btn-primary' : '' ?>" href="<?= e(url('/customers', array_diff_key($baseQuery, ['status' => 1]))) ?>">
-            全部 <span class="text-muted"><?= (int) $summaryTotal ?></span>
+<div class="kit-card" style="margin-bottom:16px" data-list-chips>
+    <div class="kit-card-body" style="padding:10px 18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <a class="kit-btn kit-btn-sm <?= empty($filters['status']) ? 'kit-btn-primary' : '' ?>" href="<?= e(url('/customers', array_diff_key($baseQuery, ['status' => 1]))) ?>">
+            全部 <span class="kit-text-muted"><?= (int) $summaryTotal ?></span>
         </a>
         <?php foreach ($options['statuses'] as $key => $meta): ?>
-            <a class="btn btn-sm <?= ($filters['status'] ?? '') === $key ? 'btn-primary' : '' ?>"
+            <a class="kit-btn kit-btn-sm <?= ($filters['status'] ?? '') === $key ? 'kit-btn-primary' : '' ?>"
                href="<?= e(url('/customers', array_merge($baseQuery, ['status' => $key]))) ?>">
-                <?= e($meta['label']) ?> <span class="text-muted"><?= (int) ($statusSummary[$key] ?? 0) ?></span>
+                <?= e($meta['label']) ?> <span class="kit-text-muted"><?= (int) ($statusSummary[$key] ?? 0) ?></span>
             </a>
         <?php endforeach; ?>
-        <div class="spacer"></div>
-        <a class="btn btn-sm <?= ($filters['scope'] ?? '') === 'mine' ? 'btn-primary' : '' ?>" href="<?= e(url('/customers', array_merge($baseQuery, ['scope' => 'mine']))) ?>">只看我的</a>
-        <a class="btn btn-sm <?= ($filters['scope'] ?? '') === 'stalled' ? 'btn-primary' : '' ?>" href="<?= e(url('/customers', array_merge($baseQuery, ['scope' => 'stalled']))) ?>">超期未跟进</a>
-        <a class="btn btn-sm" href="<?= e(url('/customers')) ?>">重置</a>
+        <div class="kit-spacer"></div>
+        <a class="kit-btn kit-btn-sm <?= ($filters['scope'] ?? '') === 'mine' ? 'kit-btn-primary' : '' ?>" href="<?= e(url('/customers', array_merge($baseQuery, ['scope' => 'mine']))) ?>">只看我的</a>
+        <a class="kit-btn kit-btn-sm <?= ($filters['scope'] ?? '') === 'stalled' ? 'kit-btn-primary' : '' ?>" href="<?= e(url('/customers', array_merge($baseQuery, ['scope' => 'stalled']))) ?>">超期未跟进</a>
+        <a class="kit-btn kit-btn-sm" href="<?= e(url('/customers')) ?>">重置</a>
     </div>
 </div>
 
-<form class="filter-bar" method="get" action="<?= e(url('/customers')) ?>" data-autosubmit>
-    <div class="f-item grow">
+<form class="kit-filter-bar" method="get" action="<?= e(url('/customers')) ?>" data-autosubmit>
+    <div class="kit-f-item kit-grow">
         <label>关键字</label>
         <input type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司 / 微信">
     </div>
-    <div class="f-item">
+    <div class="kit-f-item">
         <label>优先级</label>
         <select name="priority">
             <option value="">全部</option>
@@ -63,7 +63,7 @@ $summaryTotal = array_sum($statusSummary);
             <?php endforeach; ?>
         </select>
     </div>
-    <div class="f-item">
+    <div class="kit-f-item">
         <label>渠道来源</label>
         <select name="source">
             <option value="">全部</option>
@@ -72,7 +72,7 @@ $summaryTotal = array_sum($statusSummary);
             <?php endforeach; ?>
         </select>
     </div>
-    <div class="f-item">
+    <div class="kit-f-item">
         <label>客户意向</label>
         <select name="intent">
             <option value="">全部</option>
@@ -81,7 +81,7 @@ $summaryTotal = array_sum($statusSummary);
             <?php endforeach; ?>
         </select>
     </div>
-    <div class="f-item">
+    <div class="kit-f-item">
         <label>跟进人</label>
         <select name="assigned_to">
             <option value="">全部</option>
@@ -92,7 +92,7 @@ $summaryTotal = array_sum($statusSummary);
         </select>
     </div>
     <?php if ($departments): ?>
-        <div class="f-item">
+        <div class="kit-f-item">
             <label>所属部门</label>
             <select name="department_id">
                 <option value="">全部</option>
@@ -103,7 +103,7 @@ $summaryTotal = array_sum($statusSummary);
         </div>
     <?php endif; ?>
     <?php if ($provinceStats): ?>
-        <div class="f-item">
+        <div class="kit-f-item">
             <label>归属地省份</label>
             <select name="province" data-area-province>
                 <option value="">全部</option>
@@ -112,7 +112,7 @@ $summaryTotal = array_sum($statusSummary);
                 <?php endforeach; ?>
             </select>
         </div>
-        <div class="f-item">
+        <div class="kit-f-item">
             <label>归属地城市</label>
             <select name="city" data-area-city data-area-from="province" title="请先选择省份">
                 <option value="">全部</option>
@@ -126,23 +126,23 @@ $summaryTotal = array_sum($statusSummary);
             </select>
         </div>
     <?php endif; ?>
-    <div class="f-item">
+    <div class="kit-f-item">
         <label>录入日期起</label>
         <input type="date" name="created_from" value="<?= e($filters['created_from'] ?? '') ?>">
     </div>
-    <div class="f-item">
+    <div class="kit-f-item">
         <label>录入日期止</label>
         <input type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>">
     </div>
-    <div class="f-item">
+    <div class="kit-f-item">
         <label>下次跟进起</label>
         <input type="date" name="next_from" value="<?= e($filters['next_from'] ?? '') ?>">
     </div>
-    <div class="f-item">
+    <div class="kit-f-item">
         <label>下次跟进止</label>
         <input type="date" name="next_to" value="<?= e($filters['next_to'] ?? '') ?>">
     </div>
-    <div class="f-item">
+    <div class="kit-f-item">
         <label>排序</label>
         <select name="sort">
             <?php
@@ -162,78 +162,78 @@ $summaryTotal = array_sum($statusSummary);
     </div>
     <input type="hidden" name="status" value="<?= e($filters['status'] ?? '') ?>">
     <input type="hidden" name="scope" value="<?= e($filters['scope'] ?? '') ?>">
-    <div class="f-actions">
+    <div class="kit-f-actions">
         <?php /* 隐藏的提交按钮：条件变化即自动刷新，这里只为保留「回车提交」与无脚本兜底 */ ?>
-        <button type="submit" class="visually-hidden">查询</button>
-        <span class="live-hint">条件变更后自动刷新</span>
-        <a class="btn" href="<?= e(url('/customers')) ?>">清空</a>
+        <button type="submit" class="kit-visually-hidden">查询</button>
+        <span class="kit-live-hint">条件变更后自动刷新</span>
+        <a class="kit-btn" href="<?= e(url('/customers')) ?>">清空</a>
     </div>
 </form>
 
-<div class="card" data-list-results>
-    <div class="card-body tight">
+<div class="kit-card" data-list-results>
+    <div class="kit-card-body kit-tight">
         <?php if (!$items): ?>
-            <div class="empty"><div class="big">📇</div>没有符合条件的客资</div>
+            <div class="kit-empty"><div class="kit-big">📇</div>没有符合条件的客资</div>
         <?php else: ?>
-            <div class="table-wrap">
-                <table class="table">
+            <div class="kit-table-wrap">
+                <table class="kit-table">
                     <thead>
                     <tr>
-                        <th class="nowrap col-grow">客户</th>
-                        <th class="nowrap">联系方式</th>
-                        <th class="nowrap">渠道来源</th>
-                        <th class="nowrap">状态</th>
-                        <th class="nowrap">优先级</th>
-                        <th class="nowrap">意向</th>
-                        <th class="nowrap">跟进人</th>
-                        <th class="nowrap">最近跟进</th>
-                        <th class="nowrap">下次跟进</th>
-                        <th class="nowrap">操作</th>
+                        <th class="kit-nowrap kit-col-grow">客户</th>
+                        <th class="kit-nowrap">联系方式</th>
+                        <th class="kit-nowrap">渠道来源</th>
+                        <th class="kit-nowrap">状态</th>
+                        <th class="kit-nowrap">优先级</th>
+                        <th class="kit-nowrap">意向</th>
+                        <th class="kit-nowrap">跟进人</th>
+                        <th class="kit-nowrap">最近跟进</th>
+                        <th class="kit-nowrap">下次跟进</th>
+                        <th class="kit-nowrap">操作</th>
                     </tr>
                     </thead>
                     <tbody>
                     <?php foreach ($items as $row): ?>
                         <tr>
-                            <td class="col-grow">
-                                <div class="cell-main"><a href="<?= e(url('/customers/' . $row['id'])) ?>"><?= e($row['name']) ?></a></div>
-                                <div class="cell-sub"><?= e($row['company'] ?: '—') ?> · #<?= (int) $row['id'] ?></div>
+                            <td class="kit-col-grow">
+                                <div class="kit-cell-main"><a href="<?= e(url('/customers/' . $row['id'])) ?>"><?= e($row['name']) ?></a></div>
+                                <div class="kit-cell-sub"><?= e($row['company'] ?: '—') ?> · #<?= (int) $row['id'] ?></div>
                             </td>
-                            <td class="nowrap">
+                            <td class="kit-nowrap">
                                 <div><?= e($row['phone'] ?: '—') ?></div>
                                 <?php $rowArea = area_label($row['phone_province'] ?? null, $row['phone_city'] ?? null); ?>
                                 <?php if ($rowArea): ?>
-                                    <div class="cell-sub">
-                                        <span class="area-tag" title="<?= e(area_detail($row['phone']) ?? '') ?>"><?= e($rowArea) ?></span>
+                                    <div class="kit-cell-sub">
+                                        <span class="kit-area-tag" title="<?= e(area_detail($row['phone']) ?? '') ?>"><?= e($rowArea) ?></span>
                                     </div>
                                 <?php endif; ?>
                                 <?php if (!empty($row['wechat'])): ?>
-                                    <div class="cell-sub">微信 <?= e($row['wechat']) ?></div>
+                                    <div class="kit-cell-sub">微信 <?= e($row['wechat']) ?></div>
                                 <?php endif; ?>
                             </td>
-                            <td class="nowrap"><span class="tag"><?= e($row['source'] ?: '未填写') ?></span></td>
-                            <td class="nowrap"><?= badge('statuses', $row['status']) ?></td>
-                            <td class="nowrap"><?= badge('priorities', $row['priority']) ?></td>
-                            <td class="nowrap"><?= badge('intents', $row['intent']) ?></td>
-                            <td class="nowrap">
+                            <td class="kit-nowrap"><span class="kit-tag"><?= e($row['source'] ?: '未填写') ?></span></td>
+                            <td class="kit-nowrap"><?= badge('statuses', $row['status']) ?></td>
+                            <td class="kit-nowrap"><?= badge('priorities', $row['priority']) ?></td>
+                            <td class="kit-nowrap"><?= badge('intents', $row['intent']) ?></td>
+                            <td class="kit-nowrap">
                                 <?php if ($row['owner_name']): ?>
                                     <?= e($row['owner_name']) ?>
-                                    <div class="cell-sub"><?= e($row['department_name'] ?: '') ?></div>
+                                    <div class="kit-cell-sub"><?= e($row['department_name'] ?: '') ?></div>
                                 <?php else: ?>
-                                    <span class="text-muted">公海池</span>
+                                    <span class="kit-text-muted">公海池</span>
                                 <?php endif; ?>
                             </td>
-                            <td class="nowrap text-muted"><?= e(human_time($row['last_follow_at'])) ?></td>
-                            <td class="nowrap <?= is_overdue($row['next_follow_at']) ? 'text-danger' : 'text-muted' ?>">
+                            <td class="kit-nowrap kit-text-muted"><?= e(human_time($row['last_follow_at'])) ?></td>
+                            <td class="kit-nowrap <?= is_overdue($row['next_follow_at']) ? 'kit-text-danger' : 'kit-text-muted' ?>">
                                 <?= e($row['next_follow_at'] ? substr((string) $row['next_follow_at'], 0, 16) : '—') ?>
                             </td>
                             <td>
-                                <div class="actions">
-                                    <a class="btn btn-sm" href="<?= e(url('/customers/' . $row['id'])) ?>">详情</a>
+                                <div class="kit-actions">
+                                    <a class="kit-btn kit-btn-sm" href="<?= e(url('/customers/' . $row['id'])) ?>">详情</a>
                                     <?php if (!$row['assigned_to'] && $canClaim): ?>
                                         <form method="post" action="<?= e(url('/customers/' . $row['id'] . '/claim')) ?>"
                                               style="margin:0" data-ajax="list">
                                             <?= csrf_field() ?>
-                                            <button class="btn btn-sm btn-primary" type="submit">领取</button>
+                                            <button class="kit-btn kit-btn-sm kit-btn-primary" type="submit">领取</button>
                                         </form>
                                     <?php endif; ?>
                                 </div>

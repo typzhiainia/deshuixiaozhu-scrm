@@ -62,20 +62,20 @@ return [
 
         // 客户状态
         'statuses' => [
-            'pool'      => ['label' => '公海池',   'tone' => 'slate'],
-            'new'       => ['label' => '新客资',   'tone' => 'blue'],
-            'following' => ['label' => '跟进中',   'tone' => 'amber'],
+            'pool'      => ['label' => '公海池',   'tone' => 'neutral'],
+            'new'       => ['label' => '新客资',   'tone' => 'primary'],
+            'following' => ['label' => '跟进中',   'tone' => 'warning'],
             'intent'    => ['label' => '意向客户', 'tone' => 'violet'],
-            'deal'      => ['label' => '已成交',   'tone' => 'green'],
-            'invalid'   => ['label' => '无效/流失', 'tone' => 'red'],
+            'deal'      => ['label' => '已成交',   'tone' => 'success'],
+            'invalid'   => ['label' => '无效/流失', 'tone' => 'danger'],
         ],
 
         // 优先级
         'priorities' => [
-            'low'    => ['label' => '低',   'tone' => 'slate'],
-            'medium' => ['label' => '中',   'tone' => 'blue'],
-            'high'   => ['label' => '高',   'tone' => 'amber'],
-            'urgent' => ['label' => '紧急', 'tone' => 'red'],
+            'low'    => ['label' => '低',   'tone' => 'neutral'],
+            'medium' => ['label' => '中',   'tone' => 'primary'],
+            'high'   => ['label' => '高',   'tone' => 'warning'],
+            'urgent' => ['label' => '紧急', 'tone' => 'danger'],
         ],
 
         // 渠道来源
@@ -86,10 +86,10 @@ return [
 
         // 客户意向等级
         'intents' => [
-            'A' => ['label' => 'A 高意向', 'tone' => 'green'],
-            'B' => ['label' => 'B 中意向', 'tone' => 'blue'],
-            'C' => ['label' => 'C 低意向', 'tone' => 'amber'],
-            'D' => ['label' => 'D 暂无意向', 'tone' => 'slate'],
+            'A' => ['label' => 'A 高意向', 'tone' => 'success'],
+            'B' => ['label' => 'B 中意向', 'tone' => 'primary'],
+            'C' => ['label' => 'C 低意向', 'tone' => 'warning'],
+            'D' => ['label' => 'D 暂无意向', 'tone' => 'neutral'],
         ],
 
         // 跟进方式
