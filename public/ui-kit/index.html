@@ -166,6 +166,61 @@ html { scroll-behavior: smooth; }
                         </ul>
                     </div>
                 </div>
+                <div class="demo-block">
+                    <h4>字阶：12 档全部按语义角色命名（0.5px 步进 —— 这是本库刻意的密度设计，不是随意取值）</h4>
+                    <p class="kit-fs-label kit-text-soft">
+                        中文笔画密、字形方整，半像素的差异比拉丁字母更可感，所以主体以 0.5px 为步进微调密度，而不按 1~2px 跳档。
+                        控件主体（<code>control</code> 13.5px）刻意比正文（<code>body</code> 14px）小半档，让界面像「工具」而不是「文档」。
+                        相邻两档常常就是语义不同：<code>caption</code>（12，徽标）与 <code>label</code>（12.5，表头）只差 0.5px，但要能区分开。
+                    </p>
+                    <div class="kit-card">
+                        <div class="kit-card-body kit-tight">
+                            <div class="kit-table-wrap">
+                                <table class="kit-table">
+                                    <thead>
+                                    <tr>
+                                        <th class="kit-nowrap">令牌</th>
+                                        <th class="kit-nowrap">16px 基准</th>
+                                        <th class="kit-nowrap">语义角色</th>
+                                        <th class="kit-col-grow">实际效果</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-overline</code></td><td class="kit-nowrap kit-tabular">11px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">大写小标签、图表刻度</td><td class="kit-col-grow"><span class="kit-fs-overline">业务中心</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-micro</code></td><td class="kit-nowrap kit-tabular">11.5px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">计数徽标、脚注</td><td class="kit-col-grow"><span class="kit-fs-micro">12 条待跟进</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-caption</code></td><td class="kit-nowrap kit-tabular">12px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">徽标、辅助说明、单元格副标题</td><td class="kit-col-grow"><span class="kit-fs-caption">星辰科技 · 138****8000</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-label</code></td><td class="kit-nowrap kit-tabular">12.5px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">表头、字段标签、小按钮</td><td class="kit-col-grow"><span class="kit-fs-label">负责人 ／ 状态</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-sub</code></td><td class="kit-nowrap kit-tabular">13px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">次级辅助文字</td><td class="kit-col-grow"><span class="kit-fs-sub">共 128 条 · 数据范围 全部</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-control</code></td><td class="kit-nowrap kit-tabular">13.5px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">控件与表格主体</td><td class="kit-col-grow"><span class="kit-fs-control">保存　客户名称　13800138000</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-body</code></td><td class="kit-nowrap kit-tabular">14px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">正文基准</td><td class="kit-col-grow"><span class="kit-fs-body">这是一段正文，用来交代当前页面的用途与数据范围。</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-title-sm</code></td><td class="kit-nowrap kit-tabular">14.5px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">卡片标题</td><td class="kit-col-grow"><span class="kit-fs-title-sm">全部客资</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-title</code></td><td class="kit-nowrap kit-tabular">16px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">区块／卡片／弹窗标题</td><td class="kit-col-grow"><span class="kit-fs-title">确认删除这条记录？</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-heading</code></td><td class="kit-nowrap kit-tabular">17px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">页面标题、图表数值</td><td class="kit-col-grow"><span class="kit-fs-heading">客资列表 ／ 42 单</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-display-sm</code></td><td class="kit-nowrap kit-tabular">20px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">二级标题</td><td class="kit-col-grow"><span class="kit-fs-display-sm">数据概览</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-display</code></td><td class="kit-nowrap kit-tabular">26px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">一级标题、统计大数字</td><td class="kit-col-grow"><span class="kit-fs-display">1,286</span></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>字形尺寸与文字层级是两回事（<code>--kit-glyph-*</code>）</h4>
+                    <p class="kit-fs-label kit-text-soft">
+                        图标、图示的大小不要用 <code>font-size</code> 表达——那会让「字阶」失真，
+                        读代码的人分不清 <code>font-size: 34px</code> 是「超大标题」还是「空状态图标」。
+                    </p>
+                    <div class="kit-card">
+                        <div class="kit-card-body">
+                            <div class="kit-d-flex kit-align-center kit-gap-5">
+                                <span class="kit-fs-caption kit-text-muted">行内图标 15px　<i class="kit-toast-icon" style="color:var(--kit-primary)">●</i></span>
+                                <span class="kit-fs-caption kit-text-muted">可点图标 16px　<i style="font-size:var(--kit-glyph);color:var(--kit-primary)">×</i></span>
+                                <span class="kit-fs-caption kit-text-muted">图示 34px　<i style="font-size:var(--kit-glyph-xl);color:var(--kit-border)">◍</i></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- ==================== 工具类 ==================== -->
