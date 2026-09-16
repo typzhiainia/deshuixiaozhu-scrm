@@ -160,6 +160,7 @@ crontab -e
 │   ├── index.php
 │   ├── router.php           # PHP 内置服务器路由
 │   ├── .htaccess
+│   ├── ui-kit/              # 独立 UI 样式库 + 纯静态组件预览页（可整包搬运到别的项目）
 │   └── assets/
 │       ├── css/app.css
 │       └── js/app.js        # 前端交互增强（无刷新提交 / Toast / 确认弹窗）
