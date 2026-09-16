@@ -43,7 +43,7 @@ $baseQuery = query_string($filters);
                 <?= csrf_field() ?>
                 <div class="kit-form-group" style="min-width:160px">
                     <label>领取优先级</label>
-                    <select name="priority">
+                    <select class="kit-form-select" name="priority" name="priority">
                         <option value="">不限</option>
                         <?php foreach ($options['priorities'] as $key => $meta): ?>
                             <option value="<?= e($key) ?>"><?= e($meta['label']) ?></option>
@@ -52,7 +52,7 @@ $baseQuery = query_string($filters);
                 </div>
                 <div class="kit-form-group" style="min-width:120px">
                     <label>领取数量</label>
-                    <input type="number" name="count" value="5" min="1" max="20">
+                    <input class="kit-form-control" type="number" name="count" value="5" min="1" max="20" type="number" name="count" value="5" min="1" max="20">
                 </div>
                 <button class="kit-btn kit-btn-primary" type="submit">一键领取</button>
                 <div class="kit-text-muted" style="font-size:12.5px;padding-bottom:8px">
@@ -67,11 +67,11 @@ $baseQuery = query_string($filters);
 <form class="kit-filter-bar" method="get" action="<?= e(url('/pool')) ?>" data-autosubmit>
     <div class="kit-f-item kit-grow">
         <label>关键字</label>
-        <input type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司">
+        <input class="kit-form-control" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司">
     </div>
     <div class="kit-f-item">
         <label>优先级</label>
-        <select name="priority">
+        <select class="kit-form-select" name="priority" name="priority">
             <option value="">全部</option>
             <?php foreach ($options['priorities'] as $key => $meta): ?>
                 <option value="<?= e($key) ?>" <?= ($filters['priority'] ?? '') === $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -80,7 +80,7 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>渠道来源</label>
-        <select name="source">
+        <select class="kit-form-select" name="source" name="source">
             <option value="">全部</option>
             <?php foreach ($options['channels'] as $channel): ?>
                 <option value="<?= e($channel) ?>" <?= ($filters['source'] ?? '') === $channel ? 'selected' : '' ?>><?= e($channel) ?></option>
@@ -89,7 +89,7 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>客户意向</label>
-        <select name="intent">
+        <select class="kit-form-select" name="intent" name="intent">
             <option value="">全部</option>
             <?php foreach ($options['intents'] as $key => $meta): ?>
                 <option value="<?= e($key) ?>" <?= ($filters['intent'] ?? '') === $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -98,11 +98,11 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>释放日期起</label>
-        <input type="date" name="created_from" value="<?= e($filters['created_from'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="created_from" value="<?= e($filters['created_from'] ?? '') ?>" type="date" name="created_from" value="<?= e($filters['created_from'] ?? '') ?>">
     </div>
     <div class="kit-f-item">
         <label>释放日期止</label>
-        <input type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>" type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>">
     </div>
     <div class="kit-f-actions">
         <button type="submit" class="kit-btn kit-visually-hidden">查询</button>

@@ -39,19 +39,19 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                     <div class="kit-form-grid">
                         <div class="kit-form-group">
                             <label>登录账号 <span class="kit-req">*</span></label>
-                            <input type="text" name="username" value="<?= e(old('username')) ?>" placeholder="字母 / 数字 / 下划线" required>
+                            <input class="kit-form-control" type="text" name="username" value="<?= e(old('username')) ?>" placeholder="字母 / 数字 / 下划线" required type="text" name="username" value="<?= e(old('username')) ?>" placeholder="字母 / 数字 / 下划线" required>
                         </div>
                         <div class="kit-form-group">
                             <label>员工姓名 <span class="kit-req">*</span></label>
-                            <input type="text" name="real_name" value="<?= e(old('real_name')) ?>" required maxlength="30">
+                            <input class="kit-form-control" type="text" name="real_name" value="<?= e(old('real_name')) ?>" required maxlength="30" type="text" name="real_name" value="<?= e(old('real_name')) ?>" required maxlength="30">
                         </div>
                         <div class="kit-form-group">
                             <label>初始密码 <span class="kit-req">*</span></label>
-                            <input type="password" name="password" required minlength="6" placeholder="至少 6 位">
+                            <input class="kit-form-control" type="password" name="password" required minlength="6" placeholder="至少 6 位" type="password" name="password" required minlength="6" placeholder="至少 6 位">
                         </div>
                         <div class="kit-form-group">
                             <label>所属角色 <span class="kit-req">*</span></label>
-                            <select name="role_id" required>
+                            <select class="kit-form-select" name="role_id" required name="role_id" required>
                                 <option value="">请选择角色</option>
                                 <?php foreach ($roles as $id => $name): ?>
                                     <option value="<?= (int) $id ?>" <?= (string) old('role_id') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -60,7 +60,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                         </div>
                         <div class="kit-form-group">
                             <label>所属部门</label>
-                            <select name="department_id" <?= $isDeptScope ? 'disabled' : '' ?>>
+                            <select class="kit-form-select" name="department_id" <?= $isDeptScope ? 'disabled' : '' ?> name="department_id" <?= $isDeptScope ? 'disabled' : '' ?>>
                                 <option value="">未分配</option>
                                 <?php foreach ($departments as $id => $name): ?>
                                     <option value="<?= (int) $id ?>" <?= (string) old('department_id') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -72,20 +72,20 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                         </div>
                         <div class="kit-form-group">
                             <label>手机号</label>
-                            <input type="text" name="phone" value="<?= e(old('phone')) ?>" maxlength="20">
+                            <input class="kit-form-control" type="text" name="phone" value="<?= e(old('phone')) ?>" maxlength="20" type="text" name="phone" value="<?= e(old('phone')) ?>" maxlength="20">
                         </div>
                         <div class="kit-form-group">
                             <label>邮箱</label>
-                            <input type="email" name="email" value="<?= e(old('email')) ?>" maxlength="100">
+                            <input class="kit-form-control" type="email" name="email" value="<?= e(old('email')) ?>" maxlength="100" type="email" name="email" value="<?= e(old('email')) ?>" maxlength="100">
                         </div>
                         <div class="kit-form-group">
                             <label>每日领取上限</label>
-                            <input type="number" name="max_claim_per_day" value="<?= e(old('max_claim_per_day', '')) ?>" min="0" max="200" placeholder="留空使用系统默认">
+                            <input class="kit-form-control" type="number" name="max_claim_per_day" value="<?= e(old('max_claim_per_day', '')) ?>" min="0" max="200" placeholder="留空使用系统默认" type="number" name="max_claim_per_day" value="<?= e(old('max_claim_per_day', '')) ?>" min="0" max="200" placeholder="留空使用系统默认">
                             <div class="kit-chart-tip">系统默认 <?= (int) config('business.claim_limit_per_day', 5) ?> 条/天</div>
                         </div>
                         <div class="kit-form-group">
                             <label>账号状态</label>
-                            <select name="status">
+                            <select class="kit-form-select" name="status" name="status">
                                 <option value="1">启用</option>
                                 <option value="0">停用</option>
                             </select>
@@ -101,11 +101,11 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
         <form class="kit-filter-bar" method="get" action="<?= e(url('/users')) ?>" data-autosubmit>
             <div class="kit-f-item kit-grow">
                 <label>关键字</label>
-                <input type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="账号 / 姓名 / 手机号">
+                <input class="kit-form-control" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="账号 / 姓名 / 手机号" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="账号 / 姓名 / 手机号">
             </div>
             <div class="kit-f-item">
                 <label>部门</label>
-                <select name="department_id">
+                <select class="kit-form-select" name="department_id" name="department_id">
                     <option value="">全部</option>
                     <?php foreach ($departments as $id => $name): ?>
                         <option value="<?= (int) $id ?>" <?= (string) ($filters['department_id'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -114,7 +114,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
             </div>
             <div class="kit-f-item">
                 <label>角色</label>
-                <select name="role_id">
+                <select class="kit-form-select" name="role_id" name="role_id">
                     <option value="">全部</option>
                     <?php foreach ($roles as $id => $name): ?>
                         <option value="<?= (int) $id ?>" <?= (string) ($filters['role_id'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -123,7 +123,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
             </div>
             <div class="kit-f-item">
                 <label>状态</label>
-                <select name="status">
+                <select class="kit-form-select" name="status" name="status">
                     <option value="">全部</option>
                     <option value="1" <?= (string) ($filters['status'] ?? '') === '1' ? 'selected' : '' ?>>启用</option>
                     <option value="0" <?= (string) ($filters['status'] ?? '') === '0' ? 'selected' : '' ?>>停用</option>
@@ -188,15 +188,15 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                                                         <div class="kit-form-grid">
                                                             <div class="kit-form-group">
                                                                 <label>姓名</label>
-                                                                <input type="text" name="real_name" value="<?= e($row['real_name']) ?>" required>
+                                                                <input class="kit-form-control" type="text" name="real_name" value="<?= e($row['real_name']) ?>" required type="text" name="real_name" value="<?= e($row['real_name']) ?>" required>
                                                             </div>
                                                             <div class="kit-form-group">
                                                                 <label>重置密码</label>
-                                                                <input type="password" name="password" placeholder="留空则不修改">
+                                                                <input class="kit-form-control" type="password" name="password" placeholder="留空则不修改" type="password" name="password" placeholder="留空则不修改">
                                                             </div>
                                                             <div class="kit-form-group">
                                                                 <label>角色</label>
-                                                                <select name="role_id">
+                                                                <select class="kit-form-select" name="role_id" name="role_id">
                                                                     <?php foreach ($roles as $id => $name): ?>
                                                                         <option value="<?= (int) $id ?>" <?= (int) $row['role_id'] === (int) $id ? 'selected' : '' ?>><?= e($name) ?></option>
                                                                     <?php endforeach; ?>
@@ -204,7 +204,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                                                             </div>
                                                             <div class="kit-form-group">
                                                                 <label>部门</label>
-                                                                <select name="department_id">
+                                                                <select class="kit-form-select" name="department_id" name="department_id">
                                                                     <option value="">未分配</option>
                                                                     <?php foreach ($departments as $id => $name): ?>
                                                                         <option value="<?= (int) $id ?>" <?= (int) $row['department_id'] === (int) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -213,19 +213,19 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                                                             </div>
                                                             <div class="kit-form-group">
                                                                 <label>手机号</label>
-                                                                <input type="text" name="phone" value="<?= e($row['phone']) ?>">
+                                                                <input class="kit-form-control" type="text" name="phone" value="<?= e($row['phone']) ?>" type="text" name="phone" value="<?= e($row['phone']) ?>">
                                                             </div>
                                                             <div class="kit-form-group">
                                                                 <label>邮箱</label>
-                                                                <input type="email" name="email" value="<?= e($row['email']) ?>">
+                                                                <input class="kit-form-control" type="email" name="email" value="<?= e($row['email']) ?>" type="email" name="email" value="<?= e($row['email']) ?>">
                                                             </div>
                                                             <div class="kit-form-group">
                                                                 <label>每日领取上限</label>
-                                                                <input type="number" name="max_claim_per_day" value="<?= e($row['max_claim_per_day']) ?>" min="0" placeholder="默认">
+                                                                <input class="kit-form-control" type="number" name="max_claim_per_day" value="<?= e($row['max_claim_per_day']) ?>" min="0" placeholder="默认" type="number" name="max_claim_per_day" value="<?= e($row['max_claim_per_day']) ?>" min="0" placeholder="默认">
                                                             </div>
                                                             <div class="kit-form-group">
                                                                 <label>状态</label>
-                                                                <select name="status">
+                                                                <select class="kit-form-select" name="status" name="status">
                                                                     <option value="1" <?= (int) $row['status'] === 1 ? 'selected' : '' ?>>启用</option>
                                                                     <option value="0" <?= (int) $row['status'] === 0 ? 'selected' : '' ?>>停用</option>
                                                                 </select>

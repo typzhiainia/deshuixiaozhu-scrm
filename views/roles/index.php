@@ -38,11 +38,11 @@ use App\Models\Role;
                     <div class="kit-form-grid">
                         <div class="kit-form-group">
                             <label>角色名称</label>
-                            <input type="text" name="name" value="<?= e($role['name']) ?>" required maxlength="30">
+                            <input class="kit-form-control" type="text" name="name" value="<?= e($role['name']) ?>" required maxlength="30" type="text" name="name" value="<?= e($role['name']) ?>" required maxlength="30">
                         </div>
                         <div class="kit-form-group">
                             <label>角色说明</label>
-                            <input type="text" name="description" value="<?= e($role['description']) ?>" maxlength="255">
+                            <input class="kit-form-control" type="text" name="description" value="<?= e($role['description']) ?>" maxlength="255" type="text" name="description" value="<?= e($role['description']) ?>" maxlength="255">
                         </div>
                     </div>
 
@@ -92,16 +92,16 @@ use App\Models\Role;
                 <div class="kit-form-grid">
                     <div class="kit-form-group">
                         <label>角色名称 <span class="kit-req">*</span></label>
-                        <input type="text" name="name" value="<?= e(old('name')) ?>" required maxlength="30" placeholder="如：电销专员">
+                        <input class="kit-form-control" type="text" name="name" value="<?= e(old('name')) ?>" required maxlength="30" placeholder="如：电销专员" type="text" name="name" value="<?= e(old('name')) ?>" required maxlength="30" placeholder="如：电销专员">
                     </div>
                     <div class="kit-form-group">
                         <label>角色标识 <span class="kit-req">*</span></label>
-                        <input type="text" name="code" value="<?= e(old('code')) ?>" required maxlength="20" placeholder="如：telesales">
+                        <input class="kit-form-control" type="text" name="code" value="<?= e(old('code')) ?>" required maxlength="20" placeholder="如：telesales" type="text" name="code" value="<?= e(old('code')) ?>" required maxlength="20" placeholder="如：telesales">
                         <div class="kit-chart-tip">3~20 位字母、数字或下划线，创建后不可修改</div>
                     </div>
                     <div class="kit-form-group kit-full">
                         <label>角色说明</label>
-                        <input type="text" name="description" maxlength="255">
+                        <input class="kit-form-control" type="text" name="description" maxlength="255" type="text" name="description" maxlength="255">
                     </div>
                 </div>
 

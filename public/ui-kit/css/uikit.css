@@ -743,6 +743,12 @@ li { margin-bottom: 0.125rem; }
     box-shadow: 0 0 0 3px rgba(26, 115, 232, .14);
 }
 .kit-form-control::placeholder { color: var(--kit-text-mute); }
+/* 数字输入框：数字等宽（避免位数变化时抖动），微调按钮稍作弱化 */
+.kit-form-control[type=number] { font-variant-numeric: tabular-nums; }
+.kit-form-control[type=number]::-webkit-inner-spin-button,
+.kit-form-control[type=number]::-webkit-outer-spin-button { opacity: .5; }
+.kit-form-control[type=number]:hover::-webkit-inner-spin-button,
+.kit-form-control[type=number]:hover::-webkit-outer-spin-button { opacity: 1; }
 .kit-form-control:disabled, .kit-form-select:disabled { background: #f1f3f4; color: var(--kit-text-mute); cursor: not-allowed; }
 textarea.kit-form-control { min-height: 5.25rem; resize: vertical; }
 .kit-form-select {

@@ -46,16 +46,16 @@ $done = !empty($logs);
                 <div class="kit-form-grid">
                     <div class="kit-form-group">
                         <label>管理员账号 <span class="kit-req">*</span></label>
-                        <input type="text" name="admin_username" value="<?= e(old('admin_username', 'admin')) ?>" required>
+                        <input class="kit-form-control" type="text" name="admin_username" value="<?= e(old('admin_username', 'admin')) ?>" required type="text" name="admin_username" value="<?= e(old('admin_username', 'admin')) ?>" required>
                         <div class="kit-chart-tip">3~20 位字母、数字或下划线</div>
                     </div>
                     <div class="kit-form-group">
                         <label>管理员姓名</label>
-                        <input type="text" name="admin_name" value="<?= e(old('admin_name', '系统管理员')) ?>">
+                        <input class="kit-form-control" type="text" name="admin_name" value="<?= e(old('admin_name', '系统管理员')) ?>" type="text" name="admin_name" value="<?= e(old('admin_name', '系统管理员')) ?>">
                     </div>
                     <div class="kit-form-group kit-full">
                         <label>管理员密码 <span class="kit-req">*</span></label>
-                        <input type="password" name="admin_password" required minlength="6" placeholder="至少 6 位">
+                        <input class="kit-form-control" type="password" name="admin_password" required minlength="6" placeholder="至少 6 位" type="password" name="admin_password" required minlength="6" placeholder="至少 6 位">
                     </div>
                     <div class="kit-form-group kit-full">
                         <label class="kit-check-line">

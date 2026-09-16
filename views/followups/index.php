@@ -15,11 +15,11 @@ $baseQuery = query_string($filters);
 <form class="kit-filter-bar" method="get" action="<?= e(url('/followups')) ?>" data-autosubmit>
     <div class="kit-f-item kit-grow">
         <label>关键字</label>
-        <input type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 公司 / 跟进内容">
+        <input class="kit-form-control" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 公司 / 跟进内容" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 公司 / 跟进内容">
     </div>
     <div class="kit-f-item">
         <label>跟进人</label>
-        <select name="user_id">
+        <select class="kit-form-select" name="user_id" name="user_id">
             <option value="">全部</option>
             <?php foreach ($users as $id => $name): ?>
                 <option value="<?= (int) $id ?>" <?= (string) ($filters['user_id'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -28,7 +28,7 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>跟进方式</label>
-        <select name="follow_type">
+        <select class="kit-form-select" name="follow_type" name="follow_type">
             <option value="">全部</option>
             <?php foreach ($options['followTypes'] as $type): ?>
                 <option value="<?= e($type) ?>" <?= ($filters['follow_type'] ?? '') === $type ? 'selected' : '' ?>><?= e($type) ?></option>
@@ -37,7 +37,7 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>跟进后状态</label>
-        <select name="status_after">
+        <select class="kit-form-select" name="status_after" name="status_after">
             <option value="">全部</option>
             <?php foreach ($options['statuses'] as $key => $meta): ?>
                 <option value="<?= e($key) ?>" <?= ($filters['status_after'] ?? '') === $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -46,7 +46,7 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>客户意向</label>
-        <select name="intent">
+        <select class="kit-form-select" name="intent" name="intent">
             <option value="">全部</option>
             <?php foreach ($options['intents'] as $key => $meta): ?>
                 <option value="<?= e($key) ?>" <?= ($filters['intent'] ?? '') === $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -55,7 +55,7 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>渠道来源</label>
-        <select name="source">
+        <select class="kit-form-select" name="source" name="source">
             <option value="">全部</option>
             <?php foreach ($options['channels'] as $channel): ?>
                 <option value="<?= e($channel) ?>" <?= ($filters['source'] ?? '') === $channel ? 'selected' : '' ?>><?= e($channel) ?></option>
@@ -64,11 +64,11 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>开始日期</label>
-        <input type="date" name="date_from" value="<?= e($filters['date_from'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="date_from" value="<?= e($filters['date_from'] ?? '') ?>" type="date" name="date_from" value="<?= e($filters['date_from'] ?? '') ?>">
     </div>
     <div class="kit-f-item">
         <label>结束日期</label>
-        <input type="date" name="date_to" value="<?= e($filters['date_to'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="date_to" value="<?= e($filters['date_to'] ?? '') ?>" type="date" name="date_to" value="<?= e($filters['date_to'] ?? '') ?>">
     </div>
     <div class="kit-f-actions">
         <button type="submit" class="kit-btn kit-visually-hidden">查询</button>

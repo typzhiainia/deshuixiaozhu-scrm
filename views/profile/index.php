@@ -31,20 +31,20 @@ $permLabels  = \App\Support\Acl::allPermissions();
                     <div class="kit-form-grid">
                         <div class="kit-form-group">
                             <label>登录账号</label>
-                            <input type="text" value="<?= e($user['username']) ?>" disabled>
+                            <input class="kit-form-control" type="text" value="<?= e($user['username']) ?>" disabled type="text" value="<?= e($user['username']) ?>" disabled>
                             <div class="kit-chart-tip">账号由管理员分配，不可修改</div>
                         </div>
                         <div class="kit-form-group">
                             <label>姓名 <span class="kit-req">*</span></label>
-                            <input type="text" name="real_name" value="<?= e($user['real_name']) ?>" required maxlength="30">
+                            <input class="kit-form-control" type="text" name="real_name" value="<?= e($user['real_name']) ?>" required maxlength="30" type="text" name="real_name" value="<?= e($user['real_name']) ?>" required maxlength="30">
                         </div>
                         <div class="kit-form-group">
                             <label>手机号</label>
-                            <input type="text" name="phone" value="<?= e($user['phone']) ?>" maxlength="20">
+                            <input class="kit-form-control" type="text" name="phone" value="<?= e($user['phone']) ?>" maxlength="20" type="text" name="phone" value="<?= e($user['phone']) ?>" maxlength="20">
                         </div>
                         <div class="kit-form-group">
                             <label>邮箱</label>
-                            <input type="email" name="email" value="<?= e($user['email']) ?>" maxlength="100">
+                            <input class="kit-form-control" type="email" name="email" value="<?= e($user['email']) ?>" maxlength="100" type="email" name="email" value="<?= e($user['email']) ?>" maxlength="100">
                         </div>
                     </div>
                     <button class="kit-btn kit-btn-primary kit-mt-4" type="submit">保存资料</button>
@@ -60,15 +60,15 @@ $permLabels  = \App\Support\Acl::allPermissions();
                     <div class="kit-form-grid">
                         <div class="kit-form-group kit-full">
                             <label>原密码 <span class="kit-req">*</span></label>
-                            <input type="password" name="old_password" required autocomplete="current-password">
+                            <input class="kit-form-control" type="password" name="old_password" required autocomplete="current-password" type="password" name="old_password" required autocomplete="current-password">
                         </div>
                         <div class="kit-form-group">
                             <label>新密码 <span class="kit-req">*</span></label>
-                            <input type="password" name="password" required minlength="6" autocomplete="new-password">
+                            <input class="kit-form-control" type="password" name="password" required minlength="6" autocomplete="new-password" type="password" name="password" required minlength="6" autocomplete="new-password">
                         </div>
                         <div class="kit-form-group">
                             <label>确认新密码 <span class="kit-req">*</span></label>
-                            <input type="password" name="password_confirmation" required minlength="6" autocomplete="new-password">
+                            <input class="kit-form-control" type="password" name="password_confirmation" required minlength="6" autocomplete="new-password" type="password" name="password_confirmation" required minlength="6" autocomplete="new-password">
                         </div>
                     </div>
                     <button class="kit-btn kit-btn-primary kit-mt-4" type="submit">修改密码</button>

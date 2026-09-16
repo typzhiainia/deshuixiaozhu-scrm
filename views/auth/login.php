@@ -39,11 +39,11 @@
             <div class="kit-form-grid">
                 <div class="kit-form-group">
                     <label for="username">登录账号</label>
-                    <input type="text" id="username" name="username" value="<?= e(old('username')) ?>" autocomplete="username" autofocus required>
+                    <input class="kit-form-control" type="text" id="username" name="username" value="<?= e(old('username')) ?>" autocomplete="username" autofocus required type="text" id="username" name="username" value="<?= e(old('username')) ?>" autocomplete="username" autofocus required>
                 </div>
                 <div class="kit-form-group">
                     <label for="password">登录密码</label>
-                    <input type="password" id="password" name="password" autocomplete="current-password" required>
+                    <input class="kit-form-control" type="password" id="password" name="password" autocomplete="current-password" required type="password" id="password" name="password" autocomplete="current-password" required>
                 </div>
                 <div class="kit-full">
                     <button type="submit" class="kit-btn kit-btn-primary kit-btn-block">登 录</button>

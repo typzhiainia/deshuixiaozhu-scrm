@@ -52,11 +52,11 @@ $summaryTotal = array_sum($statusSummary);
 <form class="kit-filter-bar" method="get" action="<?= e(url('/customers')) ?>" data-autosubmit>
     <div class="kit-f-item kit-grow">
         <label>关键字</label>
-        <input type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司 / 微信">
+        <input class="kit-form-control" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司 / 微信" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司 / 微信">
     </div>
     <div class="kit-f-item">
         <label>优先级</label>
-        <select name="priority">
+        <select class="kit-form-select" name="priority" name="priority">
             <option value="">全部</option>
             <?php foreach ($options['priorities'] as $key => $meta): ?>
                 <option value="<?= e($key) ?>" <?= ($filters['priority'] ?? '') === $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -65,7 +65,7 @@ $summaryTotal = array_sum($statusSummary);
     </div>
     <div class="kit-f-item">
         <label>渠道来源</label>
-        <select name="source">
+        <select class="kit-form-select" name="source" name="source">
             <option value="">全部</option>
             <?php foreach ($options['channels'] as $channel): ?>
                 <option value="<?= e($channel) ?>" <?= ($filters['source'] ?? '') === $channel ? 'selected' : '' ?>><?= e($channel) ?></option>
@@ -74,7 +74,7 @@ $summaryTotal = array_sum($statusSummary);
     </div>
     <div class="kit-f-item">
         <label>客户意向</label>
-        <select name="intent">
+        <select class="kit-form-select" name="intent" name="intent">
             <option value="">全部</option>
             <?php foreach ($options['intents'] as $key => $meta): ?>
                 <option value="<?= e($key) ?>" <?= ($filters['intent'] ?? '') === $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -83,7 +83,7 @@ $summaryTotal = array_sum($statusSummary);
     </div>
     <div class="kit-f-item">
         <label>跟进人</label>
-        <select name="assigned_to">
+        <select class="kit-form-select" name="assigned_to" name="assigned_to">
             <option value="">全部</option>
             <option value="none" <?= ($filters['assigned_to'] ?? '') === 'none' ? 'selected' : '' ?>>（未分配 / 公海）</option>
             <?php foreach ($users as $id => $name): ?>
@@ -94,7 +94,7 @@ $summaryTotal = array_sum($statusSummary);
     <?php if ($departments): ?>
         <div class="kit-f-item">
             <label>所属部门</label>
-            <select name="department_id">
+            <select class="kit-form-select" name="department_id" name="department_id">
                 <option value="">全部</option>
                 <?php foreach ($departments as $id => $name): ?>
                     <option value="<?= (int) $id ?>" <?= (string) ($filters['department_id'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -105,7 +105,7 @@ $summaryTotal = array_sum($statusSummary);
     <?php if ($provinceStats): ?>
         <div class="kit-f-item">
             <label>归属地省份</label>
-            <select name="province" data-area-province>
+            <select class="kit-form-select" name="province" data-area-province name="province" data-area-province>
                 <option value="">全部</option>
                 <?php foreach (array_keys($provinceStats) as $province): ?>
                     <option value="<?= e($province) ?>" <?= ($filters['province'] ?? '') === (string) $province ? 'selected' : '' ?>><?= e($province) ?></option>
@@ -114,7 +114,7 @@ $summaryTotal = array_sum($statusSummary);
         </div>
         <div class="kit-f-item">
             <label>归属地城市</label>
-            <select name="city" data-area-city data-area-from="province" title="请先选择省份">
+            <select class="kit-form-select" name="city" data-area-city data-area-from="province" title="请先选择省份" name="city" data-area-city data-area-from="province" title="请先选择省份">
                 <option value="">全部</option>
                 <?php foreach ($cityStats as $province => $cities): ?>
                     <optgroup label="<?= e($province) ?>" data-area-group="<?= e($province) ?>">
@@ -128,23 +128,23 @@ $summaryTotal = array_sum($statusSummary);
     <?php endif; ?>
     <div class="kit-f-item">
         <label>录入日期起</label>
-        <input type="date" name="created_from" value="<?= e($filters['created_from'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="created_from" value="<?= e($filters['created_from'] ?? '') ?>" type="date" name="created_from" value="<?= e($filters['created_from'] ?? '') ?>">
     </div>
     <div class="kit-f-item">
         <label>录入日期止</label>
-        <input type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>" type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>">
     </div>
     <div class="kit-f-item">
         <label>下次跟进起</label>
-        <input type="date" name="next_from" value="<?= e($filters['next_from'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="next_from" value="<?= e($filters['next_from'] ?? '') ?>" type="date" name="next_from" value="<?= e($filters['next_from'] ?? '') ?>">
     </div>
     <div class="kit-f-item">
         <label>下次跟进止</label>
-        <input type="date" name="next_to" value="<?= e($filters['next_to'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="next_to" value="<?= e($filters['next_to'] ?? '') ?>" type="date" name="next_to" value="<?= e($filters['next_to'] ?? '') ?>">
     </div>
     <div class="kit-f-item">
         <label>排序</label>
-        <select name="sort">
+        <select class="kit-form-select" name="sort" name="sort">
             <?php
             $sorts = [
                 'id_desc'       => '最新录入',

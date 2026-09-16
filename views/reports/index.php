@@ -26,15 +26,15 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
 <form class="kit-filter-bar" method="get" action="<?= e(url('/reports')) ?>" data-autosubmit>
     <div class="kit-f-item">
         <label>开始日期</label>
-        <input type="date" name="created_from" value="<?= e($range['from']) ?>">
+        <input class="kit-form-control" type="date" name="created_from" value="<?= e($range['from']) ?>" type="date" name="created_from" value="<?= e($range['from']) ?>">
     </div>
     <div class="kit-f-item">
         <label>结束日期</label>
-        <input type="date" name="created_to" value="<?= e($range['to']) ?>">
+        <input class="kit-form-control" type="date" name="created_to" value="<?= e($range['to']) ?>" type="date" name="created_to" value="<?= e($range['to']) ?>">
     </div>
     <div class="kit-f-item">
         <label>跟进人</label>
-        <select name="assigned_to">
+        <select class="kit-form-select" name="assigned_to" name="assigned_to">
             <option value="">全部</option>
             <?php foreach ($users as $id => $name): ?>
                 <option value="<?= (int) $id ?>" <?= (string) ($filters['assigned_to'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -43,7 +43,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     </div>
     <div class="kit-f-item">
         <label>部门</label>
-        <select name="department_id">
+        <select class="kit-form-select" name="department_id" name="department_id">
             <option value="">全部</option>
             <?php foreach ($departments as $id => $name): ?>
                 <option value="<?= (int) $id ?>" <?= (string) ($filters['department_id'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -52,7 +52,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     </div>
     <div class="kit-f-item">
         <label>渠道来源</label>
-        <select name="source">
+        <select class="kit-form-select" name="source" name="source">
             <option value="">全部</option>
             <?php foreach ($channels as $channel): ?>
                 <option value="<?= e($channel) ?>" <?= ($filters['source'] ?? '') === $channel ? 'selected' : '' ?>><?= e($channel) ?></option>
@@ -61,7 +61,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     </div>
     <div class="kit-f-item">
         <label>客户意向</label>
-        <select name="intent">
+        <select class="kit-form-select" name="intent" name="intent">
             <option value="">全部</option>
             <?php foreach ($intents as $key => $meta): ?>
                 <option value="<?= e($key) ?>" <?= ($filters['intent'] ?? '') === $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -71,7 +71,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     <?php if ($provinceStats): ?>
         <div class="kit-f-item">
             <label>归属地省份</label>
-            <select name="province" data-area-province>
+            <select class="kit-form-select" name="province" data-area-province name="province" data-area-province>
                 <option value="">全部</option>
                 <?php foreach (array_keys($provinceStats) as $province): ?>
                     <option value="<?= e($province) ?>" <?= ($filters['province'] ?? '') === (string) $province ? 'selected' : '' ?>><?= e($province) ?></option>
@@ -80,7 +80,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
         </div>
         <div class="kit-f-item">
             <label>归属地城市</label>
-            <select name="city" data-area-city data-area-from="province" title="请先选择省份">
+            <select class="kit-form-select" name="city" data-area-city data-area-from="province" title="请先选择省份" name="city" data-area-city data-area-from="province" title="请先选择省份">
                 <option value="">全部</option>
                 <?php foreach ($cityStats as $province => $cities): ?>
                     <optgroup label="<?= e($province) ?>" data-area-group="<?= e($province) ?>">
@@ -177,7 +177,7 @@ $hasDeal = false;
 foreach ($dealTrend as $row) {
     if ((int) $row['deal'] > 0) { $hasDeal = true; break; }
 }
-$directions = ['up' => ['上行', 'green'], 'down' => ['下行', 'red'], 'flat' => ['震荡', 'neutral']];
+$directions = ['up' => ['上行', 'success'], 'down' => ['下行', 'danger'], 'flat' => ['震荡', 'neutral']];
 [$dirLabel, $dirTone] = $directions[$dealSummary['direction']] ?? ['震荡', 'neutral'];
 // 摘要统计的是「图表窗口内」的数字：区间被裁剪时要如实标注，否则"区间成交"会让人以为是全区间
 $dealScopeLabel = $trendNote !== '' ? '近 ' . (int) $dealSummary['days'] . ' 天' : '区间';
