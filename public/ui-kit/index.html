@@ -26,14 +26,14 @@ html { scroll-behavior: smooth; }
 }
 .demo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
-.swatch { border: 1px solid var(--kit-border-soft); border-radius: var(--kit-radius-md); overflow: hidden; font-size: var(--kit-fs-xs); }
+.swatch { border: 1px solid var(--kit-border-soft); border-radius: var(--kit-radius-md); overflow: hidden; font-size: var(--kit-fs-micro); }
 .swatch .chip { height: 54px; }
 .swatch .meta { padding: 7px 10px; line-height: 1.5; }
-.swatch .meta code { padding: 0; background: none; font-size: var(--kit-fs-xs); }
-.box { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 8px; border-radius: var(--kit-radius-sm); background: var(--kit-primary-soft); color: var(--kit-primary); font-size: var(--kit-fs-sm); }
+.swatch .meta code { padding: 0; background: none; font-size: var(--kit-fs-micro); }
+.box { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 8px; border-radius: var(--kit-radius-sm); background: var(--kit-primary-soft); color: var(--kit-primary); font-size: var(--kit-fs-label); }
 .lead { color: var(--kit-text-soft); }
 .shadow-demo { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
-.shadow-demo div { padding: 18px; text-align: center; background: #fff; border-radius: var(--kit-radius-md); font-size: var(--kit-fs-sm); color: var(--kit-text-soft); }
+.shadow-demo div { padding: 18px; text-align: center; background: #fff; border-radius: var(--kit-radius-md); font-size: var(--kit-fs-label); color: var(--kit-text-soft); }
 </style>
 </head>
 <body>
@@ -83,7 +83,7 @@ html { scroll-behavior: smooth; }
             <div class="kit-page-title">组件预览</div>
             <span class="kit-scope-tag">零依赖 · 零构建</span>
             <div class="kit-spacer"></div>
-            <span class="kit-text-muted kit-fs-sm">v1.0</span>
+            <span class="kit-text-muted kit-fs-label">v1.0</span>
         </header>
 
         <main class="kit-app-content">
@@ -123,12 +123,12 @@ html { scroll-behavior: smooth; }
                 <div class="demo-block">
                     <h4>间距刻度（工具类的取值来源）</h4>
                     <div class="demo-row" style="gap:14px">
-                        <div><div class="box" style="width:var(--kit-sp-1);height:28px;min-height:0;padding:0"></div><div class="kit-fs-xs kit-text-muted kit-mt-1">--kit-sp-1 4px</div></div>
-                        <div><div class="box" style="width:var(--kit-sp-2);height:28px;min-height:0;padding:0"></div><div class="kit-fs-xs kit-text-muted kit-mt-1">--kit-sp-2 8px</div></div>
-                        <div><div class="box" style="width:var(--kit-sp-3);height:28px;min-height:0;padding:0"></div><div class="kit-fs-xs kit-text-muted kit-mt-1">--kit-sp-3 12px</div></div>
-                        <div><div class="box" style="width:var(--kit-sp-4);height:28px;min-height:0;padding:0"></div><div class="kit-fs-xs kit-text-muted kit-mt-1">--kit-sp-4 16px</div></div>
-                        <div><div class="box" style="width:var(--kit-sp-5);height:28px;min-height:0;padding:0"></div><div class="kit-fs-xs kit-text-muted kit-mt-1">--kit-sp-5 24px</div></div>
-                        <div><div class="box" style="width:var(--kit-sp-6);height:28px;min-height:0;padding:0"></div><div class="kit-fs-xs kit-text-muted kit-mt-1">--kit-sp-6 32px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-1);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-1 4px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-2);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-2 8px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-3);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-3 12px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-4);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-4 16px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-5);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-5 24px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-6);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-6 32px</div></div>
                     </div>
                 </div>
 
@@ -157,7 +157,7 @@ html { scroll-behavior: smooth; }
                         <h4>四级标题 h4</h4>
                         <p>正文默认 14px / 行高 1.6。链接是<a href="#typography">蓝色下划线悬停变色</a>，行内代码是 <code>code</code> 样式。</p>
                         <p class="kit-text-soft">次要文字用 <code>.text-soft</code>，更浅的辅助文字用 <code>.text-muted</code>。</p>
-                        <p class="kit-fs-sm kit-text-muted">小号文字用 <code>.fs-sm</code>，配 <code>.tabular</code> 可让数字等宽对齐：1,234 / 5,678 / 90,123。</p>
+                        <p class="kit-fs-label kit-text-muted">小号文字用 <code>.fs-sm</code>，配 <code>.tabular</code> 可让数字等宽对齐：1,234 / 5,678 / 90,123。</p>
                         <hr>
                         <pre><code>&lt;pre&gt;&lt;code&gt; 用来放代码块，深色底、自动横向滚动 &lt;/code&gt;&lt;/pre&gt;</code></pre>
                         <ul>
@@ -194,7 +194,7 @@ html { scroll-behavior: smooth; }
                                 <span class="kit-badge kit-badge-primary">align-center</span>
                                 <span class="kit-badge kit-badge-primary">gap-3</span>
                                 <span class="kit-spacer"></span>
-                                <span class="kit-fs-sm kit-text-muted">← 前面是 .spacer，把后面的内容推到最右</span>
+                                <span class="kit-fs-label kit-text-muted">← 前面是 .spacer，把后面的内容推到最右</span>
                             </div>
                             <div class="kit-d-flex kit-justify-between kit-gap-2">
                                 <span class="kit-tag">justify-between</span>
@@ -220,7 +220,7 @@ html { scroll-behavior: smooth; }
                                 <span class="kit-text-danger">.text-danger</span>
                                 <span class="kit-text-muted">.text-muted</span>
                                 <span class="kit-fw-bold">.fw-bold</span>
-                                <span class="kit-fs-lg">.fs-lg</span>
+                                <span class="kit-fs-title">.fs-lg</span>
                                 <span class="kit-bg-primary-soft" style="border-radius:6px;padding:2px 8px">.bg-primary-soft</span>
                             </div>
                         </div>
@@ -228,20 +228,20 @@ html { scroll-behavior: smooth; }
                         <div class="demo-block">
                             <h4>定位 / 圆角 / 边框 / 透明度 / 多行截断</h4>
                             <div class="demo-row kit-mb-3">
-                                <span class="kit-rounded-0 kit-border kit-p-2 kit-fs-sm">圆角 0</span>
-                                <span class="kit-rounded kit-border kit-p-2 kit-fs-sm">默认圆角</span>
-                                <span class="kit-rounded-pill kit-border kit-p-2 kit-fs-sm">胶囊</span>
+                                <span class="kit-rounded-0 kit-border kit-p-2 kit-fs-label">圆角 0</span>
+                                <span class="kit-rounded kit-border kit-p-2 kit-fs-label">默认圆角</span>
+                                <span class="kit-rounded-pill kit-border kit-p-2 kit-fs-label">胶囊</span>
                                 <span class="kit-rounded-circle kit-border" style="width:34px;height:34px"></span>
-                                <span class="kit-border-bottom kit-pb-2 kit-fs-sm">仅下边框</span>
-                                <span class="kit-opacity-25 kit-fs-sm">25%</span>
-                                <span class="kit-opacity-50 kit-fs-sm">50%</span>
-                                <span class="kit-opacity-75 kit-fs-sm">75%</span>
-                                <span class="kit-cursor-pointer kit-text-primary kit-fs-sm">.kit-cursor-pointer</span>
-                                <span class="kit-user-select-none kit-fs-sm kit-text-muted">.kit-user-select-none</span>
+                                <span class="kit-border-bottom kit-pb-2 kit-fs-label">仅下边框</span>
+                                <span class="kit-opacity-25 kit-fs-label">25%</span>
+                                <span class="kit-opacity-50 kit-fs-label">50%</span>
+                                <span class="kit-opacity-75 kit-fs-label">75%</span>
+                                <span class="kit-cursor-pointer kit-text-primary kit-fs-label">.kit-cursor-pointer</span>
+                                <span class="kit-user-select-none kit-fs-label kit-text-muted">.kit-user-select-none</span>
                             </div>
                             <div class="kit-relative kit-border kit-p-3" style="max-width:430px">
                                 <span class="kit-absolute kit-z-1 kit-badge kit-badge-danger" style="top:-9px;right:-9px">定位</span>
-                                <div class="kit-fs-sm kit-line-clamp-2">
+                                <div class="kit-fs-label kit-line-clamp-2">
                                     多行截断 .kit-line-clamp-2：容器宽度受限时只显示两行，超出部分以省略号收尾。
                                     这里再补一些文字，方便看清第二行被裁掉的效果，避免文本太短看不出差异。
                                 </div>
@@ -263,7 +263,7 @@ html { scroll-behavior: smooth; }
 
                         <div class="demo-block">
                             <h4>移动端与触摸设备</h4>
-                            <p class="kit-fs-sm kit-text-soft kit-mb-0">
+                            <p class="kit-fs-label kit-text-soft kit-mb-0">
                                 库内置了移动端专门处理，桌面端行为不变：触摸设备上按钮 / 菜单项 / 分页 / 导航项自动放大到
                                 32~42px 的可点尺寸，并消除 300ms 点击延迟；装饰性悬停（卡片阴影、统计卡阴影、表格行高亮）
                                 在无悬停设备上不生效，避免点完「黏住」；输入框在手机上字号抬到 16px，避免 iOS 聚焦时自动放大页面；
@@ -381,7 +381,7 @@ html { scroll-behavior: smooth; }
                                     <p class="kit-mb-0 kit-text-soft">卡片默认 <code>overflow: hidden</code>（用来裁圆角处的表格行背景）。如果有下拉或浮层要向上溢出，给它加上 <code>.card--overflow</code>。</p>
                                 </div>
                                 <div class="kit-card-foot">
-                                    <span class="kit-fs-sm kit-text-muted">底部操作区</span>
+                                    <span class="kit-fs-label kit-text-muted">底部操作区</span>
                                     <div class="kit-spacer"></div>
                                     <button class="kit-btn kit-btn-sm">取消</button>
                                     <button class="kit-btn kit-btn-sm kit-btn-primary">确定</button>
@@ -602,7 +602,7 @@ html { scroll-behavior: smooth; }
                                         <button class="kit-dropdown-item is-danger" type="button">删除客户</button>
                                     </div>
                                 </div>
-                                <p class="kit-fs-sm kit-text-muted kit-mt-3 kit-mb-0">
+                                <p class="kit-fs-label kit-text-muted kit-mt-3 kit-mb-0">
                                     开合由 <code>data-dropdown</code> 自动接管，菜单定位只需 <code>.kit-dropdown.is-open</code>；
                                     脚本没加载时 <code>:focus-within</code> 兜底，键盘依然可用。
                                 </p>
@@ -633,7 +633,7 @@ html { scroll-behavior: smooth; }
                             <div class="kit-tab">已成交</div>
                             <div class="kit-tab">已失效</div>
                         </div>
-                        <p class="kit-text-soft kit-fs-sm kit-mb-4">选项卡与分段控件只负责视觉与状态类，切换逻辑由使用方自己接管。</p>
+                        <p class="kit-text-soft kit-fs-label kit-mb-4">选项卡与分段控件只负责视觉与状态类，切换逻辑由使用方自己接管。</p>
 
                         <div class="demo-row">
                             <div class="kit-segmented">
@@ -708,16 +708,16 @@ html { scroll-behavior: smooth; }
                             <div class="kit-card-head"><span>状态圆点 .kit-dot 与加载态 .kit-spinner</span></div>
                             <div class="kit-card-body">
                                 <div class="kit-d-flex kit-gap-4 kit-mb-4">
-                                    <span class="kit-fs-sm kit-text-soft"><i class="kit-dot kit-dot-success"></i> 在线</span>
-                                    <span class="kit-fs-sm kit-text-soft"><i class="kit-dot kit-dot-warning"></i> 待处理</span>
-                                    <span class="kit-fs-sm kit-text-soft"><i class="kit-dot kit-dot-danger"></i> 超期</span>
-                                    <span class="kit-fs-sm kit-text-soft"><i class="kit-dot"></i> 离线</span>
+                                    <span class="kit-fs-label kit-text-soft"><i class="kit-dot kit-dot-success"></i> 在线</span>
+                                    <span class="kit-fs-label kit-text-soft"><i class="kit-dot kit-dot-warning"></i> 待处理</span>
+                                    <span class="kit-fs-label kit-text-soft"><i class="kit-dot kit-dot-danger"></i> 超期</span>
+                                    <span class="kit-fs-label kit-text-soft"><i class="kit-dot"></i> 离线</span>
                                 </div>
                                 <div class="kit-d-flex kit-align-center kit-gap-4">
                                     <span class="kit-spinner kit-spinner-sm"></span>
                                     <span class="kit-spinner"></span>
                                     <span class="kit-spinner kit-spinner-lg"></span>
-                                    <span class="kit-fs-sm kit-text-muted">加载中…</span>
+                                    <span class="kit-fs-label kit-text-muted">加载中…</span>
                                 </div>
                             </div>
                         </div>
@@ -1125,7 +1125,7 @@ html { scroll-behavior: smooth; }
                         </div>
                         <div class="demo-block">
                             <h4>表单提交（需要后端配合）</h4>
-                            <p class="kit-fs-sm kit-text-muted kit-mb-2">
+                            <p class="kit-fs-label kit-text-muted kit-mb-2">
                                 给 <code>&lt;form&gt;</code> 加 <code>data-ajax="list"</code> 等属性即可无刷新提交，
                                 服务端按 JSON 契约返回。本页是纯静态的，所以下面这个表单只演示标记写法、提交会走浏览器默认行为。
                             </p>

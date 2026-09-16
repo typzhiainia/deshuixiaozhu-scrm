@@ -219,7 +219,7 @@ ui-kit/
 | 文字对齐 | `.kit-text-left` `.kit-text-center` `.kit-text-right` | |
 | 文字颜色 | `.kit-text-muted` `.kit-text-soft` `.kit-text-strong` `.kit-text-primary/success/warning/danger/violet` | |
 | 背景色 | `.kit-bg-panel` `.kit-bg-sunken` `.kit-bg-primary-soft` `.kit-bg-success-soft` … | |
-| 字号 | `.kit-fs-xs` `.kit-fs-sm` `.kit-fs-base` `.kit-fs-md` `.kit-fs-lg` `.kit-fs-xl` `.kit-fs-2xl` | |
+| 字号 | `.kit-fs-overline` `.kit-fs-micro` `.kit-fs-caption` `.kit-fs-label` `.kit-fs-sub` `.kit-fs-control` `.kit-fs-body` `.kit-fs-title-sm` `.kit-fs-title` `.kit-fs-heading` `.kit-fs-display-sm` `.kit-fs-display` | 12 档，名称与令牌一一对应，含义见「字阶与设计初衷」 |
 | 字重 | `.kit-fw-normal` `.kit-fw-medium` `.kit-fw-bold` | |
 | 文本 | `.kit-text-nowrap` `.kit-text-truncate` `.kit-text-break` `.kit-tabular` | |
 | 定位 | `.kit-relative` `.kit-absolute` `.kit-sticky` `.kit-fixed` | |
@@ -418,7 +418,62 @@ html { font-size: 18px; }        /* 16px → 18px，界面整体放大 12.5% */
 改造时做过全量等价性校验：**347 处 px 转 rem 后，`rem × 16` 与原值逐一相等**，
 所以在浏览器默认字号下渲染与改造前完全一致，不会出现像素漂移。
 
-## 十一、已知限制
+## 十一、字阶与设计初衷
+
+这一节记录本库**为什么这样设计**。改样式之前先读它——否则很容易把刻意的设计当成「不一致」而改坏。
+
+### 六条初衷
+
+| # | 初衷 | 具体体现 |
+| --- | --- | --- |
+| 1 | **Google Material 取向的浅色后台** | 色值即 Material 标准色（`#1a73e8` / `#188038` / `#d93025` / `#673ab7`）；阴影分三段 elevation；按钮、徽标、标签一律胶囊形 |
+| 2 | **面向中文的信息密度** | 字阶以 **0.5px 为步进**，不按 1~2px 跳档——中文字形方整、笔画密，半像素差异比拉丁字母更可感。控件主体 13.5px 刻意比正文 14px 小半档，让界面像「工具」而不是「文档」 |
+| 3 | **视觉优先于网格** | 内边距按控件逐个调优（输入框 9/13、表头 11/16、单元格 13/16），不强行对齐 4px 网格 |
+| 4 | **圆角分层** | 大容器 20 > 容器 16 > 小容器 10 > 控件 8，标签与操作全胶囊；外层圆角大于内层，符合嵌套圆角的视觉规律 |
+| 5 | **尺寸分两类** | 文字层级（`--kit-fs-*`）与字形尺寸（`--kit-glyph-*`）分开，图标大小不用 `font-size` 表达 |
+| 6 | **用色收敛** | 语义色与 `-soft` 浅底一一配对，任何色块都能找到配套浅底 |
+
+### 字阶：12 档，全部按语义角色命名
+
+| 令牌 | 16px 基准 | 语义角色 |
+| --- | --- | --- |
+| `--kit-fs-overline` | 11px | 大写小标签、图表刻度 |
+| `--kit-fs-micro` | 11.5px | 计数徽标、脚注 |
+| `--kit-fs-caption` | 12px | 徽标、辅助说明、单元格副标题、浮层 |
+| `--kit-fs-label` | 12.5px | 表头、字段标签、小按钮 |
+| `--kit-fs-sub` | 13px | 次级辅助文字（页面副标题、分页、顶栏用户名） |
+| `--kit-fs-control` | 13.5px | **控件与表格主体**（按钮 / 输入框 / 表格 / 导航） |
+| `--kit-fs-body` | 14px | 正文基准 |
+| `--kit-fs-title-sm` | 14.5px | 卡片标题 |
+| `--kit-fs-title` | 16px | 区块 / 卡片 / 弹窗标题 |
+| `--kit-fs-heading` | 17px | 页面标题、图表数值 |
+| `--kit-fs-display-sm` | 20px | 二级标题 |
+| `--kit-fs-display` | 26px | 一级标题、统计大数字 |
+
+**为什么不合并成 5~6 档？** 因为相邻两档之间往往就是「语义不同」：
+`caption`（12，徽标）与 `label`（12.5，表头）只差 0.5px，但一个用于信息标记、一个用于字段说明，
+视觉上要能区分开。合并它们会丢掉设计意图。工具类也是 12 档，命名与令牌一一对应
+（`.kit-fs-caption` ↔ `--kit-fs-caption`）。
+
+### 字形尺寸为什么独立
+
+图标与文字层级是两件事。用 `font-size` 调图标大小会让「字阶」失真——读代码的人
+无法判断 `font-size: 34px` 到底是「一个超大的标题」还是「一个空状态图标」。
+
+| 令牌 | 16px 基准 | 用途 |
+| --- | --- | --- |
+| `--kit-glyph-sm` | 15px | 行内图标（与控件文字同行时视觉齐平） |
+| `--kit-glyph` | 16px | 可点图标（关闭按钮等） |
+| `--kit-glyph-xl` | 34px | 空状态等大图示 |
+
+### 间距为什么不对齐 4px 网格
+
+间距刻度 `--kit-sp-1` ~ `--kit-sp-6` 是 4px 网格，但**组件内部的内边距刻意按控件逐个调优**：
+输入框 `9px 13px`、表头 `11px 16px`、单元格 `13px 16px`。这些差值让边框、行高与文字基线看起来「正」，
+强行归到网格反而让控件显得松垮。要保留这个意图，正确做法是把它们归成
+「控件内边距」「单元格内边距」这类**语义**，而不是把数值归并到网格上。
+
+## 十二、已知限制
 
 - **没有暗色模式**。颜色是浅色底硬编码的，做暗色主要是改 `--kit-bg` / `--kit-panel` / `--kit-text` / `--kit-border` 四组变量，但部分组件（如 `.kit-toast`、`.kit-chart-tip`、`.kit-btn`）有字面色值，需要一并处理。
 - **按钮默认是胶囊形**（`--kit-radius-pill: 999px`）。要改方角得同时盖 `.kit-btn`、`.kit-badge`、`.kit-tag`。
