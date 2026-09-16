@@ -32,12 +32,19 @@ class AuthController extends Controller
         $error = Auth::attempt($username, (string) input('password', ''));
 
         if ($error !== null) {
+            if (is_ajax()) {
+                json_response(['ok' => false, 'message' => $error, 'errors' => [$error]], 422);
+            }
             flash('error', $error);
             flash_old(['username' => $username]);
             redirect('/login');
         }
 
         ActivityLog::operation('认证', '登录', '用户 ' . $username . ' 登录系统');
+
+        if (is_ajax()) {
+            json_response(['ok' => true, 'message' => '登录成功', 'redirect' => url('/')]);
+        }
         redirect('/');
     }
 

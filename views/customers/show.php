@@ -21,7 +21,7 @@ $stalledDays = (int) config('business.auto_recycle_days', 15);
 $noFollowDays = days_since($customer['last_follow_at'] ?? $customer['assigned_at'] ?? $customer['created_at']);
 $errors      = take_errors();
 ?>
-<div class="page-head">
+<div class="page-head" data-list-head>
     <h1><?= e($customer['name']) ?></h1>
     <?= badge('statuses', $customer['status']) ?>
     <?= badge('priorities', $customer['priority']) ?>
@@ -36,13 +36,15 @@ $errors      = take_errors();
     <?php endif; ?>
     <?php if ($canDelete): ?>
         <form method="post" action="<?= e(url('/customers/' . $id . '/delete')) ?>" style="margin:0"
-              onsubmit="return confirm('确认删除该客资及其全部跟进记录？该操作不可恢复。')">
+              data-confirm="确认删除该客资及其全部跟进记录？该操作不可恢复。"
+              data-confirm-title="删除客资" data-confirm-ok="删除" data-confirm-danger>
             <?= csrf_field() ?>
             <button class="btn btn-danger" type="submit">删除</button>
         </form>
     <?php endif; ?>
 </div>
 
+<div data-list-results>
 <?php if ($errors): ?>
     <div class="alert alert-error"><?= e(implode('；', $errors)) ?></div>
 <?php endif; ?>
@@ -57,7 +59,8 @@ $errors      = take_errors();
     <div class="alert alert-info">
         该客资位于公海池，尚未分配跟进人。
         <?php if ($canClaim): ?>
-            <form method="post" action="<?= e(url('/customers/' . $id . '/claim')) ?>" style="margin:0;display:inline">
+            <form method="post" action="<?= e(url('/customers/' . $id . '/claim')) ?>" style="margin:0;display:inline"
+                  data-ajax="list">
                 <?= csrf_field() ?>
                 <button class="btn btn-sm btn-primary" type="submit">立即领取</button>
             </form>
@@ -109,7 +112,7 @@ $errors      = take_errors();
             <div class="card" id="followup-form">
                 <div class="card-head">新增跟进记录</div>
                 <div class="card-body">
-                    <form method="post" action="<?= e(url('/customers/' . $id . '/followups')) ?>">
+                    <form method="post" action="<?= e(url('/customers/' . $id . '/followups')) ?>" data-ajax="list">
                         <?= csrf_field() ?>
                         <div class="form-grid">
                             <div class="field">
@@ -193,7 +196,9 @@ $errors      = take_errors();
                                     <span class="when"><?= e(substr((string) $f['follow_at'], 0, 16)) ?> · <?= e(human_time($f['follow_at'])) ?></span>
                                     <?php if (\App\Support\Acl::can('followup.delete')): ?>
                                         <form method="post" action="<?= e(url('/followups/' . $f['id'] . '/delete')) ?>" style="margin:0"
-                                              onsubmit="return confirm('确认删除该跟进记录？')">
+                                              data-ajax="list"
+                                              data-confirm="确认删除该跟进记录？" data-confirm-title="删除跟进记录"
+                                              data-confirm-ok="删除" data-confirm-danger>
                                             <?= csrf_field() ?>
                                             <button class="btn btn-sm btn-danger" type="submit">删除</button>
                                         </form>
@@ -218,7 +223,7 @@ $errors      = take_errors();
                 <?php if (!$nextStatuses): ?>
                     <div class="text-muted" style="font-size:13px">当前状态（<?= e(config('business.statuses.' . $customer['status'] . '.label', $customer['status'])) ?>）没有可用的流转方向。</div>
                 <?php else: ?>
-                    <form method="post" action="<?= e(url('/customers/' . $id . '/status')) ?>">
+                    <form method="post" action="<?= e(url('/customers/' . $id . '/status')) ?>" data-ajax="list">
                         <?= csrf_field() ?>
                         <div class="field">
                             <label>流转到</label>
@@ -237,7 +242,7 @@ $errors      = take_errors();
                 <?php endif; ?>
 
                 <div class="divider"></div>
-                <form method="post" action="<?= e(url('/customers/' . $id . '/priority')) ?>">
+                <form method="post" action="<?= e(url('/customers/' . $id . '/priority')) ?>" data-ajax="list">
                     <?= csrf_field() ?>
                     <div class="field">
                         <label>优先级</label>
@@ -257,7 +262,7 @@ $errors      = take_errors();
             <div class="card">
                 <div class="card-head"><span><?= $isPool ? '分配客资' : '转交客资' ?></span></div>
                 <div class="card-body">
-                    <form method="post" action="<?= e(url('/customers/' . $id . '/assign')) ?>">
+                    <form method="post" action="<?= e(url('/customers/' . $id . '/assign')) ?>" data-ajax="list">
                         <?= csrf_field() ?>
                         <div class="field">
                             <label>分配给</label>
@@ -285,8 +290,9 @@ $errors      = take_errors();
             <div class="card">
                 <div class="card-head"><span>回收客资</span></div>
                 <div class="card-body">
-                    <form method="post" action="<?= e(url('/customers/' . $id . '/recycle')) ?>"
-                          onsubmit="return confirm('确认将该客资回收至公海池？')">
+                    <form method="post" action="<?= e(url('/customers/' . $id . '/recycle')) ?>" data-ajax="redirect"
+                          data-confirm="确认将该客资回收至公海池？" data-confirm-title="回收客资"
+                          data-confirm-ok="回收" data-confirm-danger>
                         <?= csrf_field() ?>
                         <div class="field">
                             <label>回收原因</label>
@@ -336,4 +342,5 @@ $errors      = take_errors();
             </div>
         </div>
     </div>
+</div>
 </div>

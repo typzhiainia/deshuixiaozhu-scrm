@@ -5,14 +5,14 @@
 $canClaim = \App\Support\Acl::can('customer.claim');
 $baseQuery = query_string($filters);
 ?>
-<div class="page-head">
+<div class="page-head" data-list-head>
     <h1>公海池</h1>
     <span class="sub">未被分配的客资集中在此，有领取权限的员工可自行领取</span>
     <div class="spacer"></div>
     <span class="tag">共 <?= (int) $total ?> 条</span>
 </div>
 
-<div class="grid grid-4" style="margin-bottom:16px">
+<div class="grid grid-4" style="margin-bottom:16px" data-list-chips>
     <div class="stat blue">
         <div class="accent"></div>
         <div class="label">公海客资</div>
@@ -43,7 +43,7 @@ $baseQuery = query_string($filters);
     <div class="card">
         <div class="card-head">批量领取</div>
         <div class="card-body">
-            <form method="post" action="<?= e(url('/pool/claim-batch')) ?>" class="flex flex-wrap" style="gap:10px;align-items:flex-end">
+            <form method="post" action="<?= e(url('/pool/claim-batch')) ?>" class="flex flex-wrap" style="gap:10px;align-items:flex-end" data-ajax="list">
                 <?= csrf_field() ?>
                 <div class="field" style="min-width:160px">
                     <label>领取优先级</label>
@@ -68,7 +68,7 @@ $baseQuery = query_string($filters);
     </div>
 <?php endif; ?>
 
-<form class="filter-bar" method="get" action="<?= e(url('/pool')) ?>">
+<form class="filter-bar" method="get" action="<?= e(url('/pool')) ?>" data-autosubmit>
     <div class="f-item grow">
         <label>关键字</label>
         <input type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司">
@@ -114,7 +114,7 @@ $baseQuery = query_string($filters);
     </div>
 </form>
 
-<div class="card">
+<div class="card" data-list-results>
     <div class="card-body tight">
         <?php if (!$items): ?>
             <div class="empty"><div class="big">🌊</div>公海池暂无客资</div>
@@ -150,7 +150,8 @@ $baseQuery = query_string($filters);
                                 <div class="actions">
                                     <a class="btn btn-sm" href="<?= e(url('/customers/' . $row['id'])) ?>">详情</a>
                                     <?php if ($canClaim): ?>
-                                        <form method="post" action="<?= e(url('/customers/' . $row['id'] . '/claim')) ?>" style="margin:0">
+                                        <form method="post" action="<?= e(url('/customers/' . $row['id'] . '/claim')) ?>"
+                                              style="margin:0" data-ajax="list">
                                             <?= csrf_field() ?>
                                             <button class="btn btn-sm btn-primary" type="submit">领取</button>
                                         </form>

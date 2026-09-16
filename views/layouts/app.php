@@ -55,7 +55,11 @@ $navGroups = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title) ?> · <?= e(config('app.name')) ?></title>
-    <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
+    <?php
+    $cssVer = @filemtime(BASE_PATH . '/public/assets/css/app.css') ?: 1;
+    $jsVer  = @filemtime(BASE_PATH . '/public/assets/js/app.js') ?: 1;
+    ?>
+    <link rel="stylesheet" href="<?= e(url('assets/css/app.css', ['v' => $cssVer])) ?>">
 </head>
 <body>
 <div class="layout">
@@ -100,7 +104,7 @@ $navGroups = [
                         <span class="text-muted">· <?= e($user['role_name'] ?? '') ?></span>
                     </span>
                 </div>
-                <form method="post" action="<?= e(url('/logout')) ?>" style="margin:0">
+                <form method="post" action="<?= e(url('/logout')) ?>" style="margin:0" data-ajax="redirect">
                     <?= csrf_field() ?>
                     <button type="submit" class="btn btn-sm btn-outlined">退出</button>
                 </form>
@@ -110,7 +114,8 @@ $navGroups = [
         <main class="content">
             <?php $flashes = take_flashes(); ?>
             <?php foreach ($flashes as $f): ?>
-                <div class="alert alert-<?= e($f['type'] === 'error' ? 'error' : ($f['type'] === 'info' ? 'info' : ($f['type'] === 'warning' ? 'warning' : 'success'))) ?>">
+                <?php $tone = $f['type'] === 'error' ? 'error' : ($f['type'] === 'info' ? 'info' : ($f['type'] === 'warning' ? 'warning' : 'success')); ?>
+                <div class="alert alert-<?= e($tone) ?>" data-flash-alert="<?= e($tone) ?>">
                     <span><?= e($f['message']) ?></span>
                 </div>
             <?php endforeach; ?>
@@ -120,5 +125,7 @@ $navGroups = [
     </div>
 </div>
 <?php clear_old(); ?>
+<div class="toast-host" aria-live="polite"></div>
+<script src="<?= e(url('assets/js/app.js', ['v' => $jsVer])) ?>" defer></script>
 </body>
 </html>

@@ -5,12 +5,12 @@
 $baseQuery = query_string($filters);
 $userMap = $users;
 ?>
-<div class="page-head">
+<div class="page-head" data-list-head>
     <h1>操作日志</h1>
     <span class="sub">共 <?= (int) $total ?> 条记录，记录登录、客资流转、分配回收、员工与角色变更等关键操作</span>
 </div>
 
-<form class="filter-bar" method="get" action="<?= e(url('/logs')) ?>">
+<form class="filter-bar" method="get" action="<?= e(url('/logs')) ?>" data-autosubmit>
     <div class="f-item grow">
         <label>关键字</label>
         <input type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="账号 / 操作内容">
@@ -47,7 +47,7 @@ $userMap = $users;
     </div>
 </form>
 
-<div class="card">
+<div class="card" data-list-results>
     <div class="card-body tight">
         <?php if (!$items): ?>
             <div class="empty"><div class="big">📜</div>暂无日志</div>

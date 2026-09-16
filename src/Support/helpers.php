@@ -93,7 +93,12 @@ if (!function_exists('current_path')) {
 if (!function_exists('redirect')) {
     function redirect(string $path = '/', array $query = []): void
     {
-        header('Location: ' . url($path, $query));
+        $target = url($path, $query);
+        // AJAX 请求不发送 Location 头，改为返回跳转指令，交由前端无刷新处理
+        if (is_ajax()) {
+            json_response(['ok' => true, 'redirect' => $target]);
+        }
+        header('Location: ' . $target);
         exit;
     }
 }
@@ -149,7 +154,6 @@ if (!function_exists('view')) {
 if (!function_exists('abort')) {
     function abort(int $code = 404, string $message = ''): void
     {
-        http_response_code($code);
         $titles = [
             403 => '403 无访问权限',
             404 => '404 页面不存在',
@@ -160,6 +164,10 @@ if (!function_exists('abort')) {
         if ($message === '') {
             $message = '抱歉，当前请求无法继续处理。';
         }
+        if (is_ajax()) {
+            json_response(['ok' => false, 'code' => $code, 'message' => $message], $code);
+        }
+        http_response_code($code);
         echo render('errors.error', ['code' => $code, 'title' => $title, 'message' => $message], null);
         exit;
     }
@@ -191,6 +199,34 @@ if (!function_exists('is_post')) {
     function is_post(): bool
     {
         return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    }
+}
+
+if (!function_exists('is_ajax')) {
+    /**
+     * 是否为前端无刷新（AJAX / fetch）请求
+     */
+    function is_ajax(): bool
+    {
+        if (strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest') {
+            return true;
+        }
+        return strpos((string) ($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
+    }
+}
+
+if (!function_exists('json_response')) {
+    /**
+     * 输出 JSON 并结束请求
+     */
+    function json_response(array $payload, int $status = 200): void
+    {
+        if (!headers_sent()) {
+            http_response_code($status);
+            header('Content-Type: application/json; charset=UTF-8');
+        }
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
     }
 }
 

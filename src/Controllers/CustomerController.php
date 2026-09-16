@@ -215,18 +215,18 @@ class CustomerController extends Controller
         $this->findOrFail($customerId);
 
         $target = (string) input('status', '');
+        // 流转到公海池后，客资已离开当前数据范围，跳转至公海池
+        $toPool = $target === 'pool';
 
-        try {
-            CustomerService::changeStatus($customerId, $target, (string) input('remark', ''));
-            if ($target === 'pool') {
-                flash('success', '客资已流转至公海池');
-                redirect('/pool');
-            }
-            flash('success', '客户状态已更新');
-        } catch (\RuntimeException $e) {
-            flash('error', $e->getMessage());
-        }
-        redirect('/customers/' . $customerId);
+        $this->attempt(
+            function () use ($customerId, $target) {
+                CustomerService::changeStatus($customerId, $target, (string) input('remark', ''));
+            },
+            $toPool ? '客资已流转至公海池' : '客户状态已更新',
+            $toPool ? '/pool' : '/customers/' . $customerId,
+            [],
+            '/customers/' . $customerId   // 流转失败时留在详情页，便于修正
+        );
     }
 
     public function priority(string $id): void

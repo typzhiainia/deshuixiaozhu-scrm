@@ -82,13 +82,25 @@ abstract class Controller
     {
         try {
             $callback();
+            if (is_ajax()) {
+                json_response([
+                    'ok'       => true,
+                    'message'  => $successMessage,
+                    'redirect' => url($redirectPath, $query),
+                ]);
+            }
             flash('success', $successMessage);
             redirect($redirectPath, $query);
         } catch (\RuntimeException $e) {
-            flash('error', $e->getMessage());
+            $message = $e->getMessage();
         } catch (\Throwable $e) {
-            flash('error', '操作失败：' . $e->getMessage());
+            $message = '操作失败：' . $e->getMessage();
         }
+
+        if (is_ajax()) {
+            json_response(['ok' => false, 'message' => $message], 422);
+        }
+        flash('error', $message);
         redirect($failPath ?? $redirectPath, $failPath === null ? $query : []);
     }
 
@@ -97,6 +109,13 @@ abstract class Controller
      */
     protected function redirectWithErrors(string $path, array $errors, array $input = []): void
     {
+        if (is_ajax()) {
+            json_response([
+                'ok'      => false,
+                'message' => implode('；', $errors),
+                'errors'  => array_values($errors),
+            ], 422);
+        }
         flash_errors($errors);
         flash_old($input);
         redirect($path);

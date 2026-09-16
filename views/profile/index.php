@@ -26,7 +26,7 @@ $permLabels  = \App\Support\Acl::allPermissions();
         <div class="card">
             <div class="card-head"><span>基本资料</span></div>
             <div class="card-body">
-                <form method="post" action="<?= e(url('/profile')) ?>">
+                <form method="post" action="<?= e(url('/profile')) ?>" data-ajax="stay">
                     <?= csrf_field() ?>
                     <div class="form-grid">
                         <div class="field">
@@ -55,7 +55,7 @@ $permLabels  = \App\Support\Acl::allPermissions();
         <div class="card">
             <div class="card-head"><span>修改密码</span></div>
             <div class="card-body">
-                <form method="post" action="<?= e(url('/profile/password')) ?>">
+                <form method="post" action="<?= e(url('/profile/password')) ?>" data-ajax="redirect">
                     <?= csrf_field() ?>
                     <div class="form-grid">
                         <div class="field full">

@@ -1,0 +1,5 @@
+workspace:
+  launch:
+    button:
+      name: 启动客资管理系统
+      description: 一键在云端启动 CRM，自动初始化数据库并打开预览

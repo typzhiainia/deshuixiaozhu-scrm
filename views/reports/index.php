@@ -14,7 +14,7 @@ foreach ($priorityStats as $s) { $priorityMap[(string) $s['grp']] = (int) $s['to
 $maxSource = 1;
 foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); }
 ?>
-<div class="page-head">
+<div class="page-head" data-list-head>
     <h1>统计报表</h1>
     <span class="sub">统计区间 <?= e($range['from']) ?> ~ <?= e($range['to']) ?> · 数据范围 <?= e(\App\Support\Acl::scopeLabel()) ?></span>
     <div class="spacer"></div>
@@ -23,7 +23,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     <?php endif; ?>
 </div>
 
-<form class="filter-bar" method="get" action="<?= e(url('/reports')) ?>">
+<form class="filter-bar" method="get" action="<?= e(url('/reports')) ?>" data-autosubmit>
     <div class="f-item">
         <label>开始日期</label>
         <input type="date" name="created_from" value="<?= e($range['from']) ?>">
@@ -74,6 +74,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     </div>
 </form>
 
+<div data-list-results>
 <div class="grid grid-5" style="margin-bottom:18px">
     <div class="stat blue"><div class="accent"></div><div class="label">客资总量</div><div class="value"><?= (int) $total ?></div><div class="hint">区间新增 <?= (int) $createdInRange ?> 条</div></div>
     <div class="stat green"><div class="accent"></div><div class="label">已成交</div><div class="value"><?= (int) $dealCount ?></div><div class="hint">转化率 <?= e($conversion) ?>%</div></div>
@@ -343,4 +344,5 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
             </div>
         <?php endif; ?>
     </div>
+</div>
 </div>

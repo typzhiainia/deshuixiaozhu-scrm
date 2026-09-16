@@ -26,7 +26,24 @@
 
 ## 三、快速开始
 
-### 1. 启动开发服务器
+### 1. 在 CNB 云端运行（推荐，无需本地环境）
+
+仓库内置了 `.cnb.yml`，可以直接使用 CNB 的云原生开发环境，本地无需安装 PHP 与数据库：
+
+1. 在 CNB 仓库页面点击「启动客资管理系统」
+2. 环境启动后会自动建库（`admin / admin123`，含演示数据）并拉起服务
+3. 预览地址：将环境变量 `CNB_VSCODE_PROXY_URI` 中的 `{{port}}` 替换为 `8000`，形如 `https://xxxxxx-8000.cnb.run`
+
+若需在 WebIDE 终端手动启动：
+
+```bash
+php bin/install.php                                  # 首次运行，自动建库
+php -S 0.0.0.0:8000 -t public public/router.php      # 启动服务
+```
+
+> 服务必须监听 `0.0.0.0`；监听 `127.0.0.1` 的服务无法通过端口预览访问。
+
+### 2. 本地启动开发服务器
 
 ```bash
 php -S 0.0.0.0:8000 -t public public/router.php
@@ -34,7 +51,7 @@ php -S 0.0.0.0:8000 -t public public/router.php
 
 浏览器访问 <http://localhost:8000>。
 
-### 2. 安装
+### 3. 安装
 
 **方式一：Web 安装向导（推荐）**
 
@@ -49,7 +66,7 @@ php bin/install.php myadmin mypassword --no-demo   # 自定义账号，不含演
 
 安装会创建：数据表结构、3 个内置角色、3 个部门、管理员账号；勾选演示数据时额外生成 6 个员工账号与 80 条示例客资。
 
-### 3. 演示账号
+### 4. 演示账号
 
 | 账号 | 密码 | 角色 | 数据范围 |
 | --- | --- | --- | --- |
@@ -121,6 +138,7 @@ crontab -e
 ## 五、目录结构
 
 ```
+├── .cnb.yml                 # CNB 云原生开发配置（一键云端启动）
 ├── bin/
 │   ├── install.php          # 命令行安装
 │   └── auto-recycle.php     # 自动回收定时任务
@@ -134,7 +152,9 @@ crontab -e
 │   ├── index.php
 │   ├── router.php           # PHP 内置服务器路由
 │   ├── .htaccess
-│   └── assets/css/app.css
+│   └── assets/
+│       ├── css/app.css
+│       └── js/app.js        # 前端交互增强（无刷新提交 / Toast / 确认弹窗）
 ├── routes/web.php           # 路由定义
 ├── src/
 │   ├── bootstrap.php        # 引导与自动加载
@@ -209,3 +229,21 @@ crontab -e
 - 连续登录失败自动锁定账号（可在 `config/security` 调整）
 - 服务端对每一项操作做权限与数据范围双重校验（不依赖前端隐藏按钮）
 - 输出统一经 `htmlspecialchars` 转义，防止 XSS
+
+## 十、前端交互增强
+
+`public/assets/js/app.js` 是一层**渐进增强**脚本，不依赖任何前端框架，脚本失效时页面自动回退为传统整页提交，功能不受影响。后端仅需识别 `X-Requested-With` / `Accept: application/json` 即返回 JSON 指令。
+
+页面上的声明式用法：
+
+| 写法 | 效果 |
+| --- | --- |
+| `<form data-ajax="redirect">` | 无刷新提交，成功后跳转到服务端返回地址（默认） |
+| `<form data-ajax="list">` | 无刷新提交，成功后只刷新列表区域，保留滚动位置与筛选状态 |
+| `<form data-ajax="reload">` | 无刷新提交，成功后整页刷新 |
+| `<form data-ajax="stay">` | 无刷新提交，只弹提示、不做跳转 |
+| `<form data-confirm="文案">` | 使用自定义确认弹窗替代原生 `confirm`，也可写在提交按钮上 |
+| `<form data-autosubmit>` | 筛选表单，条件变化即自动查询（关键字防抖 520ms） |
+| `data-list-head` / `data-list-chips` / `data-list-results` | 声明可局部替换的列表区域 |
+
+配套的交互反馈包括：顶部加载进度条、右下角 Toast 轻提示（跨页面跳转的提示会先暂存再弹出）、提交按钮 loading 状态、校验失败抖动、以及被替换区域的淡入过渡。筛选条件变化使用 `replaceState` 覆盖历史记录，翻页才产生新的历史记录，避免"后退"需要连按多次。

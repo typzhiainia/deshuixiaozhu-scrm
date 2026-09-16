@@ -9,7 +9,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>登录 · <?= e(config('app.name')) ?></title>
-    <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
+    <?php $cssVer = @filemtime(BASE_PATH . '/public/assets/css/app.css') ?: 1; ?>
+    <?php $jsVer = @filemtime(BASE_PATH . '/public/assets/js/app.js') ?: 1; ?>
+    <link rel="stylesheet" href="<?= e(url('assets/css/app.css', ['v' => $cssVer])) ?>">
 </head>
 <body>
 <div class="auth-wrap">
@@ -24,14 +26,15 @@
         <span class="desc">客户资源录入 · 分配回收 · 跟进管理 · 数据统计</span>
 
         <?php foreach (take_flashes() as $f): ?>
-            <div class="alert alert-<?= e($f['type'] === 'error' ? 'error' : 'info') ?>"><?= e($f['message']) ?></div>
+            <div class="alert alert-<?= e($f['type'] === 'error' ? 'error' : 'info') ?>"
+                 data-flash-alert="<?= e($f['type'] === 'error' ? 'error' : 'info') ?>"><?= e($f['message']) ?></div>
         <?php endforeach; ?>
 
         <?php if (file_exists(BASE_PATH . '/storage/crm.sqlite') === false && config('database.driver') === 'sqlite'): ?>
             <div class="alert alert-warning">尚未安装数据库，<a href="<?= e(url('/install')) ?>">点击进入安装向导</a></div>
         <?php endif; ?>
 
-        <form method="post" action="<?= e(url('/login')) ?>">
+        <form method="post" action="<?= e(url('/login')) ?>" data-ajax="redirect">
             <?= csrf_field() ?>
             <div class="form-grid">
                 <div class="field">
@@ -57,6 +60,8 @@
         </div>
     </div>
 </div>
+<div class="toast-host" aria-live="polite"></div>
 <?php clear_old(); ?>
+<script src="<?= e(url('assets/js/app.js', ['v' => $jsVer])) ?>" defer></script>
 </body>
 </html>

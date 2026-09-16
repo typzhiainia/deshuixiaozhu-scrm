@@ -30,7 +30,7 @@ $err = static fn(string $field) => $errors[$field] ?? '';
     <div class="alert alert-error">表单校验未通过，请检查下方标记的字段。</div>
 <?php endif; ?>
 
-<form method="post" action="<?= e($action) ?>">
+<form method="post" action="<?= e($action) ?>" data-ajax="redirect">
     <?= csrf_field() ?>
     <div class="card">
         <div class="card-head">客户基本信息</div>

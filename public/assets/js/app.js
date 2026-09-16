@@ -1,0 +1,513 @@
+/* ============================================================
+ * 客资跟进管理系统 - 交互增强层
+ * 渐进增强：不依赖任何框架，JS 失效时页面仍按传统方式提交
+ *
+ * 约定：
+ *   <form data-ajax>                 无刷新提交
+ *   data-ajax="list"                 提交成功后局部刷新列表区域，保留当前滚动与筛选状态
+ *   data-ajax="reload"               提交成功后整页刷新（带过渡动画）
+ *   data-ajax="redirect"（默认）     提交成功后跳转到服务端返回地址
+ *   data-ajax="stay"                 只弹提示，不做任何跳转
+ *   <form data-confirm="提示文案">   使用自定义确认弹窗替代原生 confirm
+ *   <form data-autosubmit>           筛选表单：改动即自动查询（关键字防抖）
+ *   data-list-head / -chips / -results
+ *                                    可局部替换的列表区域
+ * ============================================================ */
+(function () {
+    'use strict';
+
+    var doc = document;
+    var FLASH_KEY = 'crm:flash';
+    var LIST_SELECTORS = ['[data-list-head]', '[data-list-chips]', '[data-list-results]'];
+
+    /* ------------------------------------------------------------
+     * 顶部加载进度条
+     * ---------------------------------------------------------- */
+    var progressBar = null;
+
+    function progressStart() {
+        if (!progressBar) {
+            progressBar = doc.createElement('div');
+            progressBar.className = 'nav-progress';
+            progressBar.innerHTML = '<i></i>';
+            doc.body.appendChild(progressBar);
+        }
+        var inner = progressBar.firstChild;
+        progressBar.classList.add('on');
+        inner.style.transition = 'none';
+        inner.style.width = '6%';
+        requestAnimationFrame(function () {
+            inner.style.transition = 'width .3s ease';
+            inner.style.width = '70%';
+        });
+    }
+
+    function progressDone() {
+        if (!progressBar) { return; }
+        var inner = progressBar.firstChild;
+        inner.style.width = '100%';
+        setTimeout(function () {
+            progressBar.classList.remove('on');
+            inner.style.transition = 'none';
+            inner.style.width = '0';
+        }, 240);
+    }
+
+    /* ------------------------------------------------------------
+     * Toast 轻提示
+     * ---------------------------------------------------------- */
+    var ICONS = {
+        success: 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+        error: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z',
+        warning: 'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z',
+        info: 'M11 7h2v2h-2zm0 4h2v6h-2z'
+    };
+
+    function toastHost() {
+        var host = doc.querySelector('.toast-host');
+        if (!host) {
+            host = doc.createElement('div');
+            host.className = 'toast-host';
+            doc.body.appendChild(host);
+        }
+        return host;
+    }
+
+    function dismissToast(el) {
+        if (!el || el.classList.contains('out')) { return; }
+        el.classList.add('out');
+        setTimeout(function () {
+            if (el.parentNode) { el.parentNode.removeChild(el); }
+        }, 220);
+    }
+
+    function toast(type, message, timeout) {
+        if (!message) { return; }
+        type = type || 'info';
+        var el = doc.createElement('div');
+        el.className = 'toast toast-' + type;
+        el.setAttribute('role', 'status');
+        el.innerHTML = '<span class="toast-icon"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">'
+            + '<path d="' + (ICONS[type] || ICONS.info) + '"/></svg></span>'
+            + '<span class="toast-msg"></span>'
+            + '<span class="toast-close" role="button" aria-label="关闭">×</span>';
+        el.querySelector('.toast-msg').textContent = message;
+        el.querySelector('.toast-close').addEventListener('click', function () { dismissToast(el); });
+        toastHost().appendChild(el);
+        requestAnimationFrame(function () { el.classList.add('in'); });
+        setTimeout(function () { dismissToast(el); }, timeout || (type === 'error' ? 5200 : 3000));
+        return el;
+    }
+
+    /* 页面跳转前暂存提示，跳转后再弹出，避免"闪一下就没了" */
+    function stashFlash(type, message) {
+        if (!message) { return; }
+        try {
+            var list = JSON.parse(sessionStorage.getItem(FLASH_KEY) || '[]');
+            list.push({ type: type, message: message });
+            sessionStorage.setItem(FLASH_KEY, JSON.stringify(list));
+        } catch (e) { /* 隐私模式下忽略 */ }
+    }
+
+    function drainFlash() {
+        var list;
+        try {
+            list = JSON.parse(sessionStorage.getItem(FLASH_KEY) || '[]');
+            sessionStorage.removeItem(FLASH_KEY);
+        } catch (e) { return; }
+        if (!list || !list.length) { return; }
+        list.forEach(function (f, i) {
+            setTimeout(function () { toast(f.type, f.message); }, i * 150);
+        });
+    }
+
+    /* ------------------------------------------------------------
+     * 确认弹窗
+     * ---------------------------------------------------------- */
+    function confirmDialog(message, options) {
+        options = options || {};
+        return new Promise(function (resolve) {
+            var mask = doc.createElement('div');
+            mask.className = 'modal-mask';
+            mask.innerHTML =
+                '<div class="modal" role="dialog" aria-modal="true">'
+                + '<div class="modal-title"></div>'
+                + '<div class="modal-body"></div>'
+                + '<div class="modal-foot">'
+                + '<button type="button" class="btn" data-act="cancel">取消</button>'
+                + '<button type="button" class="btn btn-primary" data-act="ok"></button>'
+                + '</div></div>';
+            mask.querySelector('.modal-title').textContent = options.title || '操作确认';
+            mask.querySelector('.modal-body').textContent = message;
+            var okBtn = mask.querySelector('[data-act="ok"]');
+            okBtn.textContent = options.okText || '确定';
+            if (options.danger) { okBtn.className = 'btn btn-danger'; }
+            doc.body.appendChild(mask);
+            requestAnimationFrame(function () { mask.classList.add('in'); });
+            okBtn.focus();
+
+            function close(result) {
+                mask.classList.remove('in');
+                doc.removeEventListener('keydown', onKey);
+                setTimeout(function () {
+                    if (mask.parentNode) { mask.parentNode.removeChild(mask); }
+                }, 180);
+                resolve(result);
+            }
+            function onKey(e) {
+                if (e.key === 'Escape') { close(false); }
+                if (e.key === 'Enter') { close(true); }
+            }
+            mask.querySelector('[data-act="cancel"]').addEventListener('click', function () { close(false); });
+            okBtn.addEventListener('click', function () { close(true); });
+            mask.addEventListener('click', function (e) {
+                if (e.target === mask) { close(false); }
+            });
+            doc.addEventListener('keydown', onKey);
+        });
+    }
+
+    /* ------------------------------------------------------------
+     * 提交按钮 loading
+     * ---------------------------------------------------------- */
+    function setBusy(btn, busy) {
+        if (!btn) { return; }
+        if (busy) {
+            if (btn.getAttribute('data-busy') === '1') { return; }
+            btn.setAttribute('data-busy', '1');
+            btn.classList.add('is-busy');
+            if (!btn.disabled) {
+                btn.disabled = true;
+                btn.setAttribute('data-busy-disabled', '1');
+            }
+        } else {
+            btn.removeAttribute('data-busy');
+            btn.classList.remove('is-busy');
+            if (btn.getAttribute('data-busy-disabled') === '1') {
+                btn.removeAttribute('data-busy-disabled');
+                btn.disabled = false;
+            }
+        }
+    }
+
+    /* ------------------------------------------------------------
+     * 列表区域局部刷新（无闪烁、保留滚动位置）
+     * ---------------------------------------------------------- */
+    var listBusy = false;
+
+    function listRegions() {
+        return doc.querySelectorAll(LIST_SELECTORS.join(','));
+    }
+
+    function refreshList(url, options) {
+        options = options || {};
+        if (listBusy) { return Promise.resolve(false); }
+        if (!listRegions().length) {
+            location.assign(url);
+            return Promise.resolve(false);
+        }
+        listBusy = true;
+        Array.prototype.forEach.call(listRegions(), function (el) { el.classList.add('is-loading'); });
+        progressStart();
+
+        return fetch(url, {
+            headers: { 'Accept': 'text/html' },
+            credentials: 'same-origin'
+        }).then(function (res) {
+            if (!res.ok) { throw new Error('HTTP ' + res.status); }
+            return res.text();
+        }).then(function (html) {
+            var next = new DOMParser().parseFromString(html, 'text/html');
+            var patched = 0;
+            LIST_SELECTORS.forEach(function (sel) {
+                var current = doc.querySelector(sel);
+                if (!current) { return; }
+                var incoming = next.querySelector(sel);
+                if (incoming) {
+                    current.replaceWith(incoming);
+                } else {
+                    current.remove();
+                }
+                patched++;
+            });
+            if (!patched) { throw new Error('未找到可刷新区域'); }
+            if (next.title) { doc.title = next.title; }
+            // 本次 GET 中服务端产生的闪存提示（如流转失败原因），用 Toast 呈现
+            Array.prototype.forEach.call(next.querySelectorAll('[data-flash-alert]'), function (el, i) {
+                var tone = el.getAttribute('data-flash-alert') || 'info';
+                setTimeout(function () { toast(tone, el.textContent.trim()); }, i * 150);
+            });
+            syncFilterForm(url);
+            // 翻页/切换视图产生新的历史记录；筛选条件变化只覆盖当前记录，
+            // 避免边打字边堆叠历史，导致"后退"要按十几次
+            if (options.replace) {
+                history.replaceState({ list: url }, '', url);
+            } else if (options.push !== false) {
+                history.pushState({ list: url }, '', url);
+            }
+            return true;
+        }).catch(function () {
+            // 任何异常都退回完整页面加载，保证功能可用
+            location.assign(url);
+            return false;
+        }).then(function (result) {
+            listBusy = false;
+            progressDone();
+            return result;
+        });
+    }
+
+    /* 地址变化后回填筛选表单，保证隐藏字段与当前结果一致
+     * （如点击「状态」快捷筛选后，再改其他条件不会带上旧状态） */
+    function syncFilterForm(url) {
+        var forms = doc.querySelectorAll('form[data-autosubmit]');
+        if (!forms.length) { return; }
+        var params = new URL(url, location.href).searchParams;
+        Array.prototype.forEach.call(forms, function (form) {
+            Array.prototype.forEach.call(form.elements, function (el) {
+                if (!el.name || el.type === 'submit' || el.type === 'button' || el.type === 'file') { return; }
+                if (el.type === 'checkbox' || el.type === 'radio') {
+                    el.checked = params.getAll(el.name).indexOf(el.value) !== -1;
+                    return;
+                }
+                if (el.tagName === 'SELECT' && el.multiple) {
+                    var values = params.getAll(el.name);
+                    Array.prototype.forEach.call(el.options, function (option) {
+                        option.selected = values.indexOf(option.value) !== -1;
+                    });
+                    return;
+                }
+                if (doc.activeElement === el) { return; }
+                el.value = params.get(el.name) || '';
+            });
+        });
+    }
+
+    /* 把筛选表单序列化成查询串（丢弃空值与 page） */
+    function formUrl(form) {
+        var data = new FormData(form);
+        var params = new URLSearchParams();
+        data.forEach(function (value, key) {
+            if (key === 'page' || key === '_token') { return; }
+            if (typeof value === 'string' && value.trim() === '') { return; }
+            params.append(key, value);
+        });
+        var qs = params.toString();
+        return (form.getAttribute('action') || location.pathname) + (qs ? '?' + qs : '');
+    }
+
+    /* ------------------------------------------------------------
+     * 无刷新提交
+     * ---------------------------------------------------------- */
+    function sendForm(form, submitter) {
+        var mode = form.getAttribute('data-ajax') || 'redirect';
+        var btn = submitter || form.querySelector('button[type="submit"]');
+        // 按钮可通过 formaction 覆盖表单默认地址（如"删除角色"按钮）
+        var action = (btn && btn.formAction) || form.action;
+        setBusy(btn, true);
+        progressStart();
+
+        return fetch(action, {
+            method: (form.getAttribute('method') || 'POST').toUpperCase(),
+            body: new FormData(form),
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            },
+            credentials: 'same-origin'
+        }).then(function (res) {
+            return res.json().catch(function () { return null; });
+        }).then(function (data) {
+            setBusy(btn, false);
+            // 局部刷新模式下进度条交给 refreshList 收尾，避免进度条闪回
+            if (!data || !data.ok || mode !== 'list') { progressDone(); }
+
+            if (!data) {
+                // 非 JSON 响应（例如调试页 / 500），退回传统整页提交
+                form.removeAttribute('data-ajax');
+                stashFlash('error', '网络异常，正在重新加载…');
+                form.submit();
+                return;
+            }
+
+            if (data.ok) {
+                if (data.message) {
+                    if (mode === 'list' || mode === 'stay') {
+                        toast('success', data.message);
+                    } else {
+                        stashFlash('success', data.message);
+                    }
+                }
+                if (mode === 'stay') { return; }
+                if (mode === 'list') {
+                    return refreshList(location.href, { push: false });
+                }
+                if (mode === 'reload') {
+                    location.reload();
+                    return;
+                }
+                location.assign(data.redirect || location.href);
+                return;
+            }
+
+            toast('error', data.message || '操作失败，请稍后重试');
+            form.classList.add('shake');
+            setTimeout(function () { form.classList.remove('shake'); }, 420);
+        }).catch(function () {
+            setBusy(btn, false);
+            progressDone();
+            toast('error', '网络异常，请检查连接后重试');
+        });
+    }
+
+    /* ------------------------------------------------------------
+     * 事件绑定（全部使用委托，局部刷新后依然生效）
+     * ---------------------------------------------------------- */
+
+    /* 1. 确认弹窗（捕获阶段，先于 data-ajax 与原生 onsubmit）
+     *    支持写在 <form> 上，也支持写在具体提交按钮上（同一表单多种动作） */
+    doc.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM') { return; }
+        if (form.getAttribute('data-confirmed') === '1') {
+            form.removeAttribute('data-confirmed');
+            return;
+        }
+
+        var submitter = e.submitter || null;
+        var attr = function (name) {
+            if (submitter && submitter.hasAttribute(name)) { return submitter.getAttribute(name); }
+            return form.getAttribute(name);
+        };
+        var message = attr('data-confirm');
+        if (!message) { return; }
+        var hasFlag = function (name) {
+            return (submitter && submitter.hasAttribute(name)) || form.hasAttribute(name);
+        };
+
+        e.preventDefault();
+        e.stopPropagation();
+        confirmDialog(message, {
+            title: attr('data-confirm-title') || '操作确认',
+            okText: attr('data-confirm-ok') || '确定',
+            danger: hasFlag('data-confirm-danger')
+        }).then(function (ok) {
+            if (!ok) { return; }
+            form.setAttribute('data-confirmed', '1');
+            if (form.getAttribute('onsubmit')) { form.removeAttribute('onsubmit'); }
+            if (submitter && submitter.getAttribute('onclick')) { submitter.removeAttribute('onclick'); }
+            if (submitter) {
+                form.requestSubmit(submitter);
+            } else {
+                form.requestSubmit();
+            }
+        });
+    }, true);
+
+    /* 2. 无刷新提交 */
+    doc.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM') { return; }
+        if (!form.hasAttribute('data-ajax')) { return; }
+        e.preventDefault();
+        sendForm(form, e.submitter);
+    });
+
+    /* 3. 筛选表单的「查询」按钮同样走局部刷新 */
+    doc.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM' || !form.hasAttribute('data-autosubmit')) { return; }
+        e.preventDefault();
+        refreshList(formUrl(form), { replace: true });
+    });
+
+    /* 4. 传统提交：给出按钮 loading 与顶部进度反馈 */
+    doc.addEventListener('submit', function (e) {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM') { return; }
+        if (form.hasAttribute('data-ajax') || form.hasAttribute('data-autosubmit')) { return; }
+        setBusy(e.submitter || form.querySelector('button[type="submit"]'), true);
+        progressStart();
+    });
+
+    /* 5. 筛选表单自动查询 */
+    var debounceTimers = new WeakMap();
+
+    function scheduleListRefresh(form) {
+        clearTimeout(debounceTimers.get(form));
+        debounceTimers.set(form, setTimeout(function () {
+            refreshList(formUrl(form), { replace: true });
+        }, 260));
+    }
+
+    doc.addEventListener('change', function (e) {
+        var form = e.target.closest ? e.target.closest('form[data-autosubmit]') : null;
+        if (!form) { return; }
+        if (e.target.matches && e.target.matches('input[type="search"], input[type="text"], input[type="number"]')) { return; }
+        scheduleListRefresh(form);
+    });
+
+    doc.addEventListener('input', function (e) {
+        var form = e.target.closest ? e.target.closest('form[data-autosubmit]') : null;
+        if (!form) { return; }
+        if (!e.target.matches || !e.target.matches('input[type="search"], input[type="text"]')) { return; }
+        clearTimeout(debounceTimers.get(form));
+        debounceTimers.set(form, setTimeout(function () {
+            refreshList(formUrl(form), { replace: true });
+        }, 520));
+    });
+
+    /* 6. 列表区域内的同页链接（状态切换 / 分页 / 重置）改为局部刷新 */
+    doc.addEventListener('click', function (e) {
+        var link = e.target.closest ? e.target.closest('a[href]') : null;
+        if (!link) { return; }
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
+        if (link.target && link.target !== '_self') { return; }
+        if (link.hasAttribute('download') || link.hasAttribute('data-no-ajax')) { return; }
+        if (link.getAttribute('href').charAt(0) === '#') { return; }
+
+        var url;
+        try { url = new URL(link.href, location.href); } catch (err) { return; }
+        if (url.origin !== location.origin) { return; }
+
+        if (link.closest(LIST_SELECTORS.join(',')) && url.pathname === location.pathname) {
+            e.preventDefault();
+            refreshList(url.href);
+            return;
+        }
+        progressStart();
+    });
+
+    /* 7. 浏览器前进 / 后退 */
+    window.addEventListener('popstate', function () {
+        refreshList(location.href, { push: false });
+    });
+
+    /* ------------------------------------------------------------
+     * 初始化
+     * ---------------------------------------------------------- */
+    window.CRM = {
+        toast: toast,
+        confirm: confirmDialog,
+        refreshList: refreshList,
+        progress: { start: progressStart, done: progressDone }
+    };
+
+    function init() {
+        drainFlash();
+
+        // 服务端已渲染的提示，统一收敛成 Toast 并带自动消失
+        Array.prototype.forEach.call(doc.querySelectorAll('[data-flash-alert]'), function (el, i) {
+            var type = el.getAttribute('data-flash-alert') || 'info';
+            var text = el.textContent.trim();
+            el.remove();
+            setTimeout(function () { toast(type, text); }, i * 150);
+        });
+    }
+
+    if (doc.readyState === 'loading') {
+        doc.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();

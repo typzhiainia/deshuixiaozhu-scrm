@@ -5,7 +5,7 @@
 $baseQuery = query_string($filters);
 $usersMap = $users;
 ?>
-<div class="page-head">
+<div class="page-head" data-list-head>
     <h1>跟进记录</h1>
     <span class="sub">共 <?= (int) $total ?> 条记录 · 数据范围 <?= e(\App\Support\Acl::scopeLabel()) ?></span>
     <div class="spacer"></div>
@@ -13,7 +13,7 @@ $usersMap = $users;
     <a class="btn" href="<?= e(url('/followups')) ?>">重置</a>
 </div>
 
-<form class="filter-bar" method="get" action="<?= e(url('/followups')) ?>">
+<form class="filter-bar" method="get" action="<?= e(url('/followups')) ?>" data-autosubmit>
     <div class="f-item grow">
         <label>关键字</label>
         <input type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 公司 / 跟进内容">
@@ -76,7 +76,7 @@ $usersMap = $users;
     </div>
 </form>
 
-<div class="grid grid-side">
+<div class="grid grid-side" data-list-results>
     <div class="card">
         <div class="card-body tight">
             <?php if (!$items): ?>
@@ -120,7 +120,9 @@ $usersMap = $users;
                                 <td class="nowrap">
                                     <?php if (\App\Support\Acl::can('followup.delete')): ?>
                                         <form method="post" action="<?= e(url('/followups/' . $row['id'] . '/delete')) ?>" style="margin:0"
-                                              onsubmit="return confirm('确认删除该跟进记录？')">
+                                              data-ajax="list"
+                                              data-confirm="确认删除该跟进记录？" data-confirm-title="删除跟进记录"
+                                              data-confirm-ok="删除" data-confirm-danger>
                                             <?= csrf_field() ?>
                                             <button class="btn btn-sm btn-danger" type="submit">删除</button>
                                         </form>

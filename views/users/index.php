@@ -9,13 +9,13 @@ foreach ($items as $row) {
 }
 $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
 ?>
-<div class="page-head">
+<div class="page-head" data-list-head>
     <h1>员工管理</h1>
     <span class="sub">共 <?= (int) $total ?> 名员工 · <?= $isDeptScope ? '仅可管理本部门员工' : '管理全部员工账号与分配权限' ?></span>
     <div class="spacer"></div>
 </div>
 
-<div class="grid grid-4" style="margin-bottom:16px">
+<div class="grid grid-4" style="margin-bottom:16px" data-list-chips>
     <div class="stat blue"><div class="accent"></div><div class="label">员工总数</div><div class="value"><?= (int) $total ?></div><div class="hint">当前筛选结果</div></div>
     <div class="stat green"><div class="accent"></div><div class="label">启用中</div><div class="value"><?= $activeCount ?></div><div class="hint">停用后无法登录</div></div>
     <div class="stat violet"><div class="accent"></div><div class="label">部门数量</div><div class="value"><?= count($deptStats) ?></div><div class="hint">支持按部门划分数据范围</div></div>
@@ -34,7 +34,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                 <?php if (!empty($errors)): ?>
                     <div class="alert alert-error"><?= e(implode('；', $errors)) ?></div>
                 <?php endif; ?>
-                <form method="post" action="<?= e(url('/users')) ?>">
+                <form method="post" action="<?= e(url('/users')) ?>" data-ajax="list">
                     <?= csrf_field() ?>
                     <div class="form-grid">
                         <div class="field">
@@ -98,7 +98,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
             </div>
         </div>
 
-        <form class="filter-bar" method="get" action="<?= e(url('/users')) ?>">
+        <form class="filter-bar" method="get" action="<?= e(url('/users')) ?>" data-autosubmit>
             <div class="f-item grow">
                 <label>关键字</label>
                 <input type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="账号 / 姓名 / 手机号">
@@ -135,7 +135,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
             </div>
         </form>
 
-        <div class="card">
+        <div class="card" data-list-results>
             <div class="card-body tight">
                 <?php if (!$items): ?>
                     <div class="empty"><div class="big">👥</div>暂无员工</div>
@@ -182,7 +182,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                                             <details class="inline-form">
                                                 <summary class="btn btn-sm">编辑</summary>
                                                 <div style="position:absolute;z-index:30;background:#fff;border:1px solid #dadce0;border-radius:16px;padding:18px;width:430px;box-shadow:0 4px 8px 3px rgba(60,64,67,.15),0 1px 3px rgba(60,64,67,.3);margin-top:6px">
-                                                    <form method="post" action="<?= e(url('/users/' . $row['id'])) ?>">
+                                                    <form method="post" action="<?= e(url('/users/' . $row['id'])) ?>" data-ajax="list">
                                                         <?= csrf_field() ?>
                                                         <div class="form-grid">
                                                             <div class="field">
@@ -238,13 +238,15 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                                                 </div>
                                             </details>
 
-                                            <form method="post" action="<?= e(url('/users/' . $row['id'] . '/toggle')) ?>" style="margin:0">
+                                            <form method="post" action="<?= e(url('/users/' . $row['id'] . '/toggle')) ?>" style="margin:0" data-ajax="list">
                                                 <?= csrf_field() ?>
                                                 <button class="btn btn-sm" type="submit"><?= (int) $row['status'] === 1 ? '停用' : '启用' ?></button>
                                             </form>
 
                                             <form method="post" action="<?= e(url('/users/' . $row['id'] . '/reset-password')) ?>" style="margin:0"
-                                                  onsubmit="return confirm('确认将该员工密码重置为 123456？')">
+                                                  data-ajax="list"
+                                                  data-confirm="确认将该员工密码重置为 123456？" data-confirm-title="重置密码"
+                                                  data-confirm-ok="重置" data-confirm-danger>
                                                 <?= csrf_field() ?>
                                                 <button class="btn btn-sm btn-danger" type="submit">重置密码</button>
                                             </form>

@@ -33,7 +33,7 @@ use App\Models\Role;
             <div class="card-body">
                 <p class="text-soft" style="margin:0 0 12px;font-size:13px"><?= e($role['description'] ?: '—') ?></p>
 
-                <form method="post" action="<?= e(url('/roles/' . $role['id'])) ?>">
+                <form method="post" action="<?= e(url('/roles/' . $role['id'])) ?>" data-ajax="reload">
                     <?= csrf_field() ?>
                     <div class="form-grid">
                         <div class="field">
@@ -70,7 +70,8 @@ use App\Models\Role;
                         <?php if ((int) $role['is_system'] === 0): ?>
                             <button class="btn btn-sm btn-danger" type="submit"
                                     formaction="<?= e(url('/roles/' . $role['id'] . '/delete')) ?>"
-                                    onclick="return confirm('确认删除该角色？')">删除角色</button>
+                                    data-confirm="确认删除该角色？该角色下的员工将失去对应权限。"
+                                    data-confirm-title="删除角色" data-confirm-ok="删除" data-confirm-danger>删除角色</button>
                         <?php else: ?>
                             <span class="text-muted" style="font-size:12px">内置角色不可删除</span>
                         <?php endif; ?>
@@ -86,7 +87,7 @@ use App\Models\Role;
     <div class="card">
         <div class="card-head"><span>新增自定义角色</span></div>
         <div class="card-body">
-            <form method="post" action="<?= e(url('/roles')) ?>">
+            <form method="post" action="<?= e(url('/roles')) ?>" data-ajax="reload">
                 <?= csrf_field() ?>
                 <div class="form-grid">
                     <div class="field">

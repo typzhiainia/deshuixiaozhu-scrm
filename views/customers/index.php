@@ -19,7 +19,7 @@ $canCreate  = \App\Support\Acl::can('customer.create');
 $baseQuery  = query_string($filters);
 $summaryTotal = array_sum($statusSummary);
 ?>
-<div class="page-head">
+<div class="page-head" data-list-head>
     <h1>客资管理</h1>
     <span class="sub">共 <?= (int) $total ?> 条符合条件 · 数据范围 <?= e(\App\Support\Acl::scopeLabel()) ?></span>
     <div class="spacer"></div>
@@ -31,7 +31,7 @@ $summaryTotal = array_sum($statusSummary);
     <?php endif; ?>
 </div>
 
-<div class="card" style="margin-bottom:16px">
+<div class="card" style="margin-bottom:16px" data-list-chips>
     <div class="card-body" style="padding:10px 18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <a class="btn btn-sm <?= empty($filters['status']) ? 'btn-primary' : '' ?>" href="<?= e(url('/customers', array_diff_key($baseQuery, ['status' => 1]))) ?>">
             全部 <span class="text-muted"><?= (int) $summaryTotal ?></span>
@@ -49,7 +49,7 @@ $summaryTotal = array_sum($statusSummary);
     </div>
 </div>
 
-<form class="filter-bar" method="get" action="<?= e(url('/customers')) ?>">
+<form class="filter-bar" method="get" action="<?= e(url('/customers')) ?>" data-autosubmit>
     <div class="f-item grow">
         <label>关键字</label>
         <input type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司 / 微信">
@@ -144,7 +144,7 @@ $summaryTotal = array_sum($statusSummary);
     </div>
 </form>
 
-<div class="card">
+<div class="card" data-list-results>
     <div class="card-body tight">
         <?php if (!$items): ?>
             <div class="empty"><div class="big">📇</div>没有符合条件的客资</div>
@@ -196,7 +196,8 @@ $summaryTotal = array_sum($statusSummary);
                                 <div class="actions">
                                     <a class="btn btn-sm" href="<?= e(url('/customers/' . $row['id'])) ?>">详情</a>
                                     <?php if (!$row['assigned_to'] && $canClaim): ?>
-                                        <form method="post" action="<?= e(url('/customers/' . $row['id'] . '/claim')) ?>" style="margin:0">
+                                        <form method="post" action="<?= e(url('/customers/' . $row['id'] . '/claim')) ?>"
+                                              style="margin:0" data-ajax="list">
                                             <?= csrf_field() ?>
                                             <button class="btn btn-sm btn-primary" type="submit">领取</button>
                                         </form>

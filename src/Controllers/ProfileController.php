@@ -61,6 +61,10 @@ class ProfileController extends Controller
         ]);
 
         ActivityLog::operation('个人中心', '修改资料', '更新个人资料');
+
+        if (is_ajax()) {
+            json_response(['ok' => true, 'message' => '个人资料已更新']);
+        }
         flash('success', '个人资料已更新');
         redirect('/profile');
     }
@@ -91,9 +95,16 @@ class ProfileController extends Controller
 
         Auth::updatePassword((int) $user['id'], $data['password']);
         ActivityLog::operation('个人中心', '修改密码', '用户修改登录密码');
-
-        flash('success', '密码修改成功，请重新登录');
         Auth::logout();
+
+        if (is_ajax()) {
+            json_response([
+                'ok'       => true,
+                'message'  => '密码修改成功，请重新登录',
+                'redirect' => url('/login'),
+            ]);
+        }
+        flash('success', '密码修改成功，请重新登录');
         redirect('/login');
     }
 }
