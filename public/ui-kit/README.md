@@ -233,6 +233,11 @@ ui-kit/
 | 多行截断 | `.kit-line-clamp-1` `.kit-line-clamp-2` `.kit-line-clamp-3` | 单行截断仍用 `.kit-text-truncate` |
 | 其他 | `.kit-spacer` `.kit-divider` `.kit-visually-hidden` | `.kit-spacer` 是 `flex:1`，用来把后面的内容顶到另一侧 |
 
+### 响应式变体
+
+上表所有「间距 / Flex 方向 / 对齐 / 宽度 / 文字对齐」分组都提供 `-md-`（≥768px）与 `-lg-`（≥992px）两档响应式写法，
+例如 `.kit-mt-md-0`、`.kit-flex-md-row`、`.kit-w-md-100`、`.kit-text-md-center`。
+
 **间距刻度**：`0` = 0，`1` = 4px，`2` = 8px，`3` = 12px，`4` = 16px，`5` = 24px，`6` = 32px。
 刻度值定义在 `--kit-sp-1` ~ `--kit-sp-6`，需要更多档位时改变量并补对应工具类即可。
 
@@ -251,6 +256,43 @@ ui-kit/
 
 栅格**移动优先**：`.kit-col-6` 在所有尺寸都是 50%；`.kit-col-12 .kit-col-md-6` 表示窄屏整行、≥768px 变半行。
 
+### 响应式工具类
+
+基础工具类在所有尺寸生效；带 `-md-` / `-lg-` 的是**该断点及以上**才覆盖，写法与栅格一致。
+
+| 分组 | 写法 | 说明 |
+| --- | --- | --- |
+| 间距 | `.kit-m-md-3` `.kit-mt-md-0` `.kit-mb-md-4` `.kit-p-md-2` `.kit-px-lg-4` | 刻度 0~6，`md` / `lg` 两档 |
+| Flex 方向 | `.kit-flex-md-row` `.kit-flex-md-column` `.kit-flex-md-wrap` | 窄屏竖排、宽屏横排的常规做法 |
+| 对齐 | `.kit-justify-md-between` `.kit-justify-md-center` `.kit-align-md-center` | |
+| 宽度 | `.kit-w-md-auto` `.kit-w-md-100` | 手机上占满整行、桌面按内容宽度 |
+| 文字对齐 | `.kit-text-md-left` `.kit-text-md-center` `.kit-text-md-right` | |
+
+```html
+<!-- 手机上竖排 + 不留白，≥768px 起横排 + 归零外边距 -->
+<div class="kit-d-flex kit-flex-column kit-flex-md-row kit-mb-3 kit-mb-md-0">
+    <a class="kit-btn kit-btn-primary kit-w-md-auto">保存</a>
+</div>
+```
+
+> 想表达「只在手机上生效」，用移动优先写法：手机的值写成基础类，在 `-md-` 上覆盖。
+> 这样不需要引入 `max-width` 变体，命名规则也保持一致（`-md-` 永远表示「及以上」）。
+
+### 移动端专门处理
+
+这些都是移动端独有的坑，做了针对性处理，桌面端行为不变：
+
+| 问题 | 处理 |
+| --- | --- |
+| 点击目标太小 | `(pointer: coarse)` 下按钮最小高 38px（`-sm` 32px）、菜单项 42px、分页 36px、导航项 40px |
+| 点击有 300ms 延迟 | 可点元素加 `touch-action: manipulation`，去掉双击缩放的等待 |
+| 悬停状态「黏住」 | 卡片阴影、统计卡阴影、表格行高亮的 `:hover` 收进 `(hover: hover) and (pointer: fine)`，触摸设备不再残留高亮 |
+| 图表浮层点不出来 | 触摸设备没有 hover，改为 `(hover: none)` 下按 `:focus` 显示，**点一下柱子即出、点别处收起** |
+| iOS 聚焦输入框自动放大 | ≤768px 时输入框字号抬到 16px（低于 16px 会触发 Safari 缩放且不缩回） |
+| 手机浏览器地址栏顶掉高度 | `.kit-app` / `.kit-app-sidebar` 用 `100dvh`（回退 `100vh`） |
+| 刘海与手势条遮挡 | ≤900px 时给顶栏、内容区、Toast 容器加 `env(safe-area-inset-*)`，未适配设备取 0 无副作用 |
+| 弹窗按钮拇指够不到 | ≤768px 弹窗底部按钮改为整行、确认键在上 |
+| 卡片头被长标题撑破 | `.kit-card-head` / `.kit-card-foot` 允许换行 |
 ---
 
 ## 七、交互层（uikit.js）
@@ -354,3 +396,7 @@ UIKit.progress.done();
 - **`.kit-card` 默认 `overflow: hidden`**（用来裁圆角处的表格行背景）。任何需要向上溢出的浮层，卡片要加 `.kit-card--overflow`。
 - **图标不在库里**。示例用的是内联 SVG，需要图标请自备图标集（或直接内联 `<svg><path d="…"/></svg>`）。
 - **栅格只到 12 栏**，且只提供了 `md` / `lg` 两档响应式列宽；需要 `sm` / `xl` 按同样格式补。
+- **移动端只做到「适配」，没做「移动优先设计」**：侧栏在 ≤900px 折成顶部横向导航，而不是抽屉式汉堡菜单；
+  表格是横向滚动，没有转成卡片式堆叠。要这两种交互得自己加结构和脚本。
+- **没测过真机**。上述移动端处理都是按标准缺陷逐条修的（视口高度、黏滞悬停、iOS 缩放、安全区、触摸目标），
+  但实际手感（尤其是图表浮层跟手程度、横向导航的滚动体验）建议在手机上过一遍。

@@ -247,6 +247,32 @@ html { scroll-behavior: smooth; }
                                 </div>
                             </div>
                         </div>
+
+                        <div class="demo-block">
+                            <h4>响应式工具类：基础类全尺寸生效，<code>-md-</code> / <code>-lg-</code> 在该断点及以上覆盖（缩放窗口看变化）</h4>
+                            <div class="kit-d-flex kit-flex-column kit-flex-md-row kit-gap-2 kit-mb-3">
+                                <span class="kit-badge kit-badge-primary">手机上竖排</span>
+                                <span class="kit-badge kit-badge-primary">≥768px 起横排</span>
+                                <span class="kit-badge kit-badge-primary">kit-flex-column kit-flex-md-row</span>
+                            </div>
+                            <div class="kit-d-flex kit-align-center kit-gap-3">
+                                <span class="kit-badge kit-badge-success kit-mb-3 kit-mb-md-0">kit-mb-3 kit-mb-md-0</span>
+                                <span class="kit-badge kit-badge-warning kit-text-center kit-text-md-left">kit-text-center kit-text-md-left</span>
+                            </div>
+                        </div>
+
+                        <div class="demo-block">
+                            <h4>移动端与触摸设备</h4>
+                            <p class="kit-fs-sm kit-text-soft kit-mb-0">
+                                库内置了移动端专门处理，桌面端行为不变：触摸设备上按钮 / 菜单项 / 分页 / 导航项自动放大到
+                                32~42px 的可点尺寸，并消除 300ms 点击延迟；装饰性悬停（卡片阴影、统计卡阴影、表格行高亮）
+                                在无悬停设备上不生效，避免点完「黏住」；输入框在手机上字号抬到 16px，避免 iOS 聚焦时自动放大页面；
+                                刘海屏与手势条通过 <code>env(safe-area-inset-*)</code> 留出安全区。
+                                <br>
+                                图表浮层也做了区分：有鼠标的设备靠悬停，<strong>没有鼠标的设备改为「点一下柱子显示、点别处收起」</strong>——
+                                可以切到手机模式（F12 → 设备模拟）点上面的柱子试试。
+                            </p>
+                        </div>
                     </div>
                 </div>
             </section>

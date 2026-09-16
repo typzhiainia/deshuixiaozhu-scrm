@@ -32,6 +32,7 @@
      9  组件：图表容器与悬停提示
     10  交互层配套      Toast / 弹窗 / 顶部进度条（由 uikit.js 生成）
     11  响应式规则
+    12  移动端与触摸设备
    ============================================================ */
 
 @layer kit {
@@ -200,7 +201,8 @@ li { margin-bottom: 2px; }
 .kit-row-gap-4 > * { margin-bottom: var(--kit-sp-4); }
 
 /* --- 应用骨架：侧栏 + 顶栏 + 内容区（后台界面常用结构） --- */
-.kit-app { display: flex; min-height: 100vh; }
+/* 100dvh 把移动端地址栏算进视口高度；不支持的浏览器沿用 100vh */
+.kit-app { display: flex; min-height: 100vh; min-height: 100dvh; }
 
 .kit-app-sidebar {
     width: var(--kit-sidebar-w);
@@ -212,6 +214,7 @@ li { margin-bottom: 2px; }
     position: sticky;
     top: 0;
     height: 100vh;
+    height: 100dvh;
     overflow-y: auto;
 }
 .kit-app-sidebar .kit-brand { padding: 20px 22px 14px; display: flex; align-items: center; gap: 12px; font-weight: 600; }
@@ -667,11 +670,15 @@ li { margin-bottom: 2px; }
     overflow: hidden;
     transition: box-shadow .2s;
 }
-.kit-card:hover { box-shadow: var(--kit-shadow-1); }
+/* 悬停效果只在真正支持悬停的设备上生效：触摸设备上点击会让 :hover 黏住不消失 */
+@media (hover: hover) and (pointer: fine) {
+    .kit-card:hover { box-shadow: var(--kit-shadow-1); }
+}
 /* 需要向上溢出内容（下拉、浮层）时加上它，否则会被 overflow:hidden 裁掉 */
 .kit-card--overflow { overflow: visible; }
 .kit-card-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     padding: 15px 20px;
@@ -684,6 +691,7 @@ li { margin-bottom: 2px; }
 .kit-card-body.kit-tight { padding: 0; }
 .kit-card-foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     padding: 14px 20px;
@@ -709,7 +717,9 @@ li { margin-bottom: 2px; }
     overflow: hidden;
     transition: box-shadow .2s;
 }
-.kit-stat:hover { box-shadow: var(--kit-shadow-1); }
+@media (hover: hover) and (pointer: fine) {
+    .kit-stat:hover { box-shadow: var(--kit-shadow-1); }
+}
 .kit-stat::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--kit-primary); }
 .kit-stat .kit-label { font-size: var(--kit-fs-sm); color: var(--kit-text-soft); }
 .kit-stat .kit-value { font-size: var(--kit-fs-2xl); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
@@ -835,7 +845,9 @@ table.kit-table td {
     vertical-align: middle;
 }
 table.kit-table tbody tr { transition: background-color .12s; }
-table.kit-table tbody tr:hover { background: #f1f3f4; }
+@media (hover: hover) and (pointer: fine) {
+    table.kit-table tbody tr:hover { background: #f1f3f4; }
+}
 table.kit-table tbody tr:last-child td { border-bottom: none; }
 table.kit-table tbody tr.is-active { background: var(--kit-primary-soft); }
 table.kit-table tfoot th {
@@ -1201,7 +1213,22 @@ details.kit-inline-form summary::-webkit-details-marker { display: none; }
 
 /* 悬停热区：整列都要可命中，柱子很细时也能方便地指到 */
 .kit-chart-hit { position: relative; outline: none; transition: background-color .15s; }
-.kit-chart-hit:hover, .kit-chart-hit.is-active { background-color: rgba(26, 115, 232, .07); }
+/* 鼠标悬停（含键盘聚焦）——条件生效，避免触摸端 :hover 黏住 */
+@media (hover: hover) and (pointer: fine) {
+    .kit-chart-hit:hover { background-color: rgba(26, 115, 232, .07); }
+    .kit-chart-hit:hover > .kit-chart-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+    .kit-chart-hit:hover > .kit-chart-tip.is-below { transform: translate(-50%, 0); }
+}
+/* 触摸设备：手指点一下即聚焦，用 :focus 显示浮层，点别处自动收起 */
+@media (hover: none) {
+    .kit-chart-hit:focus { background-color: rgba(26, 115, 232, .07); }
+    .kit-chart-hit:focus > .kit-chart-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+    .kit-chart-hit:focus > .kit-chart-tip.is-below { transform: translate(-50%, 0); }
+}
+/* 脚本也可以直接切 .is-active */
+.kit-chart-hit.is-active { background-color: rgba(26, 115, 232, .07); }
+.kit-chart-hit.is-active > .kit-chart-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.kit-chart-hit.is-active > .kit-chart-tip.is-below { transform: translate(-50%, 0); }
 .kit-chart-hit:focus-visible { box-shadow: inset 0 0 0 2px var(--kit-primary); }
 
 /* 浮层：默认隐藏但保留占位（用 visibility 而非 display），脚本才能量出宽度做边缘收敛 */
@@ -1234,14 +1261,10 @@ details.kit-inline-form summary::-webkit-details-marker { display: none; }
     border: 5px solid transparent;
     border-top-color: rgba(32, 33, 36, .96);
 }
-.kit-chart-hit:hover > .kit-chart-tip,
-.kit-chart-hit.is-active > .kit-chart-tip,
 .kit-chart-hit:focus-visible > .kit-chart-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
 /* 贴视口顶部时脚本会加上它，把浮层翻到下方 */
 .kit-chart-tip.is-below { bottom: auto; top: calc(100% + 7px); transform: translate(-50%, -5px); }
 .kit-chart-tip.is-below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: rgba(32, 33, 36, .96); }
-.kit-chart-hit:hover > .kit-chart-tip.is-below,
-.kit-chart-hit.is-active > .kit-chart-tip.is-below,
 .kit-chart-hit:focus-visible > .kit-chart-tip.is-below { transform: translate(-50%, 0); }
 .kit-chart-tip .kit-tip-head { display: block; font-weight: 600; margin-bottom: 5px; }
 .kit-chart-tip .kit-tip-head em { font-style: normal; font-weight: 400; color: #bdc1c6; margin-left: 6px; }
@@ -1555,6 +1578,188 @@ details.kit-inline-form summary::-webkit-details-marker { display: none; }
         animation-iteration-count: 1 !important;
         transition-duration: .001ms !important;
     }
+}
+
+
+
+/* ============================================================
+   12. 移动端与触摸设备
+   ------------------------------------------------------------
+   全部用能力媒体查询做条件生效，桌面端行为完全不受影响：
+     (pointer: coarse)                    手指输入
+     (hover: hover) and (pointer: fine)   有真实指针、可悬停（鼠标）
+     (hover: none)                        无悬停（触摸）
+   断点仍是移动优先：-md- ≥768px、-lg- ≥992px。
+   想让样式「只在手机上生效」，把手机的值写成基础类、在 -md- 上覆盖即可。
+   ============================================================ */
+
+/* --- 触摸目标尺寸：手指点得准比排得紧凑重要 --- */
+@media (pointer: coarse) {
+    .kit-btn { min-height: 38px; padding-left: 20px; padding-right: 20px; }
+    .kit-btn-sm { min-height: 32px; padding-left: 15px; padding-right: 15px; }
+    .kit-btn-square, .kit-btn-square.kit-btn-sm { padding-left: 0; padding-right: 0; }
+    .kit-dropdown-item { min-height: 42px; }
+    .kit-dropdown-item + .kit-dropdown-item { margin-top: 2px; }
+    .kit-tab { padding-top: 11px; padding-bottom: 11px; }
+    .kit-segmented > * { padding-top: 8px; padding-bottom: 8px; }
+    .kit-pagination a, .kit-pagination span {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 36px;
+    }
+    .kit-app-sidebar .kit-nav-item { min-height: 40px; }
+    .kit-check-line { min-height: 34px; }
+}
+
+/* --- 消除双击缩放带来的 300ms 点击延迟 --- */
+.kit-btn, .kit-tab, .kit-dropdown-item, .kit-segmented > *, .kit-pagination a,
+.kit-switch, .kit-app-sidebar .kit-nav-item { touch-action: manipulation; }
+
+/* --- 惯性滚动：横向可滚的容器在 iOS 上更跟手 --- */
+.kit-table-wrap, .kit-tabs, .kit-dropdown-menu { -webkit-overflow-scrolling: touch; }
+
+/* --- 刘海屏与手势条安全区（未适配的设备 env() 取 0，不会多出留白）--- */
+@media (max-width: 900px) {
+    .kit-app-topbar {
+        padding-left: calc(16px + env(safe-area-inset-left, 0px));
+        padding-right: calc(16px + env(safe-area-inset-right, 0px));
+    }
+    .kit-app-content { padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
+    .kit-toast-host {
+        left: calc(16px + env(safe-area-inset-left, 0px));
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* --- 手机尺寸：字号、密度与弹窗按钮 --- */
+@media (max-width: 768px) {
+    /* iOS Safari 遇到字号 < 16px 的输入框会自动放大页面且不缩回，这里抬到 16px */
+    .kit-form-control, .kit-form-select, textarea.kit-form-control { font-size: 16px; }
+    .kit-dropdown-menu { min-width: 200px; }
+    .kit-bar-chart, .kit-trend-plot { height: 132px; }
+    .kit-skeleton-block { height: 72px; }
+    /* 弹窗按钮改成整行、确认键在上，拇指更容易够到 */
+    .kit-modal-foot { flex-direction: column-reverse; }
+    .kit-modal-foot > .kit-btn { width: 100%; }
+}
+
+@media (max-width: 576px) {
+    .kit-card-head, .kit-card-foot { padding-left: 14px; padding-right: 14px; }
+    .kit-card-body { padding: 14px; }
+    .kit-trend-axis { font-size: 10.5px; }
+}
+
+/* --- 响应式布局工具类：移动优先，md ≥768px / lg ≥992px 覆盖 --- */
+
+@media (min-width: 768px) {
+    .kit-flex-md-row { flex-direction: row !important; }
+    .kit-flex-md-column { flex-direction: column !important; }
+    .kit-flex-md-wrap { flex-wrap: wrap !important; }
+    .kit-flex-md-nowrap { flex-wrap: nowrap !important; }
+    .kit-justify-md-between { justify-content: space-between !important; }
+    .kit-justify-md-center { justify-content: center !important; }
+    .kit-align-md-center { align-items: center !important; }
+    .kit-w-md-auto { width: auto !important; }
+    .kit-w-md-100 { width: 100% !important; }
+    .kit-text-md-left { text-align: left !important; }
+    .kit-text-md-center { text-align: center !important; }
+    .kit-text-md-right { text-align: right !important; }
+}
+
+@media (min-width: 992px) {
+    .kit-flex-lg-row { flex-direction: row !important; }
+    .kit-flex-lg-column { flex-direction: column !important; }
+    .kit-flex-lg-wrap { flex-wrap: wrap !important; }
+    .kit-flex-lg-nowrap { flex-wrap: nowrap !important; }
+    .kit-justify-lg-between { justify-content: space-between !important; }
+    .kit-justify-lg-center { justify-content: center !important; }
+    .kit-align-lg-center { align-items: center !important; }
+    .kit-w-lg-auto { width: auto !important; }
+    .kit-w-lg-100 { width: 100% !important; }
+    .kit-text-lg-left { text-align: left !important; }
+    .kit-text-lg-center { text-align: center !important; }
+    .kit-text-lg-right { text-align: right !important; }
+}
+
+/* --- 响应式间距工具类 ---
+   典型用法：手机不留白、桌面留白 → class="kit-mb-3 kit-mb-md-0" */
+
+@media (min-width: 768px) {
+    .kit-m-md-0 { margin: var(--kit-sp-0) !important; }
+    .kit-m-md-1 { margin: var(--kit-sp-1) !important; }
+    .kit-m-md-2 { margin: var(--kit-sp-2) !important; }
+    .kit-m-md-3 { margin: var(--kit-sp-3) !important; }
+    .kit-m-md-4 { margin: var(--kit-sp-4) !important; }
+    .kit-m-md-5 { margin: var(--kit-sp-5) !important; }
+    .kit-m-md-6 { margin: var(--kit-sp-6) !important; }
+    .kit-mt-md-0 { margin-top: var(--kit-sp-0) !important; }
+    .kit-mt-md-1 { margin-top: var(--kit-sp-1) !important; }
+    .kit-mt-md-2 { margin-top: var(--kit-sp-2) !important; }
+    .kit-mt-md-3 { margin-top: var(--kit-sp-3) !important; }
+    .kit-mt-md-4 { margin-top: var(--kit-sp-4) !important; }
+    .kit-mt-md-5 { margin-top: var(--kit-sp-5) !important; }
+    .kit-mt-md-6 { margin-top: var(--kit-sp-6) !important; }
+    .kit-mb-md-0 { margin-bottom: var(--kit-sp-0) !important; }
+    .kit-mb-md-1 { margin-bottom: var(--kit-sp-1) !important; }
+    .kit-mb-md-2 { margin-bottom: var(--kit-sp-2) !important; }
+    .kit-mb-md-3 { margin-bottom: var(--kit-sp-3) !important; }
+    .kit-mb-md-4 { margin-bottom: var(--kit-sp-4) !important; }
+    .kit-mb-md-5 { margin-bottom: var(--kit-sp-5) !important; }
+    .kit-mb-md-6 { margin-bottom: var(--kit-sp-6) !important; }
+    .kit-p-md-0 { padding: var(--kit-sp-0) !important; }
+    .kit-p-md-1 { padding: var(--kit-sp-1) !important; }
+    .kit-p-md-2 { padding: var(--kit-sp-2) !important; }
+    .kit-p-md-3 { padding: var(--kit-sp-3) !important; }
+    .kit-p-md-4 { padding: var(--kit-sp-4) !important; }
+    .kit-p-md-5 { padding: var(--kit-sp-5) !important; }
+    .kit-p-md-6 { padding: var(--kit-sp-6) !important; }
+    .kit-px-md-0 { padding-inline: var(--kit-sp-0) !important; }
+    .kit-px-md-1 { padding-inline: var(--kit-sp-1) !important; }
+    .kit-px-md-2 { padding-inline: var(--kit-sp-2) !important; }
+    .kit-px-md-3 { padding-inline: var(--kit-sp-3) !important; }
+    .kit-px-md-4 { padding-inline: var(--kit-sp-4) !important; }
+    .kit-px-md-5 { padding-inline: var(--kit-sp-5) !important; }
+    .kit-px-md-6 { padding-inline: var(--kit-sp-6) !important; }
+}
+
+@media (min-width: 992px) {
+    .kit-m-lg-0 { margin: var(--kit-sp-0) !important; }
+    .kit-m-lg-1 { margin: var(--kit-sp-1) !important; }
+    .kit-m-lg-2 { margin: var(--kit-sp-2) !important; }
+    .kit-m-lg-3 { margin: var(--kit-sp-3) !important; }
+    .kit-m-lg-4 { margin: var(--kit-sp-4) !important; }
+    .kit-m-lg-5 { margin: var(--kit-sp-5) !important; }
+    .kit-m-lg-6 { margin: var(--kit-sp-6) !important; }
+    .kit-mt-lg-0 { margin-top: var(--kit-sp-0) !important; }
+    .kit-mt-lg-1 { margin-top: var(--kit-sp-1) !important; }
+    .kit-mt-lg-2 { margin-top: var(--kit-sp-2) !important; }
+    .kit-mt-lg-3 { margin-top: var(--kit-sp-3) !important; }
+    .kit-mt-lg-4 { margin-top: var(--kit-sp-4) !important; }
+    .kit-mt-lg-5 { margin-top: var(--kit-sp-5) !important; }
+    .kit-mt-lg-6 { margin-top: var(--kit-sp-6) !important; }
+    .kit-mb-lg-0 { margin-bottom: var(--kit-sp-0) !important; }
+    .kit-mb-lg-1 { margin-bottom: var(--kit-sp-1) !important; }
+    .kit-mb-lg-2 { margin-bottom: var(--kit-sp-2) !important; }
+    .kit-mb-lg-3 { margin-bottom: var(--kit-sp-3) !important; }
+    .kit-mb-lg-4 { margin-bottom: var(--kit-sp-4) !important; }
+    .kit-mb-lg-5 { margin-bottom: var(--kit-sp-5) !important; }
+    .kit-mb-lg-6 { margin-bottom: var(--kit-sp-6) !important; }
+    .kit-p-lg-0 { padding: var(--kit-sp-0) !important; }
+    .kit-p-lg-1 { padding: var(--kit-sp-1) !important; }
+    .kit-p-lg-2 { padding: var(--kit-sp-2) !important; }
+    .kit-p-lg-3 { padding: var(--kit-sp-3) !important; }
+    .kit-p-lg-4 { padding: var(--kit-sp-4) !important; }
+    .kit-p-lg-5 { padding: var(--kit-sp-5) !important; }
+    .kit-p-lg-6 { padding: var(--kit-sp-6) !important; }
+    .kit-px-lg-0 { padding-inline: var(--kit-sp-0) !important; }
+    .kit-px-lg-1 { padding-inline: var(--kit-sp-1) !important; }
+    .kit-px-lg-2 { padding-inline: var(--kit-sp-2) !important; }
+    .kit-px-lg-3 { padding-inline: var(--kit-sp-3) !important; }
+    .kit-px-lg-4 { padding-inline: var(--kit-sp-4) !important; }
+    .kit-px-lg-5 { padding-inline: var(--kit-sp-5) !important; }
+    .kit-px-lg-6 { padding-inline: var(--kit-sp-6) !important; }
 }
 
 } /* @layer kit —— 整库结束 */
