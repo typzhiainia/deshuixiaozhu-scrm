@@ -1,0 +1,82 @@
+<?php
+/**
+ * 路由定义
+ * 注意：静态路径需注册在带参数路径之前
+ */
+
+use App\Controllers\AuthController;
+use App\Controllers\CustomerController;
+use App\Controllers\DashboardController;
+use App\Controllers\FollowUpController;
+use App\Controllers\InstallController;
+use App\Controllers\LogController;
+use App\Controllers\PoolController;
+use App\Controllers\ProfileController;
+use App\Controllers\ReportController;
+use App\Controllers\RoleController;
+use App\Controllers\UserController;
+
+/** @var \App\Support\Router $router */
+
+// 安装向导
+$router->get('/install', [InstallController::class, 'index']);
+$router->post('/install', [InstallController::class, 'run']);
+
+// 认证
+$router->get('/login', [AuthController::class, 'showLogin']);
+$router->post('/login', [AuthController::class, 'login']);
+$router->get('/logout', [AuthController::class, 'logout']);
+$router->post('/logout', [AuthController::class, 'logout']);
+
+// 工作台
+$router->get('/', [DashboardController::class, 'index']);
+
+// 客资管理
+$router->get('/customers', [CustomerController::class, 'index']);
+$router->get('/customers/create', [CustomerController::class, 'create']);
+$router->post('/customers', [CustomerController::class, 'store']);
+$router->get('/customers/export', [CustomerController::class, 'export']);
+$router->post('/customers/{id}/assign', [CustomerController::class, 'assign']);
+$router->post('/customers/{id}/recycle', [CustomerController::class, 'recycle']);
+$router->post('/customers/{id}/claim', [CustomerController::class, 'claim']);
+$router->post('/customers/{id}/status', [CustomerController::class, 'status']);
+$router->post('/customers/{id}/priority', [CustomerController::class, 'priority']);
+$router->post('/customers/{id}/followups', [CustomerController::class, 'storeFollowUp']);
+$router->post('/customers/{id}/delete', [CustomerController::class, 'destroy']);
+$router->get('/customers/{id}/edit', [CustomerController::class, 'edit']);
+$router->post('/customers/{id}', [CustomerController::class, 'update']);
+$router->get('/customers/{id}', [CustomerController::class, 'show']);
+
+// 公海池
+$router->get('/pool', [PoolController::class, 'index']);
+$router->post('/pool/claim-batch', [PoolController::class, 'claimBatch']);
+$router->post('/pool/{id}/claim', [PoolController::class, 'claim']);
+
+// 跟进记录
+$router->get('/followups', [FollowUpController::class, 'index']);
+$router->post('/followups/{id}/delete', [FollowUpController::class, 'destroy']);
+
+// 统计报表
+$router->get('/reports', [ReportController::class, 'index']);
+$router->get('/reports/export', [ReportController::class, 'export']);
+
+// 员工管理
+$router->get('/users', [UserController::class, 'index']);
+$router->post('/users', [UserController::class, 'store']);
+$router->post('/users/{id}/toggle', [UserController::class, 'toggle']);
+$router->post('/users/{id}/reset-password', [UserController::class, 'resetPassword']);
+$router->post('/users/{id}', [UserController::class, 'update']);
+
+// 角色权限
+$router->get('/roles', [RoleController::class, 'index']);
+$router->post('/roles', [RoleController::class, 'store']);
+$router->post('/roles/{id}/delete', [RoleController::class, 'destroy']);
+$router->post('/roles/{id}', [RoleController::class, 'update']);
+
+// 操作日志
+$router->get('/logs', [LogController::class, 'index']);
+
+// 个人中心
+$router->get('/profile', [ProfileController::class, 'index']);
+$router->post('/profile', [ProfileController::class, 'update']);
+$router->post('/profile/password', [ProfileController::class, 'password']);

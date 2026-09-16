@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * 登录会话与当前用户
+ */
+class Auth
+{
+    private static ?array $user = null;
+    private static bool $resolved = false;
+
+    /**
+     * 当前登录用户（含角色与权限），未登录返回 null
+     */
+    public static function user(): ?array
+    {
+        if (self::$resolved) {
+            return self::$user;
+        }
+        self::$resolved = true;
+        self::$user = null;
+
+        $uid = $_SESSION['uid'] ?? null;
+        if (empty($uid)) {
+            return null;
+        }
+
+        try {
+            $row = Database::one(
+                'SELECT u.*, r.name AS role_name, r.code AS role_code, r.permissions AS role_permissions,
+                        d.name AS department_name
+                 FROM users u
+                 LEFT JOIN roles r ON r.id = u.role_id
+                 LEFT JOIN departments d ON d.id = u.department_id
+                 WHERE u.id = ?',
+                [(int) $uid]
+            );
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        if (!$row || (int) $row['status'] !== 1) {
+            unset($_SESSION['uid']);
+            return null;
+        }
+
+        $row['permissions'] = self::decodePermissions($row['role_permissions'] ?? '[]');
+        self::$user = $row;
+
+        return self::$user;
+    }
+
+    /**
+     * 权限列表解码
+     */
+    public static function decodePermissions($raw): array
+    {
+        if (is_array($raw)) {
+            return $raw;
+        }
+        $decoded = json_decode((string) $raw, true);
+        return is_array($decoded) ? array_values($decoded) : [];
+    }
+
+    public static function id(): ?int
+    {
+        $user = self::user();
+        return $user ? (int) $user['id'] : null;
+    }
+
+    public static function check(): bool
+    {
+        return self::user() !== null;
+    }
+
+    public static function requireLogin(): void
+    {
+        if (!self::check()) {
+            if (self::expectsJson()) {
+                http_response_code(401);
+                header('Content-Type: application/json; charset=UTF-8');
+                echo json_encode(['error' => '未登录'], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+            redirect('/login');
+        }
+    }
+
+    /**
+     * 校验账号密码；成功返回 null，失败返回错误信息
+     */
+    public static function attempt(string $username, string $password): ?string
+    {
+        if ($username === '' || $password === '') {
+            return '请输入账号与密码';
+        }
+
+        $user = Database::one('SELECT * FROM users WHERE username = ?', [$username]);
+        if (!$user) {
+            return '账号或密码不正确';
+        }
+
+        if (!empty($user['locked_until']) && strtotime((string) $user['locked_until']) > time()) {
+            $minutes = max(1, (int) ceil((strtotime((string) $user['locked_until']) - time()) / 60));
+            return '账号已被临时锁定，请 ' . $minutes . ' 分钟后再试';
+        }
+
+        if ((int) $user['status'] !== 1) {
+            return '账号已停用，请联系管理员';
+        }
+
+        if (!password_verify($password, (string) $user['password'])) {
+            self::recordFailure($user);
+            return '账号或密码不正确';
+        }
+
+        Database::update('users', [
+            'login_fails'   => 0,
+            'locked_until'  => null,
+            'last_login_at' => now(),
+        ], 'id = ?', [(int) $user['id']]);
+
+        self::login((int) $user['id']);
+
+        return null;
+    }
+
+    private static function recordFailure(array $user): void
+    {
+        $max     = (int) config('security.login_max_fail', 5);
+        $minutes = (int) config('security.lock_minutes', 15);
+        $fails   = (int) $user['login_fails'] + 1;
+
+        $data = ['login_fails' => $fails];
+        if ($fails >= $max) {
+            $data['locked_until'] = date('Y-m-d H:i:s', time() + $minutes * 60);
+            $data['login_fails']  = 0;
+        }
+        Database::update('users', $data, 'id = ?', [(int) $user['id']]);
+    }
+
+    public static function login(int $userId): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['uid']  = $userId;
+        $_SESSION['__csrf'] = bin2hex(random_bytes(24));
+        self::$resolved = false;
+        self::$user = null;
+    }
+
+    public static function logout(): void
+    {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], (bool) $params['secure'], (bool) $params['httponly']);
+        }
+        session_destroy();
+        self::$resolved = false;
+        self::$user = null;
+    }
+
+    /**
+     * 修改当前用户密码
+     */
+    public static function updatePassword(int $userId, string $newPassword): void
+    {
+        Database::update('users', [
+            'password'   => password_hash($newPassword, PASSWORD_DEFAULT),
+            'updated_at' => now(),
+        ], 'id = ?', [$userId]);
+    }
+
+    public static function expectsJson(): bool
+    {
+        $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+        return strpos($accept, 'application/json') !== false;
+    }
+
+    public static function refresh(): void
+    {
+        self::$resolved = false;
+        self::$user = null;
+    }
+}

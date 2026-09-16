@@ -1,0 +1,211 @@
+# 客资跟进管理系统（CRM）
+
+基于原生 PHP 8 + PDO 开发的轻量级客户资源（客资）跟进管理系统，无需任何框架与 Composer 依赖，开箱即用。
+
+## 一、功能概览
+
+| 模块 | 能力 |
+| --- | --- |
+| 客资录入 | 客户姓名、联系方式、公司、行业、区域、渠道来源、客户意向、优先级、备注等字段录入 |
+| 分配 / 回收 | 管理员按员工分配客资；支持转交、回收至公海池、员工自主领取、批量领取 |
+| 公海池机制 | 未分配客资统一入池；员工每日领取上限；超期未跟进自动回收（可配定时任务） |
+| 跟进记录 | 跟进人、跟进时间、跟进方式、跟进后状态、渠道来源、客户意向、备注、下次跟进时间 |
+| 状态流转 | 新客资 → 跟进中 → 意向客户 → 已成交 / 无效流失，流转路径受限且全程留痕 |
+| 优先级 | 低 / 中 / 高 / 紧急，列表可按优先级排序 |
+| 角色权限 | 角色可自由勾选权限点；数据范围分「全部 / 本部门 / 本人」三级 |
+| 查询筛选 | 关键字、状态、优先级、渠道、意向、跟进人、部门、录入/跟进/下次跟进时间区间，支持分页与排序 |
+| 统计报表 | 客资漏斗、渠道来源分析、意向分布、员工业绩排行（成交率）、跟进量与跟进方式统计、超期预警，支持导出 CSV |
+| 操作日志 | 登录、客资流转、分配回收、员工与角色变更等关键操作全部留痕，可查询 |
+| 个人中心 | 个人资料维护、修改密码、今日领取额度与个人业绩概览 |
+
+## 二、环境要求
+
+- PHP >= 8.0（推荐 8.1+），扩展：`pdo_sqlite`（默认）或 `pdo_mysql`、`mbstring`、`session`
+- MySQL 5.7+ / 8.0（可选，默认使用 SQLite，零配置）
+- Web 服务器：Apache / Nginx / PHP 内置服务器
+
+## 三、快速开始
+
+### 1. 启动开发服务器
+
+```bash
+php -S 0.0.0.0:8000 -t public public/router.php
+```
+
+浏览器访问 <http://localhost:8000>。
+
+### 2. 安装
+
+**方式一：Web 安装向导（推荐）**
+
+首次访问会自动跳转到 `/install`，填写管理员账号密码即可完成安装。
+
+**方式二：命令行安装**
+
+```bash
+php bin/install.php                          # admin / admin123，含演示数据
+php bin/install.php myadmin mypassword --no-demo   # 自定义账号，不含演示数据
+```
+
+安装会创建：数据表结构、3 个内置角色、3 个部门、管理员账号；勾选演示数据时额外生成 6 个员工账号与 80 条示例客资。
+
+### 3. 演示账号
+
+| 账号 | 密码 | 角色 | 数据范围 |
+| --- | --- | --- | --- |
+| `admin` | `admin123` | 系统管理员 | 全部数据 |
+| `manager01` | `123456` | 销售主管 | 本部门数据 |
+| `sales01` | `123456` | 销售顾问 | 本人数据 |
+
+> 生产环境请立即修改默认密码。
+
+## 四、生产部署
+
+### Nginx
+
+```nginx
+server {
+    listen 80;
+    server_name crm.example.com;
+    root /path/to/crm/public;
+    index index.php;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass   127.0.0.1:9000;
+        fastcgi_index  index.php;
+        fastcgi_param  SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include        fastcgi_params;
+    }
+}
+```
+
+### Apache
+
+`public/.htaccess` 已内置重写规则，只需将站点根目录指向 `public/`，并开启 `mod_rewrite`。
+
+> 安全提示：请务必把站点根目录指向 `public/`，避免 `config/`、`storage/` 目录被直接访问。
+
+### 切换 MySQL
+
+编辑 `config/config.php`：
+
+```php
+'database' => [
+    'driver' => 'mysql',
+    'mysql'  => [
+        'host'     => '127.0.0.1',
+        'port'     => 3306,
+        'database' => 'crm',
+        'username' => 'root',
+        'password' => 'your-password',
+        'charset'  => 'utf8mb4',
+    ],
+],
+```
+
+创建数据库后重新执行 `php bin/install.php` 即可（会自动执行 `database/schema.mysql.sql`）。
+
+### 定时任务
+
+自动回收超期未跟进的客资：
+
+```bash
+crontab -e
+0 2 * * * /usr/bin/php /path/to/crm/bin/auto-recycle.php >> /path/to/crm/storage/recycle.log 2>&1
+```
+
+## 五、目录结构
+
+```
+├── bin/
+│   ├── install.php          # 命令行安装
+│   └── auto-recycle.php     # 自动回收定时任务
+├── config/
+│   ├── config.php           # 应用与业务规则配置
+│   └── permissions.php      # 权限点定义
+├── database/
+│   ├── schema.sqlite.sql
+│   └── schema.mysql.sql
+├── public/                  # Web 入口（站点根目录）
+│   ├── index.php
+│   ├── router.php           # PHP 内置服务器路由
+│   ├── .htaccess
+│   └── assets/css/app.css
+├── routes/web.php           # 路由定义
+├── src/
+│   ├── bootstrap.php        # 引导与自动加载
+│   ├── Controllers/         # 控制器
+│   ├── Models/              # 数据模型
+│   ├── Services/            # 业务服务（客资分配/回收/流转）
+│   └── Support/             # 基础设施（Database / Auth / Acl / Router / Installer / Validator）
+├── storage/                 # SQLite 数据文件、日志
+└── views/                   # 视图模板
+```
+
+## 六、权限模型
+
+### 权限点（可在「角色权限」中勾选）
+
+- **客户管理**：查看客户、录入客资、编辑客户资料、删除客户、分配客资给员工、回收客资到公海、领取公海客资、导出客户数据
+- **跟进管理**：查看跟进记录、新增跟进记录、删除跟进记录
+- **数据与报表**：查看统计报表、数据范围（本部门 / 全部）、查看操作日志
+- **系统管理**：员工账号管理、角色与权限管理、系统参数设置
+
+### 数据范围
+
+数据范围由权限点推导，优先级为 `全部 > 本部门 > 本人`：
+
+| 拥有权限 | 可见客资 |
+| --- | --- |
+| `data.all` 或超级管理员（`*`） | 全部客资 |
+| `data.dept` | 本部门客资（按客资归属部门） + 公海池 |
+| 默认 | 仅本人名下客资 + 公海池 |
+
+### 关键约束
+
+- 员工无 `customer.assign` 权限时，录入的客资自动归属本人，无法指定他人
+- 主管仅能将客资分配给本部门员工
+- 员工不能修改客资归属，归属变更必须走「分配 / 转交」并记录流转日志
+- 客户状态只能按 `config/config.php` 的 `transitions` 规则流转，非法流转会被拒绝并提示
+- 员工每日领取公海客资有上限（默认 5 条，可按员工单独设置）
+- 领取使用乐观更新（`WHERE assigned_to IS NULL`），避免并发重复领取
+
+## 七、业务规则配置
+
+集中在 `config/config.php` 的 `business` 节点：
+
+```php
+'auto_recycle_days'   => 15,    // 超过 N 天未跟进自动回收
+'claim_limit_per_day' => 5,     // 员工每日领取上限
+'transitions'         => [ ... ],// 状态流转规则
+'statuses'            => [ ... ],// 状态与颜色
+'priorities'          => [ ... ],// 优先级
+'channels'            => [ ... ],// 渠道来源
+'intents'             => [ ... ],// 客户意向等级
+'follow_types'        => [ ... ],// 跟进方式
+```
+
+## 八、数据表说明
+
+| 表 | 说明 |
+| --- | --- |
+| `departments` | 部门 |
+| `roles` | 角色及权限（`permissions` 存 JSON） |
+| `users` | 员工账号、角色、部门、每日领取上限、登录失败锁定 |
+| `customers` | 客资主表（状态、优先级、归属、部门、最近/下次跟进时间等） |
+| `followups` | 跟进记录（跟进人、时间、方式、状态、渠道、意向、备注） |
+| `customer_logs` | 客资流转日志（录入、分配、转交、回收、领取、状态、优先级） |
+| `operation_logs` | 系统操作日志 |
+
+## 九、安全措施
+
+- 密码使用 `password_hash`（bcrypt）存储
+- 所有 SQL 使用 PDO 预处理，杜绝注入
+- 全部 POST 请求校验 CSRF Token，登录后重新签发
+- 连续登录失败自动锁定账号（可在 `config/security` 调整）
+- 服务端对每一项操作做权限与数据范围双重校验（不依赖前端隐藏按钮）
+- 输出统一经 `htmlspecialchars` 转义，防止 XSS

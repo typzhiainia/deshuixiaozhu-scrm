@@ -1,0 +1,9 @@
+storage/*.sqlite
+storage/*.sqlite-journal
+storage/*.sqlite-wal
+storage/*.sqlite-shm
+storage/*.log
+.DS_Store
+.idea/
+.vscode/
+*.swp

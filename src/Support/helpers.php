@@ -1,0 +1,477 @@
+<?php
+/**
+ * 全局辅助函数
+ */
+
+use App\Support\Auth;
+use App\Support\Database;
+
+if (!function_exists('config')) {
+    /**
+     * 读取配置，支持 "database.driver" 点号语法
+     */
+    function config(?string $key = null, $default = null)
+    {
+        $cfg = $GLOBALS['config'] ?? [];
+        if ($key === null) {
+            return $cfg;
+        }
+        foreach (explode('.', $key) as $segment) {
+            if (is_array($cfg) && array_key_exists($segment, $cfg)) {
+                $cfg = $cfg[$segment];
+            } else {
+                return $default;
+            }
+        }
+        return $cfg;
+    }
+}
+
+if (!function_exists('e')) {
+    function e($value): string
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+}
+
+if (!function_exists('base_path_prefix')) {
+    /**
+     * 应用部署的子目录（如部署在 /crm 下）
+     */
+    function base_path_prefix(): string
+    {
+        static $base = null;
+        if ($base === null) {
+            $script = $_SERVER['SCRIPT_NAME'] ?? '/index.php';
+            $dir = str_replace('\\', '/', dirname($script));
+            $base = ($dir === '/' || $dir === '.' || $dir === '\\') ? '' : rtrim($dir, '/');
+        }
+        return $base;
+    }
+}
+
+if (!function_exists('base_url')) {
+    function base_url(string $path = ''): string
+    {
+        return base_path_prefix() . '/' . ltrim($path, '/');
+    }
+}
+
+if (!function_exists('url')) {
+    /**
+     * 生成应用内链接
+     */
+    function url(string $path = '', array $query = []): string
+    {
+        $u = base_url($path);
+        if ($query) {
+            $u .= (strpos($u, '?') === false ? '?' : '&') . http_build_query($query);
+        }
+        return $u;
+    }
+}
+
+if (!function_exists('current_path')) {
+    /**
+     * 当前请求路径（已剥离部署子目录），形如 /customers/12
+     */
+    function current_path(): string
+    {
+        if (isset($GLOBALS['__current_path'])) {
+            return $GLOBALS['__current_path'];
+        }
+        $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+        $uri = is_string($uri) ? $uri : '/';
+        $base = base_path_prefix();
+        if ($base !== '' && strncmp($uri, $base, strlen($base)) === 0) {
+            $uri = substr($uri, strlen($base));
+        }
+        return '/' . trim($uri, '/');
+    }
+}
+
+if (!function_exists('redirect')) {
+    function redirect(string $path = '/', array $query = []): void
+    {
+        header('Location: ' . url($path, $query));
+        exit;
+    }
+}
+
+if (!function_exists('back')) {
+    function back(string $fallback = '/'): void
+    {
+        $ref = $_SERVER['HTTP_REFERER'] ?? '';
+        if ($ref !== '' && strpos($ref, '://') !== false) {
+            header('Location: ' . $ref);
+            exit;
+        }
+        redirect($fallback);
+    }
+}
+
+if (!function_exists('render')) {
+    /**
+     * 渲染视图文件为字符串
+     */
+    function render(string $template, array $data = []): string
+    {
+        $file = BASE_PATH . '/views/' . str_replace('.', '/', $template) . '.php';
+        if (!is_file($file)) {
+            throw new RuntimeException('视图不存在: ' . $template);
+        }
+        extract($data, EXTR_SKIP);
+        ob_start();
+        include $file;
+        return (string) ob_get_clean();
+    }
+}
+
+if (!function_exists('view')) {
+    /**
+     * 输出视图（自动套用布局）
+     */
+    function view(string $template, array $data = [], ?string $layout = 'layouts.app'): void
+    {
+        $data['currentPath'] = current_path();
+        $data['authUser']    = Auth::user();
+
+        $content = render($template, $data);
+
+        if ($layout === null) {
+            echo $content;
+            return;
+        }
+        echo render($layout, array_merge($data, ['content' => $content]));
+    }
+}
+
+if (!function_exists('abort')) {
+    function abort(int $code = 404, string $message = ''): void
+    {
+        http_response_code($code);
+        $titles = [
+            403 => '403 无访问权限',
+            404 => '404 页面不存在',
+            419 => '419 页面已过期',
+            500 => '500 服务器错误',
+        ];
+        $title = $titles[$code] ?? ($code . ' 请求错误');
+        if ($message === '') {
+            $message = '抱歉，当前请求无法继续处理。';
+        }
+        echo render('errors.error', ['code' => $code, 'title' => $title, 'message' => $message], null);
+        exit;
+    }
+}
+
+if (!function_exists('input')) {
+    /**
+     * 读取 POST 数据
+     */
+    function input(string $key, $default = null)
+    {
+        $value = $_POST[$key] ?? $default;
+        return is_string($value) ? trim($value) : $value;
+    }
+}
+
+if (!function_exists('query_param')) {
+    /**
+     * 读取 GET 数据
+     */
+    function query_param(string $key, $default = null)
+    {
+        $value = $_GET[$key] ?? $default;
+        return is_string($value) ? trim($value) : $value;
+    }
+}
+
+if (!function_exists('is_post')) {
+    function is_post(): bool
+    {
+        return strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    }
+}
+
+if (!function_exists('old')) {
+    function old(string $key, $default = '')
+    {
+        return $_SESSION['__old'][$key] ?? $default;
+    }
+}
+
+if (!function_exists('flash')) {
+    /**
+     * 写入会话闪存消息：flash('success', '保存成功')
+     */
+    function flash(string $type = 'success', string $message = ''): void
+    {
+        if ($message === '' && $type !== '') {
+            $message = $type;
+            $type = 'success';
+        }
+        $_SESSION['__flash'][] = ['type' => $type, 'message' => $message];
+    }
+}
+
+if (!function_exists('take_flashes')) {
+    function take_flashes(): array
+    {
+        $flashes = $_SESSION['__flash'] ?? [];
+        unset($_SESSION['__flash']);
+        return $flashes;
+    }
+}
+
+if (!function_exists('flash_errors')) {
+    /**
+     * 记录表单校验错误
+     */
+    function flash_errors(array $errors): void
+    {
+        $_SESSION['__errors'] = $errors;
+    }
+}
+
+if (!function_exists('take_errors')) {
+    function take_errors(): array
+    {
+        $errors = $_SESSION['__errors'] ?? [];
+        unset($_SESSION['__errors']);
+        return $errors;
+    }
+}
+
+if (!function_exists('flash_old')) {
+    /**
+     * 记住上次提交的输入，便于表单回填
+     */
+    function flash_old(array $data): void
+    {
+        foreach (['_token', 'password', 'password_confirmation', 'new_password', 'new_password_confirmation'] as $secret) {
+            unset($data[$secret]);
+        }
+        $_SESSION['__old'] = $data;
+    }
+}
+
+if (!function_exists('clear_old')) {
+    function clear_old(): void
+    {
+        unset($_SESSION['__old']);
+    }
+}
+
+if (!function_exists('csrf_token')) {
+    function csrf_token(): string
+    {
+        if (empty($_SESSION['__csrf'])) {
+            $_SESSION['__csrf'] = bin2hex(random_bytes(24));
+        }
+        return $_SESSION['__csrf'];
+    }
+}
+
+if (!function_exists('csrf_field')) {
+    function csrf_field(): string
+    {
+        return '<input type="hidden" name="_token" value="' . e(csrf_token()) . '">';
+    }
+}
+
+if (!function_exists('now')) {
+    function now(): string
+    {
+        return date('Y-m-d H:i:s');
+    }
+}
+
+if (!function_exists('today')) {
+    function today(): string
+    {
+        return date('Y-m-d');
+    }
+}
+
+if (!function_exists('human_time')) {
+    /**
+     * 友好时间显示
+     */
+    function human_time(?string $datetime, string $format = 'Y-m-d H:i'): string
+    {
+        if (empty($datetime)) {
+            return '—';
+        }
+        $ts = strtotime($datetime);
+        if ($ts === false) {
+            return '—';
+        }
+        $diff = time() - $ts;
+        if ($diff >= 0 && $diff < 60) {
+            return '刚刚';
+        }
+        if ($diff >= 60 && $diff < 3600) {
+            return floor($diff / 60) . ' 分钟前';
+        }
+        if ($diff >= 3600 && $diff < 86400) {
+            return floor($diff / 3600) . ' 小时前';
+        }
+        if ($diff >= 86400 && $diff < 86400 * 7) {
+            return floor($diff / 86400) . ' 天前';
+        }
+        return date($format, $ts);
+    }
+}
+
+if (!function_exists('days_since')) {
+    /**
+     * 距今相隔天数
+     */
+    function days_since(?string $datetime): ?int
+    {
+        if (empty($datetime)) {
+            return null;
+        }
+        $ts = strtotime($datetime);
+        if ($ts === false) {
+            return null;
+        }
+        return (int) floor((time() - $ts) / 86400);
+    }
+}
+
+if (!function_exists('is_overdue')) {
+    function is_overdue(?string $datetime): bool
+    {
+        if (empty($datetime)) {
+            return false;
+        }
+        $ts = strtotime($datetime);
+        return $ts !== false && $ts < time();
+    }
+}
+
+if (!function_exists('str_limit')) {
+    function str_limit(?string $value, int $limit = 40, string $end = '…'): string
+    {
+        $value = (string) $value;
+        return mb_strlen($value, 'UTF-8') > $limit
+            ? mb_substr($value, 0, $limit, 'UTF-8') . $end
+            : $value;
+    }
+}
+
+if (!function_exists('badge')) {
+    /**
+     * 渲染状态/优先级/意向标签
+     */
+    function badge(string $group, ?string $key, string $fallback = '—'): string
+    {
+        if ($key === null || $key === '') {
+            return '<span class="text-muted">' . e($fallback) . '</span>';
+        }
+        $map = config('business.' . $group, []);
+        $item = $map[$key] ?? null;
+        $label = is_array($item) ? ($item['label'] ?? $key) : (is_string($item) ? $item : $key);
+        $tone = is_array($item) ? ($item['tone'] ?? 'slate') : 'slate';
+        return '<span class="badge badge-' . e($tone) . '">' . e($label) . '</span>';
+    }
+}
+
+if (!function_exists('paginate_links')) {
+    function paginate_links(int $current, int $totalPages, array $query = []): string
+    {
+        if ($totalPages <= 1) {
+            return '';
+        }
+        $html = '<nav class="pagination">';
+        $prev = max(1, $current - 1);
+        $html .= $current > 1
+            ? '<a href="' . e(url(current_path(), array_merge($query, ['page' => $prev]))) . '">上一页</a>'
+            : '<span class="disabled">上一页</span>';
+
+        $start = max(1, $current - 2);
+        $end   = min($totalPages, $start + 4);
+        $start = max(1, $end - 4);
+
+        if ($start > 1) {
+            $html .= '<a href="' . e(url(current_path(), array_merge($query, ['page' => 1]))) . '">1</a>';
+            if ($start > 2) {
+                $html .= '<span class="ellipsis">…</span>';
+            }
+        }
+        for ($i = $start; $i <= $end; $i++) {
+            $html .= $i === $current
+                ? '<span class="active">' . $i . '</span>'
+                : '<a href="' . e(url(current_path(), array_merge($query, ['page' => $i]))) . '">' . $i . '</a>';
+        }
+        if ($end < $totalPages) {
+            if ($end < $totalPages - 1) {
+                $html .= '<span class="ellipsis">…</span>';
+            }
+            $html .= '<a href="' . e(url(current_path(), array_merge($query, ['page' => $totalPages]))) . '">' . $totalPages . '</a>';
+        }
+
+        $next = min($totalPages, $current + 1);
+        $html .= $current < $totalPages
+            ? '<a href="' . e(url(current_path(), array_merge($query, ['page' => $next]))) . '">下一页</a>'
+            : '<span class="disabled">下一页</span>';
+
+        return $html . '</nav>';
+    }
+}
+
+if (!function_exists('query_string')) {
+    /**
+     * 去除空值后的查询串，用于生成带参数的链接
+     */
+    function query_string(array $params): array
+    {
+        return array_filter($params, static function ($v) {
+            return $v !== null && $v !== '';
+        });
+    }
+}
+
+if (!function_exists('nav_active')) {
+    /**
+     * 侧边栏高亮判断
+     */
+    function nav_active(string $prefix, ?string $current = null): string
+    {
+        $current = $current ?? current_path();
+        if ($prefix === '/') {
+            return $current === '/' ? 'active' : '';
+        }
+        return strncmp($current, $prefix, strlen($prefix)) === 0 ? 'active' : '';
+    }
+}
+
+if (!function_exists('csv_download')) {
+    /**
+     * 以 CSV 形式输出下载（含 BOM，Excel 可直接打开）
+     */
+    function csv_download(string $filename, array $headers, array $rows): void
+    {
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, $headers, ',', '"', '');
+        foreach ($rows as $row) {
+            fputcsv($out, array_map(static function ($v) {
+                return $v === null ? '' : (string) $v;
+            }, $row), ',', '"', '');
+        }
+        fclose($out);
+        exit;
+    }
+}
+
+if (!function_exists('db')) {
+    function db(): PDO
+    {
+        return Database::pdo();
+    }
+}
