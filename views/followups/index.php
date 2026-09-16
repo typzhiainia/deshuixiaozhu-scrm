@@ -3,7 +3,6 @@
  * 跟进记录列表
  */
 $baseQuery = query_string($filters);
-$usersMap = $users;
 ?>
 <div class="page-head" data-list-head>
     <h1>跟进记录</h1>
@@ -22,7 +21,7 @@ $usersMap = $users;
         <label>跟进人</label>
         <select name="user_id">
             <option value="">全部</option>
-            <?php foreach ($usersMap as $id => $name): ?>
+            <?php foreach ($users as $id => $name): ?>
                 <option value="<?= (int) $id ?>" <?= (string) ($filters['user_id'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
             <?php endforeach; ?>
         </select>
@@ -72,7 +71,8 @@ $usersMap = $users;
         <input type="date" name="date_to" value="<?= e($filters['date_to'] ?? '') ?>">
     </div>
     <div class="f-actions">
-        <button type="submit" class="btn btn-primary">查询</button>
+        <button type="submit" class="btn visually-hidden">查询</button>
+        <span class="live-hint">条件变更后自动刷新</span>
     </div>
 </form>
 
@@ -162,7 +162,7 @@ $usersMap = $users;
                     <?php else: ?>
                         <?php foreach ($userStats as $s): ?>
                             <div class="kv">
-                                <span class="k"><?= e($usersMap[(int) $s['grp']] ?? '未知员工') ?></span>
+                                <span class="k"><?= e($userMap[(int) $s['grp']] ?? ('已删除员工 #' . (int) $s['grp'])) ?></span>
                                 <span class="v"><?= (int) $s['total'] ?></span>
                             </div>
                         <?php endforeach; ?>

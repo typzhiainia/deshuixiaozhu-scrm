@@ -42,7 +42,8 @@ $userMap = $users;
         <input type="date" name="date_to" value="<?= e($filters['date_to'] ?? '') ?>">
     </div>
     <div class="f-actions">
-        <button class="btn btn-primary" type="submit">查询</button>
+        <button class="btn visually-hidden" type="submit">查询</button>
+        <span class="live-hint">条件变更后自动刷新</span>
         <a class="btn" href="<?= e(url('/logs')) ?>">清空</a>
     </div>
 </form>

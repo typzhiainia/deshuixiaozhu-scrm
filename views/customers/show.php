@@ -78,8 +78,26 @@ $errors      = take_errors();
             </div>
             <div class="card-body">
                 <div class="desc">
+                    <?php
+                    $detailArea   = area_label($customer['phone_province'] ?? null, $customer['phone_city'] ?? null);
+                    $detailDetail = area_detail($customer['phone']);
+                    ?>
                     <div class="row"><span class="k">联系人</span><span class="v"><?= e($customer['contact'] ?: '—') ?></span></div>
-                    <div class="row"><span class="k">联系电话</span><span class="v"><?= e($customer['phone'] ?: '—') ?></span></div>
+                    <div class="row">
+                        <span class="k">联系电话</span>
+                        <span class="v">
+                            <?= e($customer['phone'] ?: '—') ?>
+                            <?php if ($detailArea): ?>
+                                <span class="area-tag"><?= e($detailArea) ?></span>
+                            <?php endif; ?>
+                        </span>
+                    </div>
+                    <?php if ($detailArea): ?>
+                        <div class="row">
+                            <span class="k">号码归属地</span>
+                            <span class="v"><?= e($detailArea) ?><?= $detailDetail ? ' <span class="text-muted">· ' . e($detailDetail) . '</span>' : '' ?></span>
+                        </div>
+                    <?php endif; ?>
                     <div class="row"><span class="k">微信</span><span class="v"><?= e($customer['wechat'] ?: '—') ?></span></div>
                     <div class="row"><span class="k">邮箱</span><span class="v"><?= e($customer['email'] ?: '—') ?></span></div>
                     <div class="row"><span class="k">公司</span><span class="v"><?= e($customer['company'] ?: '—') ?></span></div>

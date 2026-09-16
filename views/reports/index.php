@@ -68,15 +68,39 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
             <?php endforeach; ?>
         </select>
     </div>
+    <div class="f-item">
+        <label>归属地省份</label>
+        <select name="province" data-area-province>
+            <option value="">全部</option>
+            <?php foreach (array_keys($provinceStats) as $province): ?>
+                <option value="<?= e($province) ?>" <?= ($filters['province'] ?? '') === (string) $province ? 'selected' : '' ?>><?= e($province) ?></option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <div class="f-item">
+        <label>归属地城市</label>
+        <select name="city" data-area-city data-area-from="province" title="请先选择省份">
+            <option value="">全部</option>
+            <?php foreach ($cityStats as $province => $cities): ?>
+                <optgroup label="<?= e($province) ?>" data-area-group="<?= e($province) ?>">
+                    <?php foreach (array_keys($cities) as $city): ?>
+                        <option value="<?= e($city) ?>" data-area-group="<?= e($province) ?>" <?= ($filters['city'] ?? '') === (string) $city ? 'selected' : '' ?>><?= e($city) ?></option>
+                    <?php endforeach; ?>
+                </optgroup>
+            <?php endforeach; ?>
+        </select>
+    </div>
     <div class="f-actions">
-        <button class="btn btn-primary" type="submit">生成报表</button>
+        <?php /* 隐藏提交按钮：条件变化即自动刷新，这里只为保留回车提交与无脚本兜底 */ ?>
+        <button class="visually-hidden" type="submit">生成报表</button>
+        <span class="live-hint">条件变更后自动刷新</span>
         <a class="btn" href="<?= e(url('/reports')) ?>">重置</a>
     </div>
 </form>
 
 <div data-list-results>
 <div class="grid grid-5" style="margin-bottom:18px">
-    <div class="stat blue"><div class="accent"></div><div class="label">客资总量</div><div class="value"><?= (int) $total ?></div><div class="hint">区间新增 <?= (int) $createdInRange ?> 条</div></div>
+    <div class="stat blue"><div class="accent"></div><div class="label">区间新增客资</div><div class="value"><?= (int) $total ?></div><div class="hint">已分配 <?= (int) $assignedCount ?> 条</div></div>
     <div class="stat green"><div class="accent"></div><div class="label">已成交</div><div class="value"><?= (int) $dealCount ?></div><div class="hint">转化率 <?= e($conversion) ?>%</div></div>
     <div class="stat violet"><div class="accent"></div><div class="label">意向客户</div><div class="value"><?= (int) ($statusSummary['intent'] ?? 0) ?></div><div class="hint">距成交一步之遥</div></div>
     <div class="stat red"><div class="accent"></div><div class="label">无效 / 流失</div><div class="value"><?= (int) $invalidCount ?></div><div class="hint">占比 <?= e($invalidRate) ?>%</div></div>
@@ -206,11 +230,161 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     </div>
 </div>
 
+<?php
+// 城市分布：选中省份时看该省明细，否则看全国 TOP 20
+$cityRows = [];
+if (!empty($filters['province']) && !empty($cityStats[$filters['province']])) {
+    foreach ($cityStats[$filters['province']] as $city => $count) {
+        $cityRows[] = ['province' => (string) $filters['province'], 'city' => (string) $city, 'total' => (int) $count];
+    }
+    usort($cityRows, static fn($a, $b) => $b['total'] <=> $a['total']);
+} else {
+    foreach ($cityStats as $province => $cities) {
+        foreach ($cities as $city => $count) {
+            $cityRows[] = ['province' => (string) $province, 'city' => (string) $city, 'total' => (int) $count];
+        }
+    }
+    usort($cityRows, static fn($a, $b) => $b['total'] <=> $a['total']);
+    $cityRows = array_slice($cityRows, 0, 20);
+}
+$areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
+?>
+<div class="card">
+    <div class="card-head">
+        <span>客户号码归属地分布</span>
+        <div class="spacer"></div>
+        <span class="text-muted" style="font-size:12.5px">按客户手机号号段自动识别，已识别 <?= (int) $areaIdentified ?> 条</span>
+    </div>
+    <div class="card-body">
+        <?php if (!$provinceStats): ?>
+            <div class="text-muted">统计区间内暂无可识别的号码归属地</div>
+        <?php else: ?>
+            <div class="grid grid-2">
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th class="nowrap">省份</th>
+                            <th class="nowrap">客资数</th>
+                            <th class="nowrap">占比</th>
+                            <th class="nowrap"></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($provinceStats as $province => $count): ?>
+                            <tr class="<?= ($filters['province'] ?? '') === (string) $province ? 'row-active' : '' ?>">
+                                <td class="nowrap"><?= e($province) ?></td>
+                                <td class="mono"><?= (int) $count ?></td>
+                                <td class="mono text-muted"><?= $areaIdentified > 0 ? round($count / $areaIdentified * 100, 1) : 0 ?>%</td>
+                                <td class="nowrap">
+                                    <a class="btn btn-sm" href="<?= e(url('/customers', array_merge($areaBase, ['province' => $province]))) ?>">查看</a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th class="nowrap">城市</th>
+                            <th class="nowrap">所属省份</th>
+                            <th class="nowrap">客资数</th>
+                            <th class="nowrap"></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($cityRows as $row): ?>
+                            <tr>
+                                <td class="nowrap"><?= e($row['city']) ?></td>
+                                <td class="nowrap text-soft"><?= e($row['province']) ?></td>
+                                <td class="mono"><?= (int) $row['total'] ?></td>
+                                <td class="nowrap">
+                                    <a class="btn btn-sm" href="<?= e(url('/customers', array_merge($areaBase, ['province' => $row['province'], 'city' => $row['city']]))) ?>">查看</a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <span>部门业绩汇总</span>
+        <div class="spacer"></div>
+        <span class="text-muted" style="font-size:12.5px">按客资归属部门聚合，与下方员工明细逐级对应</span>
+    </div>
+    <div class="card-body tight">
+        <?php if (!$departmentStats): ?>
+            <div class="empty"><div class="big">🏢</div>统计区间内暂无部门业绩数据</div>
+        <?php else: ?>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                    <tr>
+                        <th class="nowrap">部门</th>
+                        <th class="nowrap">负责人数</th>
+                        <th class="nowrap">客资总数</th>
+                        <th class="nowrap">成交</th>
+                        <th class="nowrap">意向</th>
+                        <th class="nowrap">无效</th>
+                        <th class="nowrap">待跟进</th>
+                        <th class="nowrap">成交率</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <?php
+                    $deptTotal = 0;
+                    $deptDeal  = 0;
+                    foreach ($departmentStats as $row) {
+                        $deptTotal += (int) $row['total'];
+                        $deptDeal  += (int) $row['deal_count'];
+                    }
+                    ?>
+                    <?php foreach ($departmentStats as $row): ?>
+                        <?php
+                        $dTotal = (int) $row['total'];
+                        $dDeal  = (int) $row['deal_count'];
+                        $dRate  = $dTotal > 0 ? round($dDeal / $dTotal * 100, 1) : 0;
+                        ?>
+                        <tr>
+                            <td class="nowrap"><span class="cell-main"><?= e($row['department_name'] ?: '未归属部门') ?></span></td>
+                            <td class="mono"><?= (int) $row['owner_count'] ?></td>
+                            <td class="mono"><?= $dTotal ?></td>
+                            <td class="mono text-success"><?= $dDeal ?></td>
+                            <td class="mono"><?= (int) $row['intent_count'] ?></td>
+                            <td class="mono text-muted"><?= (int) $row['invalid_count'] ?></td>
+                            <td class="mono"><?= (int) $row['pending_count'] ?></td>
+                            <td class="mono"><?= e($dRate) ?>%</td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                    <tfoot>
+                    <tr>
+                        <th class="nowrap">合计</th>
+                        <th></th>
+                        <th class="mono"><?= (int) $deptTotal ?></th>
+                        <th class="mono"><?= (int) $deptDeal ?></th>
+                        <th colspan="3"></th>
+                        <th class="mono"><?= $deptTotal > 0 ? round($deptDeal / $deptTotal * 100, 1) : 0 ?>%</th>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
 <div class="card">
     <div class="card-head">
         <span>员工业绩排行</span>
         <div class="spacer"></div>
-        <span class="text-muted" style="font-size:12.5px">按成交数排序</span>
+        <span class="text-muted" style="font-size:12.5px">按成交数排序，部门取员工当前所属部门</span>
     </div>
     <div class="card-body tight">
         <?php if (!$performance): ?>
@@ -282,16 +456,20 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     </div>
 
     <div class="card">
-        <div class="card-head"><span>员工跟进量</span></div>
+        <div class="card-head">
+            <span>员工跟进量</span>
+            <div class="spacer"></div>
+            <span class="text-muted" style="font-size:12px">按跟进记录的实际操作人统计</span>
+        </div>
         <div class="card-body">
             <div class="kv-list">
                 <?php if (!$followByUser): ?>
                     <div class="text-muted">暂无数据</div>
                 <?php else: ?>
-                    <?php $userMap = $users; ?>
                     <?php foreach ($followByUser as $s): ?>
                         <div class="kv">
-                            <span class="k"><?= e($userMap[(int) $s['grp']] ?? '未知员工') ?></span>
+                            <?php /* 姓名映射用全量员工表，不能复用带数据范围的 $users，否则范围外的人会显示成「未知员工」 */ ?>
+                            <span class="k"><?= e($userMap[(int) $s['grp']] ?? ('已删除员工 #' . (int) $s['grp'])) ?></span>
                             <span class="v"><?= (int) $s['total'] ?> 次</span>
                         </div>
                     <?php endforeach; ?>

@@ -415,6 +415,42 @@ if (!function_exists('badge')) {
     }
 }
 
+if (!function_exists('area_label')) {
+    /**
+     * 号码归属地短标签，如「山东 济南」；未识别返回 null
+     *
+     * 直接读取客资上已落库的 province / city，不重新解析号码。
+     */
+    function area_label(?string $province, ?string $city = null): ?string
+    {
+        return \App\Support\PhoneArea::compose($province, $city);
+    }
+}
+
+if (!function_exists('area_detail')) {
+    /**
+     * 归属地补充信息（运营商 / 区号 / 号段），用于悬停提示
+     */
+    function area_detail(?string $phone): ?string
+    {
+        $area = \App\Support\PhoneArea::lookup($phone);
+        if ($area === null) {
+            return null;
+        }
+        $parts = [];
+        if (!empty($area['carrier'])) {
+            $parts[] = $area['carrier'];
+        }
+        if (!empty($area['area_code'])) {
+            $parts[] = '区号 ' . $area['area_code'];
+        }
+        if (!empty($area['prefix'])) {
+            $parts[] = '号段 ' . substr((string) $area['prefix'], 0, 3);
+        }
+        return $parts ? implode(' · ', $parts) : null;
+    }
+}
+
 if (!function_exists('paginate_links')) {
     function paginate_links(int $current, int $totalPages, array $query = []): string
     {

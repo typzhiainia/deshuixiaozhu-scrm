@@ -42,6 +42,8 @@ CREATE TABLE customers (
     name TEXT NOT NULL,
     contact TEXT,
     phone TEXT,
+    phone_province TEXT,           -- 由号码号段识别的归属地省份
+    phone_city TEXT,               -- 由号码号段识别的归属地城市
     wechat TEXT,
     email TEXT,
     company TEXT,
@@ -110,6 +112,8 @@ CREATE INDEX idx_customers_status ON customers (status);
 CREATE INDEX idx_customers_department ON customers (department_id);
 CREATE INDEX idx_customers_source ON customers (source);
 CREATE INDEX idx_customers_created ON customers (created_at);
+CREATE INDEX idx_customers_phone_province ON customers (phone_province);
+CREATE INDEX idx_customers_phone_city ON customers (phone_city);
 CREATE INDEX idx_followups_customer ON followups (customer_id);
 CREATE INDEX idx_followups_user ON followups (user_id);
 CREATE INDEX idx_followups_time ON followups (follow_at);

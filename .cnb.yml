@@ -10,10 +10,11 @@ $:
     - services:
         - vscode
       stages:
-        # 首次启动时自动建库并写入演示数据；已安装则直接跳过
+        # 首次启动时自动建库并写入演示数据；已安装则跳过，再由 upgrade 补齐增量结构
         - name: 初始化数据库
           script:
             - php bin/install.php admin admin123 || true
+            - php bin/upgrade.php || true
         # 启动内置 Web 服务器，必须监听 0.0.0.0 才能被端口预览访问
         - name: 启动应用
           script:

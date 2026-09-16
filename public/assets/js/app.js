@@ -280,7 +280,58 @@
                 if (doc.activeElement === el) { return; }
                 el.value = params.get(el.name) || '';
             });
+            // 表单值回填后重算归属地联动，保证下拉显示与地址栏一致
+            syncAreaSelect(form);
         });
+    }
+
+    /* ------------------------------------------------------------
+     * 归属地「省份 / 城市」联动
+     *
+     * 城市下拉由服务端一次性渲染全部选项（按省份分组），这里只负责按当前省份
+     * 显隐，切换省份不需要再请求一次城市列表，也就不会打断连续筛选的节奏。
+     * ---------------------------------------------------------- */
+    function syncAreaSelect(form) {
+        if (!form || !form.querySelector) { return; }
+        var province = form.querySelector('select[data-area-province]');
+        var city = form.querySelector('select[data-area-city]');
+        if (!province || !city) { return; }
+
+        var current = province.value;
+        var selected = city.value;
+        var keepSelected = false;
+
+        Array.prototype.forEach.call(city.options, function (option) {
+            var group = option.getAttribute('data-area-group');
+            // 不带分组的「全部」选项始终保留
+            var visible = group === null || (current !== '' && group === current);
+            option.hidden = !visible;
+            option.disabled = !visible;
+            if (visible && option.value !== '' && option.value === selected) {
+                keepSelected = true;
+            }
+        });
+
+        Array.prototype.forEach.call(city.querySelectorAll('optgroup'), function (group) {
+            var visible = current !== '' && group.getAttribute('data-area-group') === current;
+            group.hidden = !visible;
+            group.disabled = !visible;
+        });
+
+        if (current === '') {
+            // 没选省份就谈不上城市
+            city.value = '';
+            city.disabled = true;
+            city.title = '请先选择省份';
+            return;
+        }
+
+        city.disabled = false;
+        city.title = '';
+        // 已选城市不属于新省份时一并清空，避免「省份=山东、城市=杭州」这种矛盾组合
+        if (selected !== '' && !keepSelected) {
+            city.value = '';
+        }
     }
 
     /* 把筛选表单序列化成查询串（丢弃空值与 page） */
@@ -444,6 +495,10 @@
         var form = e.target.closest ? e.target.closest('form[data-autosubmit]') : null;
         if (!form) { return; }
         if (e.target.matches && e.target.matches('input[type="search"], input[type="text"], input[type="number"]')) { return; }
+        // 省份变化时先按新省份收敛城市，再发起查询，避免带上自相矛盾的城市条件
+        if (e.target.hasAttribute && e.target.hasAttribute('data-area-province')) {
+            syncAreaSelect(form);
+        }
         scheduleListRefresh(form);
     });
 
@@ -495,6 +550,9 @@
 
     function init() {
         drainFlash();
+
+        // 归属地「省份 / 城市」联动初始状态
+        Array.prototype.forEach.call(doc.querySelectorAll('form[data-autosubmit]'), syncAreaSelect);
 
         // 服务端已渲染的提示，统一收敛成 Toast 并带自动消失
         Array.prototype.forEach.call(doc.querySelectorAll('[data-flash-alert]'), function (el, i) {

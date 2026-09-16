@@ -130,7 +130,8 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                 </select>
             </div>
             <div class="f-actions">
-                <button class="btn btn-primary" type="submit">查询</button>
+                <button class="btn visually-hidden" type="submit">查询</button>
+                <span class="live-hint">条件变更后自动刷新</span>
                 <a class="btn" href="<?= e(url('/users')) ?>">清空</a>
             </div>
         </form>

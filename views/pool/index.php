@@ -109,7 +109,8 @@ $baseQuery = query_string($filters);
         <input type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>">
     </div>
     <div class="f-actions">
-        <button type="submit" class="btn btn-primary">查询</button>
+        <button type="submit" class="btn visually-hidden">查询</button>
+        <span class="live-hint">条件变更后自动刷新</span>
         <a class="btn" href="<?= e(url('/pool')) ?>">清空</a>
     </div>
 </form>

@@ -40,12 +40,22 @@ class FollowUp extends Model
             $where[]  = 'f.customer_id = ?';
             $params[] = (int) $filters['customer_id'];
         }
+        // 跟进人：这条跟进记录是谁写的，用于跟进记录列表按人筛选
         if (!empty($filters['user_id'])) {
             $where[]  = 'f.user_id = ?';
             $params[] = (int) $filters['user_id'];
         }
+        // 客资负责人：报表里的「跟进人」筛选的是客资归属人，
+        // 必须与客资统计口径一致，否则负责人跨部门代跟时数字会对不上
+        if (!empty($filters['owner_id'])) {
+            $where[]  = 'c.assigned_to = ?';
+            $params[] = (int) $filters['owner_id'];
+        }
+        // 部门：统一取「客资归属部门」。
+        // 早前这里取的是跟进人所属部门（u.department_id），与客资统计用的
+        // c.department_id 不是同一个口径，同一次部门筛选下客资数与跟进数会错位。
         if (!empty($filters['department_id'])) {
-            $where[]  = 'u.department_id = ?';
+            $where[]  = 'c.department_id = ?';
             $params[] = (int) $filters['department_id'];
         }
         if (!empty($filters['follow_type'])) {

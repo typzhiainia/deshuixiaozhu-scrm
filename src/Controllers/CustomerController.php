@@ -12,12 +12,14 @@ use App\Services\CustomerService;
 use App\Support\Acl;
 use App\Support\Auth;
 use App\Support\Database;
+use App\Support\PhoneArea;
 use App\Support\Validator;
 
 class CustomerController extends Controller
 {
     private const FILTER_KEYS = [
         'keyword', 'status', 'priority', 'source', 'intent', 'industry', 'region',
+        'province', 'city',
         'assigned_to', 'department_id', 'created_from', 'created_to',
         'follow_from', 'follow_to', 'next_from', 'next_to', 'scope', 'sort', 'stalled_days',
     ];
@@ -40,6 +42,22 @@ class CustomerController extends Controller
         unset($summaryFilters['status']);
         $statusSummary = Customer::statusSummary($summaryFilters);
 
+        // 归属地统计：排除省份 / 城市自身，这样选中某个地区后，
+        // 其他地区及其数量仍然可见，方便横向切换与对比
+        $areaFilters = $filters;
+        unset($areaFilters['province'], $areaFilters['city']);
+        $areaBreakdown = Customer::areaBreakdown($areaFilters);
+
+        $provinceStats = [];
+        $cityStats     = [];
+        foreach ($areaBreakdown as $row) {
+            $provinceStats[$row['province']] = ($provinceStats[$row['province']] ?? 0) + $row['total'];
+            if ($row['city'] !== '') {
+                $cityStats[$row['province']][$row['city']] = $row['total'];
+            }
+        }
+        arsort($provinceStats, SORT_NUMERIC);
+
         $this->view('customers.index', $this->commonData() + [
             'title'         => '客资管理',
             'items'         => $result['items'],
@@ -49,6 +67,9 @@ class CustomerController extends Controller
             'filters'       => $filters,
             'statusSummary' => $statusSummary,
             'perPage'       => $this->perPage(),
+            'provinceStats' => $provinceStats,
+            'cityStats'     => $cityStats,
+            'areaIdentified' => array_sum($provinceStats),
         ]);
     }
 
@@ -139,6 +160,8 @@ class CustomerController extends Controller
         $newStatus = $data['status'] ?? null;
         unset($data['status']);
 
+        // 手机号可能被改动，归属地随之重算后再入库
+        $data = Customer::attachPhoneArea($data);
         Customer::updateById($customerId, $data);
         ActivityLog::customerLog($customerId, 'update', ['reason' => '编辑客户资料']);
         ActivityLog::operation('客户管理', '编辑客资', '编辑客资 #' . $customerId, 'customer', $customerId);
@@ -286,10 +309,16 @@ class CustomerController extends Controller
 
         $data = [];
         foreach ($rows as $row) {
+            $area = PhoneArea::compose(
+                $row['phone_province'] ?? null,
+                $row['phone_city'] ?? null
+            );
             $data[] = [
                 $row['id'],
                 $row['name'],
                 $row['phone'],
+                $area ?? '未识别',
+                PhoneArea::carrier($row['phone']) ?? '',
                 $row['company'],
                 $row['source'],
                 $statuses[$row['status']]['label'] ?? $row['status'],
@@ -308,8 +337,9 @@ class CustomerController extends Controller
         ActivityLog::operation('客户管理', '导出客资', '导出 ' . count($data) . ' 条客资数据');
 
         csv_download('客资数据_' . date('YmdHis') . '.csv', [
-            'ID', '客户姓名', '联系电话', '公司', '渠道来源', '客户状态', '优先级', '客户意向',
-            '跟进人', '所属部门', '跟进次数', '最近跟进', '下次跟进', '录入时间', '备注',
+            'ID', '客户姓名', '联系电话', '号码归属地', '运营商', '公司', '渠道来源', '客户状态',
+            '优先级', '客户意向', '跟进人', '所属部门', '跟进次数', '最近跟进', '下次跟进',
+            '录入时间', '备注',
         ], $data);
     }
 

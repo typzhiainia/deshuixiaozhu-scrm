@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\Acl;
 use App\Support\Auth;
 use App\Support\Database;
+use App\Support\PhoneArea;
 
 /**
  * 客资核心业务：录入 / 分配 / 回收 / 领取 / 状态流转 / 跟进
@@ -57,10 +58,15 @@ class CustomerService
         }
 
         $now = now();
+        // 号码归属地随号码一起落库，后续筛选与统计走普通 SQL
+        $area = PhoneArea::lookup($data['phone'] ?? null);
+
         $customerId = Customer::insert([
             'name'           => $data['name'],
             'contact'        => $data['contact'] ?? null,
             'phone'          => $data['phone'] ?? null,
+            'phone_province' => $area['province'] ?? null,
+            'phone_city'     => $area['city'] ?? null,
             'wechat'         => $data['wechat'] ?? null,
             'email'          => $data['email'] ?? null,
             'company'        => $data['company'] ?? null,

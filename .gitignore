@@ -3,6 +3,7 @@ storage/*.sqlite-journal
 storage/*.sqlite-wal
 storage/*.sqlite-shm
 storage/*.log
+storage/phones.source.txt
 .DS_Store
 .idea/
 .vscode/

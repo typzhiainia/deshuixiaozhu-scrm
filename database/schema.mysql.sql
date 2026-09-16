@@ -50,6 +50,8 @@ CREATE TABLE customers (
     name VARCHAR(100) NOT NULL,
     contact VARCHAR(50) DEFAULT NULL,
     phone VARCHAR(30) DEFAULT NULL,
+    phone_province VARCHAR(30) DEFAULT NULL COMMENT '号码归属地省份',
+    phone_city VARCHAR(50) DEFAULT NULL COMMENT '号码归属地城市',
     wechat VARCHAR(50) DEFAULT NULL,
     email VARCHAR(100) DEFAULT NULL,
     company VARCHAR(120) DEFAULT NULL,
@@ -75,7 +77,9 @@ CREATE TABLE customers (
     KEY idx_customers_status (status),
     KEY idx_customers_department (department_id),
     KEY idx_customers_source (source),
-    KEY idx_customers_created (created_at)
+    KEY idx_customers_created (created_at),
+    KEY idx_customers_phone_province (phone_province),
+    KEY idx_customers_phone_city (phone_city)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE followups (

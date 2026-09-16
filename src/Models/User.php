@@ -88,6 +88,23 @@ class User extends Model
     }
 
     /**
+     * 全部员工的 ID => 姓名映射，用于把 user_id 还原成姓名
+     *
+     * 不能拿 Acl::assignableUsers() 当映射表：那个列表按数据范围过滤，
+     * 部门主管只拿得到本部门员工，范围外的人会被显示成「未知员工」。
+     *
+     * @return array<int,string>
+     */
+    public static function nameMap(): array
+    {
+        $map = [];
+        foreach (Database::all('SELECT id, real_name FROM users ORDER BY id') as $row) {
+            $map[(int) $row['id']] = (string) $row['real_name'];
+        }
+        return $map;
+    }
+
+    /**
      * 员工负载统计（用于分配时参考）
      */
     public static function loadStats(): array

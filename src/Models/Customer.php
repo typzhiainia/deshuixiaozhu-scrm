@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\Acl;
 use App\Support\Auth;
 use App\Support\Database;
+use App\Support\PhoneArea;
 
 class Customer extends Model
 {
@@ -88,6 +89,15 @@ class Customer extends Model
         if (!empty($filters['region'])) {
             $where[]  = 'c.region = ?';
             $params[] = $filters['region'];
+        }
+        // 号码归属地（由手机号号段自动识别后落库）
+        if (!empty($filters['province'])) {
+            $where[]  = 'c.phone_province = ?';
+            $params[] = $filters['province'];
+        }
+        if (!empty($filters['city'])) {
+            $where[]  = 'c.phone_city = ?';
+            $params[] = $filters['city'];
         }
         if (!empty($filters['assigned_to'])) {
             if ($filters['assigned_to'] === 'none') {
@@ -221,7 +231,8 @@ class Customer extends Model
      */
     public static function groupCount(string $column, array $filters = [], string $order = 'total DESC'): array
     {
-        $allowed = ['status', 'priority', 'source', 'intent', 'assigned_to', 'department_id', 'industry', 'region'];
+        $allowed = ['status', 'priority', 'source', 'intent', 'assigned_to', 'department_id',
+            'industry', 'region', 'phone_province', 'phone_city'];
         if (!in_array($column, $allowed, true)) {
             throw new \InvalidArgumentException('不支持的分组字段: ' . $column);
         }
@@ -234,25 +245,105 @@ class Customer extends Model
 
     /**
      * 按员工维度统计业绩
+     *
+     * 关键点：部门的取值必须来自「负责人当前所属部门」（u.department_id），
+     * 而不是客资上缓存的 department_id。否则：
+     *   1. 员工调岗后，报表里的部门仍是客资上的旧部门，与组织关系错位；
+     *   2. 名下客资横跨多个部门时，同一个员工会被拆成多行，业绩被重复统计。
+     * 这里按 u.id 聚合，保证一个员工永远只有一行。
      */
     public static function performanceByUser(array $filters = []): array
     {
         [$whereSql, $params] = self::buildWhere($filters);
-        $whereSql .= ' AND c.assigned_to IS NOT NULL';
+
         return Database::all(
-            'SELECT u.id AS user_id, u.real_name, d.name AS department_name,
+            'SELECT u.id AS user_id, u.real_name, od.name AS department_name,
                     COUNT(c.id) AS total,
                     SUM(CASE WHEN c.status = \'deal\' THEN 1 ELSE 0 END) AS deal_count,
                     SUM(CASE WHEN c.status = \'intent\' THEN 1 ELSE 0 END) AS intent_count,
                     SUM(CASE WHEN c.status = \'invalid\' THEN 1 ELSE 0 END) AS invalid_count,
                     SUM(CASE WHEN c.status IN (\'new\', \'following\', \'intent\') THEN 1 ELSE 0 END) AS pending_count
-             ' . self::JOINS . '
-             LEFT JOIN roles r ON r.id = u.role_id
+             FROM customers c
+             INNER JOIN users u ON u.id = c.assigned_to
+             LEFT JOIN departments od ON od.id = u.department_id
              WHERE ' . $whereSql . '
-             GROUP BY u.id, u.real_name, d.name
+             GROUP BY u.id, u.real_name, od.name
              ORDER BY deal_count DESC, total DESC',
             $params
         );
+    }
+
+    /**
+     * 按部门维度汇总（组织层级视角）
+     *
+     * 与 performanceByUser 互补：部门取自客资的归属部门（c.department_id），
+     * 该字段在分配 / 领取 / 员工调岗时都会同步，因此能反映客资真实的组织归属。
+     */
+    public static function departmentSummary(array $filters = []): array
+    {
+        [$whereSql, $params] = self::buildWhere($filters);
+
+        return Database::all(
+            'SELECT d.id AS department_id, d.name AS department_name,
+                    COUNT(c.id) AS total,
+                    COUNT(DISTINCT c.assigned_to) AS owner_count,
+                    SUM(CASE WHEN c.status = \'deal\' THEN 1 ELSE 0 END) AS deal_count,
+                    SUM(CASE WHEN c.status = \'intent\' THEN 1 ELSE 0 END) AS intent_count,
+                    SUM(CASE WHEN c.status = \'invalid\' THEN 1 ELSE 0 END) AS invalid_count,
+                    SUM(CASE WHEN c.status IN (\'new\', \'following\', \'intent\') THEN 1 ELSE 0 END) AS pending_count
+             ' . self::JOINS . '
+             WHERE ' . $whereSql . ' AND c.assigned_to IS NOT NULL
+             GROUP BY d.id, d.name
+             ORDER BY total DESC, d.id ASC',
+            $params
+        );
+    }
+
+    /**
+     * 号码归属地分布：省份 + 城市两级的客户数
+     *
+     * 一次查询同时得到「省份合计」与「省内城市明细」，供筛选下拉与统计卡片复用。
+     *
+     * @return array<int,array{province:string,city:string,total:int}>
+     */
+    public static function areaBreakdown(array $filters = [], int $limit = 1000): array
+    {
+        [$whereSql, $params] = self::buildWhere($filters);
+        $whereSql .= " AND c.phone_province IS NOT NULL AND c.phone_province <> ''";
+
+        $rows = Database::all(
+            'SELECT c.phone_province AS province, c.phone_city AS city, COUNT(*) AS total
+             ' . self::JOINS . '
+             WHERE ' . $whereSql . '
+             GROUP BY c.phone_province, c.phone_city
+             ORDER BY total DESC, c.phone_province ASC, c.phone_city ASC
+             LIMIT ' . (int) $limit,
+            $params
+        );
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[] = [
+                'province' => (string) $row['province'],
+                'city'     => (string) ($row['city'] ?? ''),
+                'total'    => (int) $row['total'],
+            ];
+        }
+        return $result;
+    }
+
+    /**
+     * 写入客资前，按手机号号段补全归属地字段
+     *
+     * 归属地随号码一起落库，筛选与统计都能走普通 SQL 索引，
+     * 不必在查询时对每行号码实时解析。
+     */
+    public static function attachPhoneArea(array $data): array
+    {
+        $area = PhoneArea::lookup($data['phone'] ?? null);
+        $data['phone_province'] = $area['province'] ?? null;
+        $data['phone_city']     = $area['city'] ?? null;
+        return $data;
     }
 
     /**

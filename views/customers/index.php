@@ -21,7 +21,7 @@ $summaryTotal = array_sum($statusSummary);
 ?>
 <div class="page-head" data-list-head>
     <h1>客资管理</h1>
-    <span class="sub">共 <?= (int) $total ?> 条符合条件 · 数据范围 <?= e(\App\Support\Acl::scopeLabel()) ?></span>
+    <span class="sub">共 <?= (int) $total ?> 条符合条件 · 数据范围 <?= e(\App\Support\Acl::scopeLabel()) ?><?php if ($areaIdentified > 0): ?> · 已识别号码归属地 <?= (int) $areaIdentified ?> 条<?php endif; ?></span>
     <div class="spacer"></div>
     <?php if ($canExport): ?>
         <a class="btn" href="<?= e(url('/customers/export', $baseQuery)) ?>">导出 CSV</a>
@@ -47,6 +47,39 @@ $summaryTotal = array_sum($statusSummary);
         <a class="btn btn-sm <?= ($filters['scope'] ?? '') === 'stalled' ? 'btn-primary' : '' ?>" href="<?= e(url('/customers', array_merge($baseQuery, ['scope' => 'stalled']))) ?>">超期未跟进</a>
         <a class="btn btn-sm" href="<?= e(url('/customers')) ?>">重置</a>
     </div>
+
+    <?php if ($provinceStats): ?>
+        <?php $currentProvince = (string) ($filters['province'] ?? ''); ?>
+        <div class="card-body area-chips">
+            <span class="chip-title">号码归属地</span>
+            <a class="btn btn-sm <?= $currentProvince === '' ? 'btn-primary' : '' ?>"
+               href="<?= e(url('/customers', array_diff_key($baseQuery, ['province' => 1, 'city' => 1]))) ?>">
+                全部 <span class="text-muted"><?= (int) $areaIdentified ?></span>
+            </a>
+            <?php foreach ($provinceStats as $province => $count): ?>
+                <a class="btn btn-sm <?= $currentProvince === (string) $province ? 'btn-primary' : '' ?>"
+                   href="<?= e(url('/customers', array_merge(array_diff_key($baseQuery, ['city' => 1]), ['province' => $province]))) ?>">
+                    <?= e($province) ?> <span class="text-muted"><?= (int) $count ?></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+
+        <?php if ($currentProvince !== '' && !empty($cityStats[$currentProvince])): ?>
+            <div class="card-body area-chips area-chips-sub">
+                <span class="chip-title"><?= e($currentProvince) ?> · 城市</span>
+                <a class="btn btn-sm <?= empty($filters['city']) ? 'btn-primary' : '' ?>"
+                   href="<?= e(url('/customers', array_merge(array_diff_key($baseQuery, ['city' => 1]), ['province' => $currentProvince]))) ?>">
+                    不限
+                </a>
+                <?php foreach ($cityStats[$currentProvince] as $city => $count): ?>
+                    <a class="btn btn-sm <?= ($filters['city'] ?? '') === (string) $city ? 'btn-primary' : '' ?>"
+                       href="<?= e(url('/customers', array_merge($baseQuery, ['province' => $currentProvince, 'city' => $city]))) ?>">
+                        <?= e($city) ?> <span class="text-muted"><?= (int) $count ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
 </div>
 
 <form class="filter-bar" method="get" action="<?= e(url('/customers')) ?>" data-autosubmit>
@@ -139,7 +172,9 @@ $summaryTotal = array_sum($statusSummary);
     <input type="hidden" name="status" value="<?= e($filters['status'] ?? '') ?>">
     <input type="hidden" name="scope" value="<?= e($filters['scope'] ?? '') ?>">
     <div class="f-actions">
-        <button type="submit" class="btn btn-primary">查询</button>
+        <?php /* 隐藏的提交按钮：条件变化即自动刷新，这里只为保留「回车提交」与无脚本兜底 */ ?>
+        <button type="submit" class="visually-hidden">查询</button>
+        <span class="live-hint">条件变更后自动刷新</span>
         <a class="btn" href="<?= e(url('/customers')) ?>">清空</a>
     </div>
 </form>
@@ -174,7 +209,15 @@ $summaryTotal = array_sum($statusSummary);
                             </td>
                             <td class="nowrap">
                                 <div><?= e($row['phone'] ?: '—') ?></div>
-                                <div class="cell-sub"><?= e($row['wechat'] ?: '') ?></div>
+                                <?php $rowArea = area_label($row['phone_province'] ?? null, $row['phone_city'] ?? null); ?>
+                                <?php if ($rowArea): ?>
+                                    <div class="cell-sub">
+                                        <span class="area-tag" title="<?= e(area_detail($row['phone']) ?? '') ?>"><?= e($rowArea) ?></span>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if (!empty($row['wechat'])): ?>
+                                    <div class="cell-sub">微信 <?= e($row['wechat']) ?></div>
+                                <?php endif; ?>
                             </td>
                             <td class="nowrap"><span class="tag"><?= e($row['source'] ?: '未填写') ?></span></td>
                             <td class="nowrap"><?= badge('statuses', $row['status']) ?></td>

@@ -212,6 +212,12 @@ class Installer
         $priorities = ['low', 'medium', 'medium', 'high', 'urgent'];
         $intents    = ['A', 'B', 'B', 'C', 'C', 'D'];
         $followTypes = config('business.follow_types', ['电话']);
+        // 真实号段前缀：号码本身随机，归属地会自然分散到多个省份，便于验证归属地识别与统计
+        $phonePrefixes = [
+            '138', '139', '137', '136', '135', '150', '151', '152', '158', '159',
+            '187', '182', '198', '186', '185', '130', '131', '132', '176', '133',
+            '189', '180', '177', '199', '172', '178', '191', '193', '195', '197',
+        ];
 
         $statusFlow = ['new', 'following', 'intent', 'deal'];
 
@@ -233,10 +239,16 @@ class Installer
                 $ownerDept = $ownerRow ? (int) $ownerRow['department_id'] : null;
             }
 
+            $phone = $phonePrefixes[array_rand($phonePrefixes)]
+                . str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
+            $area  = PhoneArea::lookup($phone);
+
             $customerId = Database::insert('customers', [
                 'name'           => $name,
                 'contact'        => $name,
-                'phone'          => '1' . random_int(3, 9) . str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT),
+                'phone'          => $phone,
+                'phone_province' => $area['province'] ?? null,
+                'phone_city'     => $area['city'] ?? null,
                 'wechat'         => 'wx_' . strtolower(bin2hex(random_bytes(4))),
                 'email'          => 'user' . $i . '@example.com',
                 'company'        => $company,

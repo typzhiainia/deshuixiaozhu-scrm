@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Department;
 use App\Models\FollowUp;
+use App\Models\User;
 use App\Services\CustomerService;
 use App\Support\Acl;
 use App\Support\Database;
@@ -37,6 +38,8 @@ class FollowUpController extends Controller
             'pages'       => $result['pages'],
             'filters'     => $filters,
             'users'       => Acl::assignableUsers(),
+            // 姓名映射用全量员工表：$users 带数据范围，范围外的人会显示成「未知员工」
+            'userMap'     => User::nameMap(),
             'departments' => Department::options(),
             'options'     => [
                 'statuses'    => config('business.statuses', []),
