@@ -64,6 +64,7 @@
      9  组件：图表容器与悬停提示
     10  交互层配套      Toast / 弹窗 / 顶部进度条（由 uikit.js 生成）
     11  响应式规则
+    13  页面级组件    网格 / 区块标题 / 漏斗 / 登录页 / 提示面板
     12  移动端与触摸设备
    ============================================================ */
 
@@ -685,7 +686,7 @@ li { margin-bottom: 0.125rem; }
 /* 页面标题条：标题 + 说明 + 右侧操作 */
 .kit-page-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: var(--kit-sp-4); }
 .kit-page-head h1 { font-size: var(--kit-fs-display-sm); margin: 0; }
-.kit-page-head .kit-sub { font-size: var(--kit-fs-sub); color: var(--kit-text-mute); }
+.kit-page-head .kit-sub { font-size: var(--kit-fs-sub); color: var(--kit-text-soft); }
 .kit-page-head .kit-spacer { flex: 1; }
 
 /* 统计卡：顶部彩色条 + 数值 */
@@ -702,9 +703,10 @@ li { margin-bottom: 0.125rem; }
     .kit-stat:hover { box-shadow: var(--kit-shadow-1); }
 }
 .kit-stat::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 0.1875rem; background: var(--kit-primary); }
-.kit-stat .kit-label { font-size: var(--kit-fs-label); color: var(--kit-text-soft); }
-.kit-stat .kit-value { font-size: var(--kit-fs-display); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.3; }
-.kit-stat .kit-hint { font-size: var(--kit-fs-label); color: var(--kit-text-mute); }
+.kit-stat .kit-label { font-size: var(--kit-fs-label); color: var(--kit-text-soft); font-weight: 500; }
+.kit-stat .kit-value { font-size: var(--kit-fs-display); font-weight: 500; margin-top: 0.1875rem;
+    letter-spacing: -.5px; line-height: 1.2; }
+.kit-stat .kit-hint { font-size: var(--kit-fs-caption); color: var(--kit-text-mute); margin-top: 0.1875rem; }
 .kit-stat.kit-primary::before { background: var(--kit-primary); }
 .kit-stat.kit-success::before { background: var(--kit-success); }
 .kit-stat.kit-warning::before { background: #f9ab00; }
@@ -1081,16 +1083,9 @@ table.kit-table .kit-actions { display: flex; align-items: center; gap: 0.5rem; 
    ============================================================ */
 
 /* ---------------- 提示条 ---------------- */
-.kit-alert {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.625rem;
-    padding: 0.75rem 1rem;
-    margin-bottom: var(--kit-sp-4);
-    border: 1px solid transparent;
-    border-radius: var(--kit-radius-sm);
-    font-size: var(--kit-fs-control);
-}
+.kit-alert { display: flex; align-items: flex-start; gap: 0.625rem;
+    padding: 0.75rem 1.125rem; margin-bottom: 1rem; border: 1px solid transparent;
+    border-radius: var(--kit-radius-sm); font-size: var(--kit-fs-control); }
 .kit-alert-info { background: var(--kit-info-soft); border-color: #c9dcfb; color: #174ea6; }
 .kit-alert-success { background: var(--kit-success-soft); border-color: #c6e7d0; color: #146c2e; }
 .kit-alert-warning { background: var(--kit-warning-soft); border-color: #f7dfa5; color: var(--kit-warning); }
@@ -1116,7 +1111,7 @@ table.kit-table .kit-actions { display: flex; align-items: center; gap: 0.5rem; 
 .kit-desc { display: grid; gap: 0.75rem 1.375rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kit-desc .kit-row-item { display: flex; align-items: baseline; gap: 0.625rem; font-size: var(--kit-fs-control); }
 .kit-desc .kit-row-item.kit-full { grid-column: 1 / -1; }
-.kit-desc .kit-k { flex: 0 0 5.125rem; color: var(--kit-text-mute); }
+.kit-desc .kit-k { flex: 0 0 5.75rem; color: var(--kit-text-mute); width: 5.75rem; }
 .kit-desc .kit-v { flex: 1; min-width: 0; word-break: break-word; }
 
 /* ---------------- 进度条 ---------------- */
@@ -1141,7 +1136,7 @@ table.kit-table .kit-actions { display: flex; align-items: center; gap: 0.5rem; 
     width: 0.125rem;
     background: var(--kit-border-soft);
 }
-.kit-timeline .kit-item { position: relative; padding-bottom: 1.125rem; }
+.kit-timeline .kit-item { position: relative; padding-bottom: 1.25rem; padding: 0 0 1.25rem 0.25rem; }
 .kit-timeline .kit-item:last-child { padding-bottom: 0; }
 .kit-timeline .kit-item::before {
     content: '';
@@ -1162,26 +1157,19 @@ table.kit-table .kit-actions { display: flex; align-items: center; gap: 0.5rem; 
 .kit-timeline .kit-item .kit-body { margin-top: 0.3125rem; color: var(--kit-text-soft); white-space: pre-wrap; }
 
 /* ---------------- 分页 ---------------- */
-.kit-pagination { display: flex; align-items: center; gap: 0.375rem; flex-wrap: wrap; }
-.kit-pagination a, .kit-pagination span {
-    min-width: 2.125rem;
-    padding: 0.3125rem 0.6875rem;
-    text-align: center;
-    border: 1px solid var(--kit-border-soft);
-    border-radius: var(--kit-radius-sm);
-    background: #fff;
-    color: var(--kit-text-soft);
-    font-size: var(--kit-fs-sub);
-    font-variant-numeric: tabular-nums;
-}
+.kit-pagination { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.875rem 1.25rem; }
+.kit-pagination a, .kit-pagination span { min-width: 2.125rem; height: 2.125rem; padding: 0 0.75rem; display: inline-flex;
+    align-items: center; justify-content: center; border-radius: var(--kit-radius-pill);
+    border: 1px solid var(--kit-border-soft); background: #fff; color: var(--kit-text-soft);
+    font-size: var(--kit-fs-sub); font-variant-numeric: tabular-nums; }
 .kit-pagination a:hover { border-color: #c6dafc; color: var(--kit-primary); background: #f8fbff; }
 .kit-pagination .is-active { background: var(--kit-primary); border-color: var(--kit-primary); color: #fff; font-weight: 600; }
 .kit-pagination .is-disabled { opacity: .5; pointer-events: none; }
-.kit-pagination .kit-ellipsis { border-color: transparent; background: none; }
+.kit-pagination .kit-ellipsis { border-color: transparent; background: none; border: none; }
 
 /* ---------------- 空状态 ---------------- */
 .kit-empty { padding: 3.5rem 1.25rem; text-align: center; color: var(--kit-text-mute); font-size: var(--kit-fs-control); }
-.kit-empty .kit-big { font-size: var(--kit-glyph-xl); line-height: 1; margin-bottom: 0.625rem; opacity: .35; filter: grayscale(1); }
+.kit-empty .kit-big { font-size: var(--kit-glyph-xl); line-height: 1; margin-bottom: 0.5rem; opacity: .35; filter: grayscale(1); }
 
 /* 可折叠的行内表单（点按钮展开，用于表格里的行内编辑） */
 details.kit-inline-form { position: relative; }
@@ -1442,24 +1430,65 @@ details.kit-inline-form summary::-webkit-details-marker { display: none; }
 }
 
 /* 按钮忙碌态：文案右侧出现一个转圈 */
-.kit-btn.is-busy { position: relative; color: transparent !important; pointer-events: none; }
-.kit-btn.is-busy::before {
-    content: '';
-    position: absolute;
-    top: 50%; left: 50%;
-    width: 0.875rem; height: 0.875rem;
-    margin: -0.4375rem 0 0 -0.4375rem;
-    border: 2px solid currentColor;
-    border-top-color: transparent;
-    border-radius: 50%;
-    color: var(--kit-primary);
-    animation: kit-spin .7s linear infinite;
-}
+.kit-btn.is-busy { position: relative; pointer-events: none; opacity: .75; }
+.kit-btn.is-busy::before { content: ''; width: 0.8125rem; height: 0.8125rem; border: 2px solid currentColor;
+    border-top-color: transparent; border-radius: 50%; color: var(--kit-primary);
+    display: inline-block; margin-left: 0.375rem; opacity: .9;
+    animation: kit-spin .7s linear infinite; }
 .kit-btn-primary.is-busy::before, .kit-btn-dark.is-busy::before { color: #fff; }
 @keyframes kit-spin { to { transform: rotate(360deg); } }
 
 /* 局部刷新区域：请求进行中整体变淡，返回后恢复 */
 .is-loading { opacity: .55; transition: opacity .15s; }
+
+/* ============================================================
+   13. 页面级组件：网格 / 区块标题 / 漏斗分布 / 登录页 / 标签 / 提示面板
+   ------------------------------------------------------------
+   这些原先只在业务应用里实现，现原样移植并统一命名，
+   使本库能完整支撑一个真实后台页面（应用侧不再需要自建组件样式）。
+   样式声明与原有实现逐值一致，迁移后渲染不变。
+   ============================================================ */
+
+.kit-grid { display: grid; gap: 1rem; }
+.kit-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kit-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kit-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kit-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kit-grid-side { grid-template-columns: minmax(0, 1fr) 22.5rem; }
+.kit-funnel { display: flex; flex-direction: column; gap: 0.8125rem; }
+.kit-funnel .row { display: flex; align-items: center; gap: 0.75rem; }
+.kit-funnel .row .name { width: 6rem; flex: 0 0 6rem; font-size: var(--kit-fs-sub); color: var(--kit-text-soft); }
+.kit-funnel .row .bar { flex: 1; height: 0.5rem; background: #f1f3f4; border-radius: var(--kit-radius-pill); overflow: hidden; }
+.kit-funnel .row .bar i { display: block; height: 100%; border-radius: var(--kit-radius-pill); background: linear-gradient(90deg, #8ab4f8, #1a73e8); }
+.kit-funnel .row .num { width: 4.125rem; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.kit-check-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.875rem, 1fr)); gap: 0.375rem 1rem; }
+.kit-check-tiles label { display: flex; align-items: center; gap: 0.5rem; font-size: var(--kit-fs-sub); cursor: pointer; padding: 0.375rem 0.625rem; border-radius: var(--kit-radius-sm); color: var(--kit-text-soft); }
+.kit-check-tiles label:hover { background: #f1f3f4; }
+.kit-check-tiles input[type=checkbox] { width: 1rem; height: 1rem; accent-color: var(--kit-primary); }
+.kit-section-title { font-size: var(--kit-fs-label); font-weight: 600; color: var(--kit-text-soft); letter-spacing: .5px; margin: 1.125rem 0 0.625rem; }
+.kit-auth-wrap { min-height: 100vh; display: grid; place-items: center; background: var(--kit-bg); padding: 1.5rem; }
+.kit-auth-card { width: 100%; max-width: 26.25rem; background: #fff; border: 1px solid var(--kit-border-soft); border-radius: var(--kit-radius-lg); padding: 2.5rem 2.25rem; box-shadow: var(--kit-shadow-2); }
+.kit-auth-card h1 { font-size: var(--kit-fs-display-sm); font-weight: 500; margin: 0 0 0.375rem; }
+.kit-auth-card .kit-desc { display: block; color: var(--kit-text-mute); font-size: var(--kit-fs-control); margin-bottom: 1.625rem; }
+.kit-auth-logo { display: flex; align-items: center; gap: 0.625rem; margin-bottom: 1.375rem; }
+.kit-auth-logo-mark { width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; background: var(--kit-primary); color: #fff; display: grid; place-items: center; }
+.kit-auth-logo-name { font-size: var(--kit-fs-heading); font-weight: 700; color: var(--kit-primary); letter-spacing: .5px; }
+.kit-auth-card .kit-form-grid { grid-template-columns: 1fr; }
+.kit-auth-foot { margin-top: 1.25rem; font-size: var(--kit-fs-caption); color: var(--kit-text-mute); text-align: center; line-height: 2; }
+.kit-hint-panel { background: var(--kit-bg); border-radius: 0.75rem; padding: 0.75rem 1rem; font-size: var(--kit-fs-label); color: var(--kit-text-soft); margin-top: 1.125rem; line-height: 1.9; }
+.kit-hint-panel code { background: #fff; padding: 0.0625rem 0.4375rem; border-radius: 0.375rem; border: 1px solid var(--kit-border-soft); font-size: var(--kit-fs-caption); }
+.kit-area-tag { display: inline-block; padding: 0.0625rem 0.4375rem; border-radius: var(--kit-radius-pill); background: #eef4ff; border: 1px solid #dbe7ff; color: #1a56c4; font-size: var(--kit-fs-micro); line-height: 1.7; white-space: nowrap; vertical-align: middle; }
+@media (max-width: 73.75em) {
+    .kit-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kit-grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kit-grid-side { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 56.25em) {
+    .kit-grid-2, .kit-grid-3, .kit-grid-4, .kit-grid-5 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 数值为 0 的柱：用浅灰占位，避免看起来像有数据 */
+.kit-trend-bar.is-zero { background: #e8eaed; }
 
 /* ============================================================
    11. 响应式规则
