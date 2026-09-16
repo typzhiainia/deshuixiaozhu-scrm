@@ -1,0 +1,94 @@
+/* ============================================================
+   UIKit · 设计令牌 v1.0
+   ------------------------------------------------------------
+   本文件是整套设计体系的唯一真相（single source of truth）：
+   css/uikit.css 通过 @import 引入它，宿主项目也可以只引它、不引组件
+   （只需要颜色 / 字号 / 间距变量，不需要 UIKit 的类时就这么用）。
+
+     引入：<link rel="stylesheet" href="ui-kit/css/tokens.css">
+     覆盖：在自己的样式表里重新赋值即可，无需 !important
+
+   单位与字号的设计初衷见 uikit.css 文件头「单位规范」「设计初衷」两节。
+   ============================================================ */
+
+:root {
+    /* --- 色彩：底色与文字 --- */
+    --kit-bg: #f8f9fa;
+    --kit-panel: #ffffff;
+    --kit-panel-sunken: #fafbfc;
+    --kit-border: #dadce0;
+    --kit-border-soft: #e8eaed;
+    --kit-text: #202124;
+    --kit-text-soft: #5f6368;
+    --kit-text-mute: #80868b;
+
+    /* --- 色彩：语义色（每个都配一个 -soft 浅底版本） --- */
+    --kit-primary: #1a73e8;
+    --kit-primary-hover: #1b66c9;
+    --kit-primary-soft: #e8f0fe;
+    --kit-success: #188038;
+    --kit-success-soft: #e6f4ea;
+    --kit-warning: #b06000;
+    --kit-warning-soft: #fef7e0;
+    --kit-danger: #d93025;
+    --kit-danger-soft: #fce8e6;
+    --kit-violet: #673ab7;
+    --kit-violet-soft: #f2ebfa;
+    --kit-info: #1967d2;
+    --kit-info-soft: #e8f0fe;
+
+    /* --- 间距刻度（工具类的唯一来源） --- */
+    --kit-sp-0: 0;
+    --kit-sp-1: 0.25rem;   /* = 4px */
+    --kit-sp-2: 0.5rem;   /* = 8px */
+    --kit-sp-3: 0.75rem;   /* = 12px */
+    --kit-sp-4: 1rem;   /* = 16px */
+    --kit-sp-5: 1.5rem;   /* = 24px */
+    --kit-sp-6: 2rem;   /* = 32px */
+
+    /* --- 字体 --- */
+    --kit-font: Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    --kit-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    /* 字阶：面向中文后台，主体以 0.5px 为步进微调密度。
+       中文字形方整、笔画密，半像素差异比拉丁字母更可感，所以不按 1~2px 跳档。
+       控件主体（control 13.5px）刻意比正文（body 14px）小半档 —— 让界面
+       像「工具」而不是「文档」。调整字阶时请保留这个步进。 */
+    --kit-fs-overline: 0.6875rem;      /* = 11px   大写小标签、图表刻度 */
+    --kit-fs-micro:    0.71875rem;     /* = 11.5px 计数徽标、脚注 */
+    --kit-fs-caption:  0.75rem;        /* = 12px   徽标、辅助说明、单元格副标题、浮层 */
+    --kit-fs-label:    0.78125rem;     /* = 12.5px 表头、字段标签、小按钮 */
+    --kit-fs-sub:      0.8125rem;      /* = 13px   次级辅助文字 */
+    --kit-fs-control:  0.84375rem;     /* = 13.5px 控件与表格主体（按钮/输入框/表格/导航）*/
+    --kit-fs-body:     0.875rem;       /* = 14px   正文基准 */
+    --kit-fs-title-sm: 0.90625rem;     /* = 14.5px 卡片标题 */
+    --kit-fs-title:    1rem;           /* = 16px   区块/卡片/弹窗标题 */
+    --kit-fs-heading:  1.0625rem;      /* = 17px   页面标题、图表数值 */
+    --kit-fs-display-sm: 1.375rem;     /* = 22px   二级标题、页面大标题 */
+    --kit-fs-display:  1.6875rem;      /* = 27px   一级标题、统计大数字 */
+
+    /* 字形尺寸：图标与图示，与文字层级是两回事。
+       调图标大小请改这里，不要再借用 font-size。 */
+    --kit-glyph-sm: 0.9375rem;   /* = 15px 行内图标（与控件文字同行时视觉齐平）*/
+    --kit-glyph:    1.125rem;    /* = 18px 可点图标（关闭按钮等，够手指点）*/
+    --kit-glyph-xl: 2.125rem;    /* = 34px 空状态等大图示 */
+
+    /* --- 圆角 / 阴影 / 层级 --- */
+    --kit-radius: 1rem;   /* = 16px 容器（卡片、筛选栏）*/
+    --kit-radius-lg: 1.25rem;   /* = 20px 大容器（弹窗、登录卡片）*/
+    --kit-radius-md: 0.625rem;   /* = 10px */
+    --kit-radius-sm: 0.5rem;   /* = 8px */
+    --kit-radius-pill: 62.4375rem;   /* = 999px */
+    --kit-shadow-1: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
+    --kit-shadow-2: 0 1px 2px rgba(60, 64, 67, .3), 0 2px 6px 2px rgba(60, 64, 67, .15);
+    --kit-shadow-3: 0 4px 8px 3px rgba(60, 64, 67, .15), 0 1px 3px rgba(60, 64, 67, .3);
+    --kit-z-dropdown: 20;
+    --kit-z-tip: 30;
+    --kit-z-toast: 60;
+    --kit-z-modal: 70;
+
+    /* --- 布局尺寸 --- */
+    --kit-container: 75rem;   /* = 1200px */
+    --kit-sidebar-w: 15.25rem;   /* = 244px */
+    --kit-gutter: 1.25rem;   /* = 20px */
+}

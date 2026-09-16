@@ -162,7 +162,7 @@ crontab -e
 │   ├── .htaccess
 │   ├── ui-kit/              # 独立 UI 样式库 + 纯静态组件预览页（可整包搬运到别的项目）
 │   └── assets/
-│       ├── css/app.css
+│       ├── css/app.css       # 业务样式；设计令牌来自 ui-kit/css/tokens.css
 │       └── js/app.js        # 前端交互增强（无刷新提交 / Toast / 确认弹窗）
 ├── routes/web.php           # 路由定义
 ├── src/

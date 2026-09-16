@@ -12,6 +12,7 @@
     <title>登录 · <?= e(config('app.name')) ?></title>
     <?php $cssVer = @filemtime(BASE_PATH . '/public/assets/css/app.css') ?: 1; ?>
     <?php $jsVer = @filemtime(BASE_PATH . '/public/assets/js/app.js') ?: 1; ?>
+    <link rel="stylesheet" href="<?= e(url('ui-kit/css/tokens.css', ['v' => @filemtime(BASE_PATH . '/public/ui-kit/css/tokens.css') ?: 1])) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/app.css', ['v' => $cssVer])) ?>">
 </head>
 <body>

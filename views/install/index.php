@@ -14,6 +14,7 @@ $done = !empty($logs);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>系统安装 · <?= e(config('app.name')) ?></title>
+    <link rel="stylesheet" href="<?= e(url('ui-kit/css/tokens.css', ['v' => @filemtime(BASE_PATH . '/public/ui-kit/css/tokens.css') ?: 1])) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>">
 </head>
 <body>
