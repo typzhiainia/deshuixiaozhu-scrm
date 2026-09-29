@@ -94,6 +94,7 @@ $router->get('/users', [UserController::class, 'index']);
 $router->post('/users', [UserController::class, 'store']);
 $router->post('/users/{id}/toggle', [UserController::class, 'toggle']);
 $router->post('/users/{id}/reset-password', [UserController::class, 'resetPassword']);
+$router->get('/users/{id}/edit', [UserController::class, 'edit']);
 $router->post('/users/{id}', [UserController::class, 'update']);
 
 // 角色权限

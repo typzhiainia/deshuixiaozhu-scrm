@@ -180,64 +180,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                                     <td class="kit-nowrap kit-text-muted"><?= e(human_time($row['last_login_at'])) ?></td>
                                     <td class="kit-nowrap">
                                         <div class="kit-actions">
-                                            <details class="kit-inline-form">
-                                                <summary class="kit-btn kit-btn-sm">编辑</summary>
-                                                <div style="position:absolute;right:0;z-index:30;background:#fff;border:1px solid #dadce0;border-radius:16px;padding:18px;width:430px;max-width:min(430px,calc(100vw - 48px));box-shadow:0 4px 8px 3px rgba(60,64,67,.15),0 1px 3px rgba(60,64,67,.3);margin-top:6px">
-                                                    <form method="post" action="<?= e(url('/users/' . $row['id'])) ?>" data-ajax="list">
-                                                        <?= csrf_field() ?>
-                                                        <div class="kit-form-grid">
-                                                            <div class="kit-form-group">
-                                                                <label>姓名</label>
-                                                                <input class="kit-form-control" type="text" name="real_name" value="<?= e($row['real_name']) ?>" required type="text" name="real_name" value="<?= e($row['real_name']) ?>" required>
-                                                            </div>
-                                                            <div class="kit-form-group">
-                                                                <label>重置密码</label>
-                                                                <input class="kit-form-control" type="password" name="password" placeholder="留空则不修改" type="password" name="password" placeholder="留空则不修改">
-                                                            </div>
-                                                            <div class="kit-form-group">
-                                                                <label>角色</label>
-                                                                <select class="kit-form-select" name="role_id" name="role_id">
-                                                                    <?php foreach ($roles as $id => $name): ?>
-                                                                        <option value="<?= (int) $id ?>" <?= (int) $row['role_id'] === (int) $id ? 'selected' : '' ?>><?= e($name) ?></option>
-                                                                    <?php endforeach; ?>
-                                                                </select>
-                                                            </div>
-                                                            <div class="kit-form-group">
-                                                                <label>部门</label>
-                                                                <select class="kit-form-select" name="department_id" name="department_id">
-                                                                    <option value="">未分配</option>
-                                                                    <?php foreach ($departments as $id => $name): ?>
-                                                                        <option value="<?= (int) $id ?>" <?= (int) $row['department_id'] === (int) $id ? 'selected' : '' ?>><?= e($name) ?></option>
-                                                                    <?php endforeach; ?>
-                                                                </select>
-                                                            </div>
-                                                            <div class="kit-form-group">
-                                                                <label>手机号</label>
-                                                                <input class="kit-form-control" type="text" name="phone" value="<?= e($row['phone']) ?>" type="text" name="phone" value="<?= e($row['phone']) ?>">
-                                                            </div>
-                                                            <div class="kit-form-group">
-                                                                <label>邮箱</label>
-                                                                <input class="kit-form-control" type="email" name="email" value="<?= e($row['email']) ?>" type="email" name="email" value="<?= e($row['email']) ?>">
-                                                            </div>
-                                                            <div class="kit-form-group">
-                                                                <label>每日领取上限</label>
-                                                                <input class="kit-form-control" type="number" name="max_claim_per_day" value="<?= e($row['max_claim_per_day']) ?>" min="0" placeholder="默认" type="number" name="max_claim_per_day" value="<?= e($row['max_claim_per_day']) ?>" min="0" placeholder="默认">
-                                                            </div>
-                                                            <div class="kit-form-group">
-                                                                <label>状态</label>
-                                                                <select class="kit-form-select" name="status" name="status">
-                                                                    <option value="1" <?= (int) $row['status'] === 1 ? 'selected' : '' ?>>启用</option>
-                                                                    <option value="0" <?= (int) $row['status'] === 0 ? 'selected' : '' ?>>停用</option>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                        <div class="kit-d-flex kit-align-center kit-gap-2 kit-mt-4">
-                                                            <button class="kit-btn kit-btn-primary kit-btn-sm" type="submit">保存</button>
-                                                            <button class="kit-btn kit-btn-sm" type="button" onclick="this.closest('details').removeAttribute('open')">取消</button>
-                                                        </div>
-                                                    </form>
-                                                </div>
-                                            </details>
+                                            <a class="kit-btn kit-btn-sm" href="<?= e(url('/users/' . $row['id'] . '/edit')) ?>">编辑</a>
 
                                             <form method="post" action="<?= e(url('/users/' . $row['id'] . '/toggle')) ?>" style="margin:0" data-ajax="list">
                                                 <?= csrf_field() ?>

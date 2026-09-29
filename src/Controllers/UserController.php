@@ -38,6 +38,27 @@ class UserController extends Controller
         ]);
     }
 
+    public function edit(string $id): void
+    {
+        Acl::authorize('user.manage');
+
+        $userId = (int) $id;
+        $user = User::find($userId);
+        if (!$user) {
+            abort(404, '员工不存在。');
+        }
+        $this->assertManageable($user);
+
+        $this->view('users.form', [
+            'title'       => '编辑员工 · ' . $user['real_name'],
+            'user'        => $user,
+            'roles'       => Role::options(),
+            'departments' => Department::options(),
+            'isDeptScope' => Acl::scope() === Acl::SCOPE_DEPT,
+            'errors'      => take_errors(),
+        ]);
+    }
+
     public function store(): void
     {
         Acl::authorize('user.manage');
@@ -107,7 +128,13 @@ class UserController extends Controller
 
         $errors = $this->validateUser($data, false, $userId);
         if ($errors) {
-            $this->redirectWithErrors('/users', $errors, $data);
+            $this->redirectWithErrors('/users/' . $userId . '/edit', $errors, $data);
+        }
+
+        $departmentId = $data['department_id'] > 0 ? $data['department_id'] : null;
+        // 部门级管理者不能把员工移出本部门
+        if (Acl::scope() === Acl::SCOPE_DEPT) {
+            $departmentId = Auth::user()['department_id'] !== null ? (int) Auth::user()['department_id'] : null;
         }
 
         $update = [
@@ -115,7 +142,7 @@ class UserController extends Controller
             'phone'         => $data['phone'] !== '' ? $data['phone'] : null,
             'email'         => $data['email'] !== '' ? $data['email'] : null,
             'role_id'       => $data['role_id'],
-            'department_id' => $data['department_id'] > 0 ? $data['department_id'] : null,
+            'department_id' => $departmentId,
             'status'        => $data['status'] === 0 ? 0 : 1,
             'max_claim_per_day' => $data['max_claim_per_day'] > 0 ? $data['max_claim_per_day'] : null,
         ];
