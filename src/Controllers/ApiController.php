@@ -23,6 +23,9 @@ class ApiController extends Controller
     /** Token 鉴权自行处理，不要求 Cookie 登录态（也就不做 CSRF 校验） */
     protected bool $authRequired = false;
 
+    /** Token 有效期（天），过期需重新登录 */
+    private const TOKEN_TTL = 30;
+
     // ------------------------------------------------------------------
     //  认证
     // ------------------------------------------------------------------
@@ -38,9 +41,18 @@ class ApiController extends Controller
             $this->fail($error, 422);
         }
 
+        // token 落 user_tokens 表：同一账号多设备各自持有独立 token，互不影响
         $userId = (int) Auth::id();
         $token = bin2hex(random_bytes(32));
-        Database::update('users', ['api_token' => $token], 'id = ?', [$userId]);
+        $client = mb_substr((string) ($body['client'] ?? ($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 120);
+        Database::insert('user_tokens', [
+            'user_id'      => $userId,
+            'token'        => $token,
+            'client'       => $client !== '' ? $client : null,
+            'created_at'   => now(),
+            'last_used_at' => now(),
+            'expires_at'   => date('Y-m-d H:i:s', time() + self::TOKEN_TTL * 86400),
+        ]);
 
         $user = Auth::user();
         $this->ok([
@@ -62,8 +74,12 @@ class ApiController extends Controller
 
     public function logout(): void
     {
-        $user = $this->requireToken();
-        Database::update('users', ['api_token' => null], 'id = ?', [(int) $user['id']]);
+        $this->requireToken();
+        // 只注销当前设备的 token，其他设备不受影响
+        $token = trim((string) ($_SERVER['HTTP_X_API_TOKEN'] ?? ($_GET['access_token'] ?? '')));
+        if ($token !== '') {
+            Database::delete('user_tokens', 'token = ?', [$token]);
+        }
         $this->ok(['message' => '已退出']);
     }
 
@@ -645,6 +661,8 @@ class ApiController extends Controller
 
     /**
      * Token 鉴权；通过后将会话绑定到对应员工，后续权限 / 数据范围与 Web 端一致
+     *
+     * token 存于 user_tokens 表，支持多设备并存；过期（默认 30 天）后需重新登录。
      */
     private function requireToken(): array
     {
@@ -654,18 +672,32 @@ class ApiController extends Controller
             $this->fail('缺少 X-Api-Token 请求头', 401);
         }
 
-        $user = Database::one(
-            'SELECT * FROM users WHERE api_token = ? AND status = 1',
+        $row = Database::one(
+            'SELECT u.*, ut.id AS token_id, ut.expires_at
+             FROM user_tokens ut
+             INNER JOIN users u ON u.id = ut.user_id
+             WHERE ut.token = ? AND u.status = 1',
             [$token]
         );
-        if (!$user) {
+        if (!$row) {
             $this->fail('令牌无效或已失效，请重新登录', 401);
+        }
+        if (!empty($row['expires_at']) && strtotime((string) $row['expires_at']) < time()) {
+            Database::delete('user_tokens', 'token = ?', [$token]);
+            $this->fail('登录已过期，请重新登录', 401);
+        }
+
+        // 节流更新最近使用时间：距上次超过 1 分钟才写库，避免高频请求带来的写放大
+        $now = time();
+        if (empty($row['last_used_at']) || strtotime((string) $row['last_used_at']) < $now - 60) {
+            Database::run('UPDATE user_tokens SET last_used_at = ? WHERE id = ?', [date('Y-m-d H:i:s', $now), (int) $row['token_id']]);
         }
 
         // 绑定会话上下文，Auth::user() / Acl 在后续处理中即可正常工作
-        Auth::login((int) $user['id']);
+        Auth::login((int) $row['id']);
 
-        return Auth::user() ?? $user;
+        $user = Auth::user();
+        return $user ?? $row;
     }
 
     /**

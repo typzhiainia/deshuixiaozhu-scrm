@@ -188,6 +188,72 @@ class Schema
         ]);
     }
 
+    /**
+     * 员工 API Token 表（支持同一账号多设备同时在线）
+     *
+     * 历史版本把 token 存在 users.api_token（单设备），此处幂等建表，
+     * 并把存量 token 一次性迁移过来（30 天有效期从现在起算）。
+     */
+    public static function ensureUserTokensTable(): void
+    {
+        if (!self::columns('users')) {
+            return;   // 尚未安装
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $expires = date('Y-m-d H:i:s', time() + 30 * 86400);
+        if (self::driver() === 'mysql') {
+            $sql = 'CREATE TABLE IF NOT EXISTS user_tokens (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                user_id INT UNSIGNED NOT NULL,
+                token VARCHAR(64) NOT NULL,
+                client VARCHAR(120) DEFAULT NULL,
+                created_at DATETIME DEFAULT NULL,
+                last_used_at DATETIME DEFAULT NULL,
+                expires_at DATETIME DEFAULT NULL,
+                PRIMARY KEY (id),
+                UNIQUE KEY uk_user_tokens_token (token),
+                KEY idx_user_tokens_user (user_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+        } else {
+            $sql = 'CREATE TABLE IF NOT EXISTS user_tokens (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                token TEXT NOT NULL,
+                client TEXT,
+                created_at TEXT,
+                last_used_at TEXT,
+                expires_at TEXT
+            )';
+        }
+        try {
+            Database::pdo()->exec($sql);
+        } catch (\Throwable $e) {
+            return;   // 并发建表等场景忽略，下个请求重试
+        }
+
+        // 存量单设备 token 迁移（NOT EXISTS 保证幂等）
+        try {
+            $count = (int) Database::value(
+                'SELECT COUNT(*) FROM user_tokens',
+                [],
+                0
+            );
+            if ($count === 0) {
+                Database::run(
+                    'INSERT INTO user_tokens (user_id, token, client, created_at, expires_at)
+                     SELECT id, api_token, ?, ?, ?
+                     FROM users
+                     WHERE api_token IS NOT NULL AND api_token <> \'\'
+                       AND NOT EXISTS (SELECT 1 FROM user_tokens ut WHERE ut.token = users.api_token)',
+                    ['迁移', $now, $expires]
+                );
+            }
+        } catch (\Throwable $e) {
+            // 迁移失败不影响新逻辑
+        }
+    }
+
     private static function driver(): string
     {
         return (string) config('database.driver', 'sqlite');

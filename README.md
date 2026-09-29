@@ -211,7 +211,7 @@ crontab -e
 
 - **HTTPS 必需**：小程序正式环境要求 `BASE_URL` 为 HTTPS 域名，并在微信公众平台配置 request / uploadFile 合法域名；本地调试可用 `http://127.0.0.1:8000` 并勾选开发者工具「不校验合法域名」。
 - **文件来源**：小程序无法访问手机本地文件系统，批量导入需先通过 `wx.chooseMessageFile` 从微信聊天记录选取 CSV。
-- **Token 单点**：每个员工同时只有一个有效 token，换设备登录会使旧 token 失效；如需多端并存可扩展为 token 表。
+- **多端并存**：token 存于 `user_tokens` 表，同一账号可在多台设备同时登录，各自持有独立 token；单设备退出只注销自己的 token。token 有效期 30 天，过期需重新登录；历史单设备 token（`users.api_token`）会自动迁移。
 - **无 Cookie / CSRF**：API 不依赖 Session Cookie 与 CSRF Token，但会话数据范围、权限校验与 Web 端完全一致。
 
 ## 六、权限模型

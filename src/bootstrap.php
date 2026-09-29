@@ -42,6 +42,7 @@ if (!is_dir(BASE_PATH . '/storage')) {
 App\Support\Schema::ensureCustomerArea();
 App\Support\Schema::ensureCustomerBusiness();
 App\Support\Schema::ensureUserApiToken();
+App\Support\Schema::ensureUserTokensTable();
 
 // 错误显示
 if (config('app.debug')) {
