@@ -1,0 +1,148 @@
+.page {
+  padding-bottom: 140rpx;
+}
+
+/* 筛选区 */
+.filter {
+  padding: 24rpx;
+}
+.search-row {
+  display: flex;
+  gap: 16rpx;
+}
+.search-input {
+  flex: 1;
+}
+.search-btn {
+  height: 84rpx;
+  padding: 0 32rpx;
+  font-size: 28rpx;
+}
+
+.chips {
+  margin-top: 20rpx;
+  white-space: nowrap;
+}
+.chips-inner {
+  display: inline-flex;
+  gap: 14rpx;
+}
+.chip {
+  display: inline-block;
+  padding: 8rpx 24rpx;
+  border-radius: 999rpx;
+  background: #f1f3f4;
+  color: #5f6368;
+  font-size: 24rpx;
+}
+.chip-active {
+  background: #e8f0fe;
+  color: #1a73e8;
+  font-weight: 600;
+}
+
+/* 客资卡片 */
+.customer-item {
+  padding: 24rpx 28rpx;
+}
+.item-top {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+.item-name {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+.badge {
+  font-size: 20rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: #f1f3f4;
+  color: #5f6368;
+}
+.badge-new     { background: #e8f0fe; color: #1a73e8; }
+.badge-following { background: #fef7e0; color: #b06000; }
+.badge-intent  { background: #f3e8fd; color: #8430ce; }
+.badge-deal    { background: #e6f4ea; color: #137333; }
+.badge-invalid { background: #fce8e6; color: #c5221f; }
+.badge-pool    { background: #f1f3f4; color: #5f6368; }
+
+.item-sub {
+  margin-top: 10rpx;
+  font-size: 26rpx;
+  color: #5f6368;
+  display: flex;
+  gap: 20rpx;
+}
+.item-company {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-foot {
+  margin-top: 10rpx;
+  display: flex;
+  justify-content: space-between;
+  font-size: 22rpx;
+  color: #9aa0a6;
+}
+.item-owner-pool {
+  color: #b06000;
+}
+
+/* 空态 */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #9aa0a6;
+  padding: 120rpx 0;
+  font-size: 26rpx;
+}
+.empty-icon {
+  font-size: 72rpx;
+  margin-bottom: 16rpx;
+}
+
+/* 底部翻页 */
+.list-foot {
+  text-align: center;
+  color: #9aa0a6;
+  font-size: 22rpx;
+  margin: 24rpx 0;
+}
+.pager {
+  display: flex;
+  justify-content: center;
+  gap: 20rpx;
+  margin-top: 16rpx;
+}
+.pager-btn {
+  height: 64rpx;
+  line-height: 64rpx;
+  padding: 0 32rpx;
+  font-size: 26rpx;
+}
+
+/* 浮动按钮：批量导入入口 */
+.fab {
+  position: fixed;
+  right: 40rpx;
+  bottom: 60rpx;
+  width: 176rpx;
+  height: 88rpx;
+  border-radius: 999rpx;
+  background: #1a73e8;
+  color: #fff;
+  font-size: 30rpx;
+  line-height: 88rpx;
+  box-shadow: 0 8rpx 24rpx rgba(26, 115, 232, 0.4);
+  padding: 0;
+}
+.fab::after {
+  border: none;
+}
+.input-placeholder {
+  color: #bdc1c6;
+}

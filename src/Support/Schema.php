@@ -172,6 +172,22 @@ class Schema
         ]);
     }
 
+    /**
+     * 员工表新增 API Token 列（小程序 / 外部系统鉴权用）
+     */
+    public static function ensureUserApiToken(): void
+    {
+        if (!self::columns('users')) {
+            return;   // 尚未安装
+        }
+        self::ensureColumns('users', [
+            'api_token' => ['TEXT', 'VARCHAR(64) DEFAULT NULL'],
+        ]);
+        self::ensureIndexes('users', [
+            'idx_users_api_token' => 'api_token',
+        ]);
+    }
+
     private static function driver(): string
     {
         return (string) config('database.driver', 'sqlite');

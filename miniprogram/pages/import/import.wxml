@@ -1,0 +1,108 @@
+<view class="page">
+  <!-- 步骤 1：选择文件 -->
+  <view class="card">
+    <view class="step-title"><text class="step-no">1</text>选择 CSV 文件</view>
+    <button class="btn btn-outline btn-block" bindtap="onChooseFile">
+      {{file ? '重新选择文件' : '从聊天记录选择文件'}}
+    </button>
+
+    <view wx:if="{{file}}" class="file-card">
+      <view class="file-info">
+        <text class="file-icon">📄</text>
+        <view class="file-meta">
+          <text class="file-name">{{file.name}}</text>
+          <text class="file-size">{{file.sizeText}}</text>
+        </view>
+      </view>
+      <text class="file-remove" bindtap="onRemoveFile">移除</text>
+    </view>
+    <view class="form-hint">
+      首行为表头，自动识别「客户姓名 / 联系电话 / 公司」等列；支持 UTF-8 与 GBK 编码，
+      单次最多 2000 行、5MB。小程序无法直接访问手机文件，请先把 CSV 发送到任一微信聊天，
+      再通过「从聊天记录选择文件」选取。
+    </view>
+  </view>
+
+  <!-- 步骤 2：归属方式 -->
+  <view class="card">
+    <view class="step-title"><text class="step-no">2</text>客资归属</view>
+    <radio-group bindchange="onOwnerMode">
+      <label class="radio-item">
+        <radio value="pool" checked="{{ownerMode === 'pool'}}" color="#1a73e8" />
+        <view class="radio-text">
+          <text class="radio-label">归入公海池</text>
+          <text class="radio-desc">由员工在公海池自行领取</text>
+        </view>
+      </label>
+      <label wx:if="{{canAssign}}" class="radio-item">
+        <radio value="user" checked="{{ownerMode === 'user'}}" color="#1a73e8" />
+        <view class="radio-text">
+          <text class="radio-label">全部分配给指定员工</text>
+          <text class="radio-desc">导入的客资直接归属所选员工</text>
+        </view>
+      </label>
+      <label wx:if="{{canAssign}}" class="radio-item">
+        <radio value="column" checked="{{ownerMode === 'column'}}" color="#1a73e8" />
+        <view class="radio-text">
+          <text class="radio-label">按文件「跟进人」列分配</text>
+          <text class="radio-desc">跟进人须为可分配范围内的员工姓名</text>
+        </view>
+      </label>
+    </radio-group>
+
+    <view wx:if="{{ownerMode === 'user'}}" class="picker-wrap">
+      <label class="form-label">指定员工</label>
+      <picker mode="selector" range="{{userNames}}" bindchange="onPickUser">
+        <view class="picker {{userIndex < 0 ? 'picker-empty' : ''}}">
+          {{userIndex < 0 ? '请选择员工' : userNames[userIndex]}}
+          <text class="picker-arrow">▾</text>
+        </view>
+      </picker>
+    </view>
+  </view>
+
+  <!-- 步骤 3：执行导入 -->
+  <view class="card">
+    <view class="step-title"><text class="step-no">3</text>执行导入</view>
+    <button
+      class="btn btn-primary btn-block {{uploading || !canSubmit ? 'btn-disabled' : ''}}"
+      disabled="{{uploading || !canSubmit}}"
+      bindtap="onImport"
+    >
+      {{uploading ? '正在导入…' : '开始导入'}}
+    </button>
+    <view wx:if="{{uploading}}" class="progress-wrap">
+      <progress percent="{{progress}}" stroke-width="6" activeColor="#1a73e8" backgroundColor="#e8eaed" />
+    </view>
+    <view class="form-hint">导入会自动跳过与文件内或系统内重复的号码，单行失败不影响其余行。</view>
+  </view>
+
+  <!-- 导入结果 -->
+  <view wx:if="{{report}}" class="card">
+    <view class="step-title"><text class="step-no">✓</text>导入结果</view>
+    <view class="result-summary">
+      <view class="result-item result-ok">
+        <text class="result-num">{{report.imported}}</text>
+        <text class="result-label">成功</text>
+      </view>
+      <view class="result-item result-skip">
+        <text class="result-num">{{report.skipped}}</text>
+        <text class="result-label">跳过</text>
+      </view>
+      <view class="result-item result-fail">
+        <text class="result-num">{{report.failed}}</text>
+        <text class="result-label">失败</text>
+      </view>
+    </view>
+
+    <view wx:if="{{report.truncated}}" class="result-warning">
+      文件行数超过上限（2000 行），本次只处理前 2000 行，请分批导入。
+    </view>
+
+    <view wx:if="{{report.failures.length > 0}}" class="failure-list">
+      <view class="failure-title">明细</view>
+      <view wx:for="{{report.failures}}" wx:key="*this" class="failure-item">{{item}}</view>
+    </view>
+    <view wx:else class="result-all-ok">全部导入成功，无跳过或失败记录。</view>
+  </view>
+</view>

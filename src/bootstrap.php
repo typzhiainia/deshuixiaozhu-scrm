@@ -41,6 +41,7 @@ if (!is_dir(BASE_PATH . '/storage')) {
 // 历史数据的回填（如号码归属地）放在 bin/upgrade.php，避免请求周期内全表扫描
 App\Support\Schema::ensureCustomerArea();
 App\Support\Schema::ensureCustomerBusiness();
+App\Support\Schema::ensureUserApiToken();
 
 // 错误显示
 if (config('app.debug')) {

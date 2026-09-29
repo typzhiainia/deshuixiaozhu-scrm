@@ -266,8 +266,10 @@ class CustomerController extends Controller
         )));
 
         $back = (string) input('back', '/customers');
-        if ($back === '' || $back[0] !== '/' || str_starts_with($back, '//')) {
-            $back = '/customers';   // 防开放跳转
+        // 只允许站内相对路径：必须以 / 开头，且不允许 //、\ 等协议相关写法，防开放跳转
+        if ($back === '' || $back[0] !== '/' || str_starts_with($back, '//')
+            || str_contains($back, '\\') || str_contains($back, "\r") || str_contains($back, "\n")) {
+            $back = '/customers';
         }
 
         if (!$ids) {

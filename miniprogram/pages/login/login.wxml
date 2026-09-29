@@ -1,0 +1,41 @@
+<view class="login-page">
+  <view class="login-brand">
+    <view class="login-logo">客</view>
+    <text class="login-title">客资管家</text>
+    <text class="login-sub">客户资源跟进管理系统</text>
+  </view>
+
+  <view class="card login-card">
+    <view class="form-group">
+      <label class="form-label">账号</label>
+      <input
+        class="form-input"
+        value="{{username}}"
+        placeholder="请输入员工账号"
+        placeholder-class="input-placeholder"
+        bindinput="onUsername"
+      />
+    </view>
+    <view class="form-group">
+      <label class="form-label">密码</label>
+      <input
+        class="form-input"
+        password
+        value="{{password}}"
+        placeholder="请输入密码"
+        placeholder-class="input-placeholder"
+        bindinput="onPassword"
+      />
+    </view>
+
+    <button
+      class="btn btn-primary btn-block {{loading || !canSubmit ? 'btn-disabled' : ''}}"
+      disabled="{{loading || !canSubmit}}"
+      bindtap="onLogin"
+    >
+      {{loading ? '登录中…' : '登 录'}}
+    </button>
+
+    <view wx:if="{{error}}" class="login-error">{{error}}</view>
+  </view>
+</view>

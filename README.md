@@ -176,8 +176,30 @@ crontab -e
 │   ├── Services/            # 业务服务（客资分配/回收/流转）
 │   └── Support/             # 基础设施（Database / Auth / Acl / Router / Installer / Validator）
 ├── storage/                 # SQLite 数据文件、日志
-└── views/                   # 视图模板
+├── views/                   # 视图模板
+└── miniprogram/             # 微信小程序端（登录 / 客资列表 / 批量导入）
 ```
+
+## 十三、小程序端与 JSON API
+
+`miniprogram/` 内置一个可运行的小程序端（登录、客资列表、批量导入），通过 `miniprogram/config.js` 中的 `BASE_URL` 指向后端。后端提供 Token 鉴权的 JSON API（与 Web 端共用同一套权限与数据范围）：
+
+| 接口 | 方法 | 说明 |
+| --- | --- | --- |
+| `/api/login` | POST | `{username, password}` → `{token, user, permissions}` |
+| `/api/logout` | POST | 注销并使 token 失效 |
+| `/api/customers` | GET | 客资列表，支持 `keyword/status/scope/page/per_page` |
+| `/api/users/assignable` | GET | 可分配员工（用于导入归属选择） |
+| `/api/customers/import` | POST | multipart 上传 `file` + `owner_mode`（`assigned_to`）→ 导入报告 |
+
+鉴权方式：登录后所有请求带 `X-Api-Token: <token>` 请求头（不支持 Cookie 的客户端也可用 `?access_token=` 参数）。token 存于 `users.api_token`，重新登录会覆盖旧 token。
+
+### 兼容性限制与注意事项
+
+- **HTTPS 必需**：小程序正式环境要求 `BASE_URL` 为 HTTPS 域名，并在微信公众平台配置 request / uploadFile 合法域名；本地调试可用 `http://127.0.0.1:8000` 并勾选开发者工具「不校验合法域名」。
+- **文件来源**：小程序无法访问手机本地文件系统，批量导入需先通过 `wx.chooseMessageFile` 从微信聊天记录选取 CSV。
+- **Token 单点**：每个员工同时只有一个有效 token，换设备登录会使旧 token 失效；如需多端并存可扩展为 token 表。
+- **无 Cookie / CSRF**：API 不依赖 Session Cookie 与 CSRF Token，但会话数据范围、权限校验与 Web 端完全一致。
 
 ## 六、权限模型
 

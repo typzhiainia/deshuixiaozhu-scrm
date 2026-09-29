@@ -13,6 +13,9 @@ session_set_cookie_params([
     'lifetime' => 0,
     'path'     => base_path_prefix() === '' ? '/' : base_path_prefix(),
     'httponly' => true,
+    // HTTPS 部署时附加 Secure，避免会话 Cookie 经明文信道泄露
+    'secure'   => (($_SERVER['HTTPS'] ?? '') !== '' && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
     'samesite' => 'Lax',
 ]);
 session_start();

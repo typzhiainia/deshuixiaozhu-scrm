@@ -4,6 +4,7 @@
  * 注意：静态路径需注册在带参数路径之前
  */
 
+use App\Controllers\ApiController;
 use App\Controllers\AuthController;
 use App\Controllers\CustomerController;
 use App\Controllers\DashboardController;
@@ -22,6 +23,13 @@ use App\Controllers\UserController;
 // 安装向导
 $router->get('/install', [InstallController::class, 'index']);
 $router->post('/install', [InstallController::class, 'run']);
+
+// 小程序 / 外部系统 JSON API（X-Api-Token 鉴权，不走 Cookie 登录态与 CSRF）
+$router->post('/api/login', [ApiController::class, 'login']);
+$router->post('/api/logout', [ApiController::class, 'logout']);
+$router->get('/api/customers', [ApiController::class, 'customers']);
+$router->get('/api/users/assignable', [ApiController::class, 'assignableUsers']);
+$router->post('/api/customers/import', [ApiController::class, 'import']);
 
 // 认证
 $router->get('/login', [AuthController::class, 'showLogin']);

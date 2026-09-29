@@ -64,12 +64,14 @@ class CustomerImportService
         $headers = [];
         $map = [];
         $rows = [];
+        $totalDataLines = 0;
 
         foreach ($lines as $line) {
             if (trim($line) === '') {
                 continue;
             }
-            $cells = array_map(static fn($c) => trim((string) $c), (array) str_getcsv($line));
+            // PHP 8.4 起 str_getcsv 的 $escape 默认值将被弃用，显式传入保持行为一致
+            $cells = array_map(static fn($c) => trim((string) $c), (array) str_getcsv($line, ',', '"', '\\'));
             if (!$headers) {
                 $headers = $cells;
                 $map = self::mapHeaders($headers);
@@ -78,9 +80,9 @@ class CustomerImportService
             if (implode('', $cells) === '') {
                 continue;   // 整行为空，跳过
             }
-            $rows[] = $cells;
-            if (count($rows) >= self::LIMIT_ROWS) {
-                break;
+            $totalDataLines++;
+            if (count($rows) < self::LIMIT_ROWS) {
+                $rows[] = $cells;
             }
         }
 
@@ -89,19 +91,12 @@ class CustomerImportService
             $missing[] = '客户姓名（表头：姓名 / 客户姓名）';
         }
 
-        $totalRows = 0;
-        foreach ($lines as $line) {
-            if (trim($line) !== '' && implode('', array_map('trim', (array) str_getcsv($line))) !== '') {
-                $totalRows++;
-            }
-        }
-
         return [
             'headers'   => $headers,
             'map'       => $map,
             'rows'      => $rows,
             'missing'   => $missing,
-            'truncated' => $totalRows > count($rows),
+            'truncated' => $totalDataLines > count($rows),
         ];
     }
 
