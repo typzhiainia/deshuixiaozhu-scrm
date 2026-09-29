@@ -1,0 +1,46 @@
+.user-card {
+  background: #1a73e8;
+  padding: 48rpx 32rpx;
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+.avatar {
+  width: 110rpx;
+  height: 110rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 48rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.user-name {
+  display: block;
+  color: #fff;
+  font-size: 36rpx;
+  font-weight: 600;
+}
+.user-sub {
+  display: block;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 24rpx;
+  margin-top: 8rpx;
+}
+
+.info-card { margin-top: 20rpx; }
+.info-row {
+  display: flex;
+  padding: 14rpx 0;
+  font-size: 27rpx;
+  border-bottom: 1rpx solid #f5f6f8;
+}
+.info-row:last-child { border-bottom: none; }
+.k { width: 160rpx; color: #9aa0a6; }
+.v { color: #202124; }
+
+.sec-title { font-size: 30rpx; font-weight: 600; margin-bottom: 20rpx; }
+.form-group { margin-bottom: 20rpx; }
+.input-placeholder { color: #bdc1c6; }

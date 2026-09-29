@@ -1,0 +1,37 @@
+<view class="page">
+  <!-- 用户卡片 -->
+  <view class="user-card">
+    <view class="avatar">{{avatarChar}}</view>
+    <view class="user-meta">
+      <text class="user-name">{{user.real_name}}</text>
+      <text class="user-sub">{{user.role_name}}{{user.department ? ' · ' + user.department : ''}}</text>
+    </view>
+  </view>
+
+  <view class="card info-card">
+    <view class="info-row"><text class="k">账号</text><text class="v">{{user.username}}</text></view>
+    <view class="info-row"><text class="k">最近登录</text><text class="v">{{user.last_login_at || '—'}}</text></view>
+  </view>
+
+  <!-- 修改密码 -->
+  <view class="card">
+    <view class="sec-title">修改密码</view>
+    <view class="form-group">
+      <input class="form-input" password value="{{oldPassword}}" placeholder="原密码" placeholder-class="input-placeholder" bindinput="onOld" />
+    </view>
+    <view class="form-group">
+      <input class="form-input" password value="{{newPassword}}" placeholder="新密码（至少 6 位）" placeholder-class="input-placeholder" bindinput="onNew" />
+    </view>
+    <view class="form-group">
+      <input class="form-input" password value="{{confirmPassword}}" placeholder="确认新密码" placeholder-class="input-placeholder" bindinput="onConfirm" />
+    </view>
+    <button class="btn btn-primary btn-block {{saving || !canSave ? 'btn-disabled' : ''}}"
+            disabled="{{saving || !canSave}}" bindtap="onSavePassword">
+      {{saving ? '保存中…' : '保存新密码'}}
+    </button>
+  </view>
+
+  <view class="card">
+    <button class="btn btn-danger btn-block" bindtap="onLogout">退出登录</button>
+  </view>
+</view>

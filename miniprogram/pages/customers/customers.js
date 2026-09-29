@@ -22,6 +22,12 @@ Page({
     loading: false,
   },
 
+  onLoad(options) {
+    if (options && options.scope === 'pool') {
+      this.setData({ activeStatus: 'pool' });
+    }
+  },
+
   onShow() {
     if (!api.getToken()) {
       wx.reLaunch({ url: '/pages/login/login' });
@@ -81,6 +87,10 @@ Page({
   onNextPage() {
     if (this.data.page >= this.data.pages) return;
     this.setData({ page: this.data.page + 1 }, () => this.fetch());
+  },
+
+  goDetail(e) {
+    wx.navigateTo({ url: '/pages/customer-detail/customer-detail?id=' + e.currentTarget.dataset.id });
   },
 
   goImport() {

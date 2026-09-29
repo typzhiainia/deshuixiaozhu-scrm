@@ -1,0 +1,56 @@
+.tabs {
+  display: flex;
+  background: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 24rpx 0;
+  font-size: 26rpx;
+  color: #5f6368;
+  border-bottom: 4rpx solid transparent;
+}
+.tab-active {
+  color: #1a73e8;
+  font-weight: 600;
+  border-bottom-color: #1a73e8;
+}
+.tab-num { color: #9aa0a6; }
+.tab-num.danger { color: #d93025; }
+.tab-num.warn { color: #b06000; }
+
+.empty {
+  text-align: center;
+  color: #9aa0a6;
+  padding: 160rpx 0;
+  font-size: 28rpx;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.item-main { flex: 1; overflow: hidden; }
+.item-top { display: flex; align-items: center; gap: 14rpx; }
+.item-name { font-size: 29rpx; font-weight: 600; }
+.item-phone { font-size: 24rpx; color: #5f6368; }
+.item-sub {
+  display: flex;
+  gap: 20rpx;
+  font-size: 22rpx;
+  color: #9aa0a6;
+  margin-top: 8rpx;
+  flex-wrap: wrap;
+}
+.warn-text { color: #b06000; }
+.go-btn {
+  height: 60rpx;
+  line-height: 60rpx;
+  padding: 0 24rpx;
+  font-size: 24rpx;
+  flex-shrink: 0;
+}

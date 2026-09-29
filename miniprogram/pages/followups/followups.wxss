@@ -1,0 +1,40 @@
+.filter { padding: 24rpx; }
+.search-row { display: flex; gap: 16rpx; }
+.search-input { flex: 1; }
+.search-btn { height: 84rpx; padding: 0 32rpx; font-size: 28rpx; }
+
+.empty { text-align: center; color: #9aa0a6; padding: 160rpx 0; font-size: 28rpx; }
+
+.item { padding: 24rpx 28rpx; }
+.tl-head { display: flex; align-items: center; gap: 12rpx; }
+.who { font-size: 26rpx; font-weight: 600; }
+.tag {
+  font-size: 20rpx;
+  background: #e8f0fe;
+  color: #1a73e8;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+}
+.time { margin-left: auto; font-size: 20rpx; color: #9aa0a6; }
+.customer {
+  display: block;
+  font-size: 24rpx;
+  color: #1a73e8;
+  margin-top: 8rpx;
+}
+.content {
+  display: block;
+  font-size: 26rpx;
+  color: #5f6368;
+  margin-top: 8rpx;
+  line-height: 1.5;
+}
+.next { display: block; font-size: 22rpx; color: #b06000; margin-top: 6rpx; }
+
+.foot {
+  text-align: center;
+  color: #9aa0a6;
+  font-size: 22rpx;
+  padding: 24rpx 0;
+}
+.input-placeholder { color: #bdc1c6; }

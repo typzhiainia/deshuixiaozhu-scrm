@@ -38,8 +38,9 @@ Page({
       .then((res) => {
         api.setToken(res.token);
         wx.setStorageSync('permissions', res.permissions || {});
+        wx.setStorageSync('user', res.user || {});
         wx.showToast({ title: '欢迎，' + res.user.real_name, icon: 'none' });
-        wx.reLaunch({ url: '/pages/customers/customers' });
+        wx.reLaunch({ url: '/pages/dashboard/dashboard' });
       })
       .catch((err) => {
         this.setData({ error: err.message || '登录失败，请稍后再试' });

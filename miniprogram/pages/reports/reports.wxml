@@ -1,0 +1,53 @@
+<view class="page">
+  <!-- 汇总 -->
+  <view class="summary card">
+    <view class="sum-item">
+      <text class="sum-num">{{total}}</text>
+      <text class="sum-label">客资总数</text>
+    </view>
+    <view class="sum-item">
+      <text class="sum-num deal">{{dealCount}}</text>
+      <text class="sum-label">成交数</text>
+    </view>
+    <view class="sum-item">
+      <text class="sum-num deal">¥{{dealAmount}}</text>
+      <text class="sum-label">成交金额</text>
+    </view>
+    <view class="sum-item">
+      <text class="sum-num">{{conversion}}%</text>
+      <text class="sum-label">转化率</text>
+    </view>
+  </view>
+
+  <!-- 状态分布 -->
+  <view class="card">
+    <view class="sec-title">状态分布</view>
+    <view wx:for="{{statusRows}}" wx:key="key" class="dist-row">
+      <text class="dist-name">{{item.label}}</text>
+      <view class="dist-bar">
+        <view class="dist-bar-inner" style="width: {{item.percent}}%"></view>
+      </view>
+      <text class="dist-num">{{item.count}}</text>
+    </view>
+  </view>
+
+  <!-- 员工业绩 -->
+  <view class="card">
+    <view class="sec-title">员工业绩排行</view>
+    <view wx:if="{{performance.length === 0}}" class="empty-line">暂无业绩数据</view>
+    <view wx:for="{{performance}}" wx:key="user_id" class="perf-row">
+      <view class="perf-rank {{index < 3 ? 'perf-top' : ''}}">{{index + 1}}</view>
+      <view class="perf-main">
+        <view class="perf-line">
+          <text class="perf-name">{{item.real_name}}</text>
+          <text class="perf-dept">{{item.department_name || '—'}}</text>
+        </view>
+        <view class="perf-line sub">
+          <text>客资 {{item.total}}</text>
+          <text>成交 {{item.deal_count}}（{{item.deal_rate}}%）</text>
+          <text class="perf-amount">¥{{item.deal_amount}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

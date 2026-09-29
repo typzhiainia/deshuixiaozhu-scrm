@@ -1,8 +1,14 @@
 {
   "pages": [
     "pages/login/login",
+    "pages/dashboard/dashboard",
     "pages/customers/customers",
-    "pages/import/import"
+    "pages/customer-detail/customer-detail",
+    "pages/reminders/reminders",
+    "pages/followups/followups",
+    "pages/reports/reports",
+    "pages/import/import",
+    "pages/profile/profile"
   ],
   "window": {
     "navigationBarBackgroundColor": "#1a73e8",

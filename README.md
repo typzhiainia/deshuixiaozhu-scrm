@@ -182,13 +182,26 @@ crontab -e
 
 ## 十三、小程序端与 JSON API
 
-`miniprogram/` 内置一个可运行的小程序端（登录、客资列表、批量导入），通过 `miniprogram/config.js` 中的 `BASE_URL` 指向后端。后端提供 Token 鉴权的 JSON API（与 Web 端共用同一套权限与数据范围）：
+`miniprogram/` 内置一个功能与 PC 端对齐的小程序端（工作台、客资列表/详情、跟进录入、状态流转、领取/分配/回收、跟进提醒、跟进记录、报表、批量导入、个人中心），通过 `miniprogram/config.js` 中的 `BASE_URL` 指向后端。后端提供 Token 鉴权的 JSON API（与 Web 端共用同一套权限与数据范围）：
 
 | 接口 | 方法 | 说明 |
 | --- | --- | --- |
 | `/api/login` | POST | `{username, password}` → `{token, user, permissions}` |
 | `/api/logout` | POST | 注销并使 token 失效 |
+| `/api/dashboard` | GET | 工作台统计（总量/待跟进/成交金额/公海/提醒数） |
 | `/api/customers` | GET | 客资列表，支持 `keyword/status/scope/page/per_page` |
+| `/api/customers/{id}` | GET | 客资详情 + 跟进记录 + 流转日志 + 可操作权限 |
+| `/api/customers/{id}/followups` | POST | 新增跟进记录（`content` 必填） |
+| `/api/customers/{id}/status` | POST | 状态流转（`deal` 可带 `deal_amount`） |
+| `/api/customers/{id}/priority` | POST | 调整优先级 |
+| `/api/customers/{id}/claim` | POST | 领取公海客资（每日限额与 Web 端一致） |
+| `/api/customers/{id}/assign` | POST | 分配 / 转交 |
+| `/api/customers/{id}/recycle` | POST | 回收至公海 |
+| `/api/followups` | GET | 跟进记录列表（支持 `keyword`、分页） |
+| `/api/reminders` | GET | 跟进提醒（今日/逾期/回收预警三清单） |
+| `/api/reports` | GET | 简版报表（状态分布/转化率/员工业绩） |
+| `/api/profile` | GET | 个人信息 |
+| `/api/profile/password` | POST | 修改密码（`old/new/confirm`） |
 | `/api/users/assignable` | GET | 可分配员工（用于导入归属选择） |
 | `/api/customers/import` | POST | multipart 上传 `file` + `owner_mode`（`assigned_to`）→ 导入报告 |
 

@@ -27,9 +27,22 @@ $router->post('/install', [InstallController::class, 'run']);
 // 小程序 / 外部系统 JSON API（X-Api-Token 鉴权，不走 Cookie 登录态与 CSRF）
 $router->post('/api/login', [ApiController::class, 'login']);
 $router->post('/api/logout', [ApiController::class, 'logout']);
+$router->get('/api/dashboard', [ApiController::class, 'dashboard']);
 $router->get('/api/customers', [ApiController::class, 'customers']);
 $router->get('/api/users/assignable', [ApiController::class, 'assignableUsers']);
 $router->post('/api/customers/import', [ApiController::class, 'import']);
+$router->get('/api/followups', [ApiController::class, 'followups']);
+$router->get('/api/reminders', [ApiController::class, 'reminders']);
+$router->get('/api/reports', [ApiController::class, 'reports']);
+$router->get('/api/profile', [ApiController::class, 'profile']);
+$router->post('/api/profile/password', [ApiController::class, 'changePassword']);
+$router->get('/api/customers/{id}', [ApiController::class, 'customerDetail']);
+$router->post('/api/customers/{id}/followups', [ApiController::class, 'addFollowUp']);
+$router->post('/api/customers/{id}/status', [ApiController::class, 'changeStatus']);
+$router->post('/api/customers/{id}/priority', [ApiController::class, 'changePriority']);
+$router->post('/api/customers/{id}/claim', [ApiController::class, 'claim']);
+$router->post('/api/customers/{id}/assign', [ApiController::class, 'assign']);
+$router->post('/api/customers/{id}/recycle', [ApiController::class, 'recycle']);
 
 // 认证
 $router->get('/login', [AuthController::class, 'showLogin']);

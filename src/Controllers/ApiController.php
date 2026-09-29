@@ -71,10 +71,475 @@ class ApiController extends Controller
     //  业务数据
     // ------------------------------------------------------------------
 
+    /**
+     * 工作台：统计卡片 + 快捷入口数据（与 Web 端 Dashboard 同口径）
+     */
+    public function dashboard(): void
+    {
+        $user = $this->requireToken();
+        if (!\App\Support\Acl::can('customer.view')) {
+            $this->fail('您没有查看客资的权限', 403);
+        }
+
+        $statusSummary = Customer::statusSummary([]);
+        $total = array_sum($statusSummary);
+
+        $todayCreated = (int) Database::value(
+            'SELECT COUNT(*) FROM customers WHERE created_at >= ? AND created_at <= ?' . $this->rawScope(),
+            array_merge([today() . ' 00:00:00', today() . ' 23:59:59'], $this->scopeParams()),
+            0
+        );
+        $pendingFollow = (int) Database::value(
+            'SELECT COUNT(*) FROM customers WHERE assigned_to IS NOT NULL AND next_follow_at IS NOT NULL AND next_follow_at <= ?' . $this->rawScope(),
+            array_merge([now()], $this->scopeParams()),
+            0
+        );
+        $dealAmount = (float) Database::value(
+            "SELECT COALESCE(SUM(COALESCE(deal_amount, 0)), 0) FROM customers WHERE status = 'deal'" . $this->rawScope(),
+            $this->scopeParams(),
+            0
+        );
+        $poolCount = (int) Database::value('SELECT COUNT(*) FROM customers WHERE assigned_to IS NULL', [], 0);
+
+        $stalledDays = (int) config('business.auto_recycle_days', 15);
+        $stalledCount = count(Customer::stalledList($stalledDays, 500));
+
+        // 提醒数：今日待跟进 + 已逾期
+        $dueToday = Customer::paginate(['next_from' => today(), 'next_to' => today()], 1, 1);
+        $overdue = Customer::paginate(['next_to' => date('Y-m-d', strtotime('-1 day'))], 1, 1);
+
+        $this->ok([
+            'stats' => [
+                'total'          => $total,
+                'today_created'  => $todayCreated,
+                'pending_follow' => $pendingFollow,
+                'deal_count'     => $statusSummary['deal'] ?? 0,
+                'deal_amount'    => round($dealAmount, 2),
+                'pool_count'     => $poolCount,
+                'stalled_count'  => $stalledCount,
+                'stalled_days'   => $stalledDays,
+                'due_today'      => $dueToday['total'],
+                'overdue'        => $overdue['total'],
+            ],
+            'statuses' => $this->statusOptions(),
+        ]);
+    }
+
+    public function customerDetail(string $id): void
+    {
+        $this->requireToken();
+        if (!\App\Support\Acl::can('customer.view')) {
+            $this->fail('您没有查看客资的权限', 403);
+        }
+
+        $customer = Customer::findDetail((int) $id);
+        if (!$customer || !\App\Support\Acl::canAccessCustomer($customer)) {
+            $this->fail('客资不存在或不在您的数据权限范围内', 404);
+        }
+
+        $statuses = (array) config('business.statuses', []);
+        $priorities = (array) config('business.priorities', []);
+        $intents = (array) config('business.intents', []);
+
+        $nextStatuses = array_values(array_map(static function ($key) use ($statuses) {
+            return ['key' => $key, 'label' => $statuses[$key]['label'] ?? $key];
+        }, \App\Services\CustomerService::nextStatuses((string) $customer['status'])));
+
+        $followups = array_map(static function (array $f) {
+            return [
+                'id'             => (int) $f['id'],
+                'user_name'      => $f['user_name'],
+                'follow_type'    => $f['follow_type'],
+                'status_after'   => $f['status_after'],
+                'intent'         => $f['intent'],
+                'content'        => $f['content'],
+                'follow_at'      => $f['follow_at'],
+                'next_follow_at' => $f['next_follow_at'],
+            ];
+        }, \App\Models\FollowUp::listByCustomer((int) $customer['id'], 100));
+
+        $logs = array_map(static function (array $l) {
+            return [
+                'action'      => \App\Models\ActivityLog::actionLabel($l['action']),
+                'operator'    => $l['operator_name'] ?: '系统',
+                'reason'      => $l['reason'],
+                'created_at'  => $l['created_at'],
+            ];
+        }, array_slice(\App\Models\ActivityLog::customerLogs((int) $customer['id'], 20), 0, 20));
+
+        $this->ok([
+            'customer' => [
+                'id'             => (int) $customer['id'],
+                'name'           => $customer['name'],
+                'contact'        => $customer['contact'],
+                'phone'          => $customer['phone'],
+                'phone_area'     => \App\Support\PhoneArea::compose($customer['phone_province'] ?? null, $customer['phone_city'] ?? null),
+                'wechat'         => $customer['wechat'],
+                'email'          => $customer['email'],
+                'company'        => $customer['company'],
+                'industry'       => $customer['industry'],
+                'region'         => $customer['region'],
+                'source'         => $customer['source'],
+                'intent'         => $customer['intent'],
+                'intent_label'   => $customer['intent'] ? ($intents[$customer['intent']]['label'] ?? $customer['intent']) : null,
+                'status'         => $customer['status'],
+                'status_label'   => $statuses[$customer['status']]['label'] ?? $customer['status'],
+                'priority'       => $customer['priority'],
+                'priority_label' => $priorities[$customer['priority']]['label'] ?? $customer['priority'],
+                'deal_amount'    => $customer['deal_amount'] !== null ? (float) $customer['deal_amount'] : null,
+                'owner_name'     => $customer['owner_name'],
+                'department_name' => $customer['department_name'],
+                'creator_name'   => $customer['creator_name'],
+                'follow_count'   => (int) $customer['follow_count'],
+                'last_follow_at' => $customer['last_follow_at'],
+                'next_follow_at' => $customer['next_follow_at'],
+                'remark'         => $customer['remark'],
+                'created_at'     => $customer['created_at'],
+                'is_pool'        => empty($customer['assigned_to']),
+            ],
+            'next_statuses' => $nextStatuses,
+            'followups'     => $followups,
+            'logs'          => $logs,
+            'options'       => [
+                'follow_types' => array_values((array) config('business.follow_types', [])),
+                'intents'      => $this->dictOptions('intents'),
+                'priorities'   => $this->dictOptions('priorities'),
+                'statuses'     => $this->dictOptions('statuses'),
+            ],
+            'permissions' => [
+                'edit'     => \App\Support\Acl::canEditCustomer($customer),
+                'follow'   => \App\Support\Acl::can('followup.create') && empty($customer['assigned_to']) === false,
+                'assign'   => \App\Support\Acl::can('customer.assign'),
+                'recycle'  => \App\Support\Acl::can('customer.recycle') && !empty($customer['assigned_to']),
+                'claim'    => \App\Support\Acl::can('customer.claim') && empty($customer['assigned_to']),
+                'deal'     => \App\Support\Acl::canAny(['customer.assign', 'report.view']),
+            ],
+        ]);
+    }
+
+    public function addFollowUp(string $id): void
+    {
+        $this->requireToken();
+        $customerId = (int) $id;
+        $customer = Customer::findDetail($customerId);
+        if (!$customer || !\App\Support\Acl::canAccessCustomer($customer)) {
+            $this->fail('客资不存在或不在您的数据权限范围内', 404);
+        }
+
+        $body = $this->body();
+        $content = trim((string) ($body['content'] ?? ''));
+        if (mb_strlen($content) < 2) {
+            $this->fail('请填写跟进备注（至少 2 个字）', 422);
+        }
+
+        $data = [
+            'follow_type'    => (string) ($body['follow_type'] ?? ''),
+            'status_after'   => (string) ($body['status_after'] ?? ''),
+            'intent'         => (string) ($body['intent'] ?? ''),
+            'content'        => $content,
+            'next_follow_at' => (string) ($body['next_follow_at'] ?? ''),
+        ];
+
+        try {
+            \App\Services\CustomerService::addFollowUp($customerId, $data);
+        } catch (\RuntimeException $e) {
+            $this->fail($e->getMessage(), 422);
+        } catch (\Throwable $e) {
+            $this->fail('保存失败：' . $e->getMessage(), 500);
+        }
+        $this->ok(['message' => '跟进记录已保存']);
+    }
+
+    public function changeStatus(string $id): void
+    {
+        $this->requireToken();
+        $customerId = (int) $id;
+        $customer = Customer::findDetail($customerId);
+        if (!$customer || !\App\Support\Acl::canAccessCustomer($customer)) {
+            $this->fail('客资不存在或不在您的数据权限范围内', 404);
+        }
+
+        $body = $this->body();
+        try {
+            \App\Services\CustomerService::changeStatus(
+                $customerId,
+                (string) ($body['status'] ?? ''),
+                (string) ($body['remark'] ?? ''),
+                $body['deal_amount'] ?? null
+            );
+        } catch (\RuntimeException $e) {
+            $this->fail($e->getMessage(), 422);
+        }
+        $this->ok(['message' => '客户状态已更新']);
+    }
+
+    public function changePriority(string $id): void
+    {
+        $this->requireToken();
+        $customerId = (int) $id;
+        $customer = Customer::findDetail($customerId);
+        if (!$customer || !\App\Support\Acl::canAccessCustomer($customer)) {
+            $this->fail('客资不存在或不在您的数据权限范围内', 404);
+        }
+        $body = $this->body();
+        try {
+            \App\Services\CustomerService::changePriority($customerId, (string) ($body['priority'] ?? ''));
+        } catch (\RuntimeException $e) {
+            $this->fail($e->getMessage(), 422);
+        }
+        $this->ok(['message' => '优先级已调整']);
+    }
+
+    public function claim(string $id): void
+    {
+        $this->requireToken();
+        try {
+            \App\Services\CustomerService::claim((int) $id);
+        } catch (\RuntimeException $e) {
+            $this->fail($e->getMessage(), 422);
+        }
+        $this->ok(['message' => '领取成功，该客资已归入您名下']);
+    }
+
+    public function assign(string $id): void
+    {
+        $this->requireToken();
+        $body = $this->body();
+        try {
+            \App\Services\CustomerService::assign((int) $id, (int) ($body['assigned_to'] ?? 0), (string) ($body['reason'] ?? ''));
+        } catch (\RuntimeException $e) {
+            $this->fail($e->getMessage(), 422);
+        }
+        $this->ok(['message' => '客资已分配']);
+    }
+
+    public function recycle(string $id): void
+    {
+        $this->requireToken();
+        $body = $this->body();
+        try {
+            \App\Services\CustomerService::recycle((int) $id, (string) ($body['reason'] ?? ''));
+        } catch (\RuntimeException $e) {
+            $this->fail($e->getMessage(), 422);
+        }
+        $this->ok(['message' => '客资已回收至公海池']);
+    }
+
+    /**
+     * 跟进记录列表（数据范围与 Web 端一致）
+     */
+    public function followups(): void
+    {
+        $this->requireToken();
+        if (!\App\Support\Acl::can('followup.view')) {
+            $this->fail('您没有查看跟进记录的权限', 403);
+        }
+
+        $filters = [];
+        foreach (['keyword', 'follow_type', 'status_after'] as $key) {
+            $value = query_param($key);
+            if ($value !== null && $value !== '') {
+                $filters[$key] = $value;
+            }
+        }
+        $page = max(1, (int) query_param('page', 1));
+        $perPage = min(100, max(5, (int) query_param('per_page', 20)));
+        $result = \App\Models\FollowUp::paginate($filters, $page, $perPage);
+
+        $items = array_map(static function (array $f) {
+            return [
+                'id'             => (int) $f['id'],
+                'customer_id'    => (int) $f['customer_id'],
+                'customer_name'  => $f['customer_name'],
+                'user_name'      => $f['user_name'],
+                'follow_type'    => $f['follow_type'],
+                'status_after'   => $f['status_after'],
+                'content'        => $f['content'],
+                'follow_at'      => $f['follow_at'],
+                'next_follow_at' => $f['next_follow_at'],
+            ];
+        }, $result['items']);
+
+        $this->ok([
+            'items' => $items,
+            'total' => $result['total'],
+            'page'  => $result['page'],
+            'pages' => $result['pages'],
+            'follow_types' => array_values((array) config('business.follow_types', [])),
+        ]);
+    }
+
+    /**
+     * 跟进提醒：今日待跟进 / 已逾期 / 回收预警
+     */
+    public function reminders(): void
+    {
+        $this->requireToken();
+        if (!\App\Support\Acl::can('customer.view')) {
+            $this->fail('您没有查看客资的权限', 403);
+        }
+
+        $map = static function (array $rows) {
+            return array_map(static function (array $row) {
+                return [
+                    'id'             => (int) $row['id'],
+                    'name'           => $row['name'],
+                    'phone'          => $row['phone'],
+                    'status'         => $row['status'],
+                    'priority'       => $row['priority'],
+                    'owner_name'     => $row['owner_name'] ?? null,
+                    'next_follow_at' => $row['next_follow_at'],
+                ];
+            }, $rows);
+        };
+
+        $dueToday = Customer::paginate(['sort' => 'next_asc', 'next_from' => today(), 'next_to' => today()], 1, 100);
+        $overdue = Customer::paginate(['sort' => 'next_asc', 'next_to' => date('Y-m-d', strtotime('-1 day'))], 1, 100);
+        $stalledDays = (int) config('business.auto_recycle_days', 15);
+        $stalled = array_map(static function (array $row) use ($stalledDays) {
+            $ref = $row['last_follow_at'] ?? $row['assigned_at'] ?? $row['created_at'];
+            $noFollowDays = $ref ? (int) floor((time() - strtotime((string) $ref)) / 86400) : $stalledDays;
+            return [
+                'id'             => (int) $row['id'],
+                'name'           => $row['name'],
+                'owner_name'     => $row['owner_name'] ?? null,
+                'no_follow_days' => $noFollowDays,
+                'days_left'      => $stalledDays - $noFollowDays,
+            ];
+        }, Customer::stalledList($stalledDays, 100));
+
+        $this->ok([
+            'due_today' => ['total' => $dueToday['total'], 'items' => $map($dueToday['items'])],
+            'overdue'   => ['total' => $overdue['total'], 'items' => $map($overdue['items'])],
+            'stalled'   => ['total' => count($stalled), 'items' => $stalled],
+            'stalled_days' => $stalledDays,
+        ]);
+    }
+
+    /**
+     * 简版统计报表：状态分布 / 转化率 / 员工业绩
+     */
+    public function reports(): void
+    {
+        $this->requireToken();
+        if (!\App\Support\Acl::can('report.view')) {
+            $this->fail('您没有查看统计报表的权限', 403);
+        }
+
+        $filters = [];
+        foreach (['assigned_to', 'department_id', 'created_from', 'created_to'] as $key) {
+            $value = query_param($key);
+            if ($value !== null && $value !== '') {
+                $filters[$key] = $value;
+            }
+        }
+
+        $statusSummary = Customer::statusSummary($filters);
+        $total = array_sum($statusSummary);
+        $deal = $statusSummary['deal'] ?? 0;
+
+        $performance = array_map(static function (array $row) {
+            return [
+                'user_id'         => (int) $row['user_id'],
+                'real_name'       => $row['real_name'],
+                'department_name' => $row['department_name'],
+                'total'           => (int) $row['total'],
+                'deal_count'      => (int) $row['deal_count'],
+                'deal_amount'     => (float) $row['deal_amount'],
+                'deal_rate'       => ((int) $row['total']) > 0 ? round(((int) $row['deal_count']) / (int) $row['total'] * 100, 1) : 0,
+            ];
+        }, Customer::performanceByUser($filters));
+
+        $this->ok([
+            'total'        => $total,
+            'status_summary' => $statusSummary,
+            'deal_count'   => $deal,
+            'conversion'   => $total > 0 ? round($deal / $total * 100, 1) : 0,
+            'deal_amount'  => round((float) array_sum(array_column($performance, 'deal_amount')), 2),
+            'performance'  => $performance,
+            'statuses'     => $this->dictOptions('statuses'),
+        ]);
+    }
+
+    public function profile(): void
+    {
+        $user = $this->requireToken();
+        $this->ok([
+            'user' => [
+                'id'          => (int) $user['id'],
+                'username'    => $user['username'],
+                'real_name'   => $user['real_name'],
+                'role_name'   => $user['role_name'] ?? '',
+                'department'  => $user['department_name'] ?? '',
+                'last_login_at' => $user['last_login_at'],
+            ],
+        ]);
+    }
+
+    public function changePassword(): void
+    {
+        $user = $this->requireToken();
+        $body = $this->body();
+        $old = (string) ($body['old_password'] ?? '');
+        $new = (string) ($body['new_password'] ?? '');
+        $confirm = (string) ($body['confirm_password'] ?? '');
+
+        $min = (int) config('security.password_min', 6);
+        if (!password_verify($old, (string) $user['password'])) {
+            $this->fail('原密码不正确', 422);
+        }
+        if (strlen($new) < $min) {
+            $this->fail('新密码至少 ' . $min . ' 位', 422);
+        }
+        if ($new !== $confirm) {
+            $this->fail('两次输入的新密码不一致', 422);
+        }
+
+        Auth::updatePassword((int) $user['id'], $new);
+        ActivityLog::operation('个人中心', '修改密码', '通过小程序修改登录密码');
+        $this->ok(['message' => '密码已更新']);
+    }
+
+    // ------------------------------------------------------------------
+    //  内部方法
+    // ------------------------------------------------------------------
+
+    private function statusOptions(): array
+    {
+        $out = [];
+        foreach ((array) config('business.statuses', []) as $key => $meta) {
+            $out[] = ['key' => $key, 'label' => $meta['label'] ?? $key, 'tone' => $meta['tone'] ?? 'neutral'];
+        }
+        return $out;
+    }
+
+    private function dictOptions(string $name): array
+    {
+        $out = [];
+        foreach ((array) config('business.' . $name, []) as $key => $meta) {
+            $out[] = ['key' => (string) $key, 'label' => is_array($meta) ? ($meta['label'] ?? $key) : (string) $meta];
+        }
+        return $out;
+    }
+
+    private function rawScope(): string
+    {
+        [$sql] = \App\Support\Acl::customerScope('customers');
+        return $sql === '' ? '' : ' AND ' . $sql;
+    }
+
+    private function scopeParams(): array
+    {
+        [, $params] = \App\Support\Acl::customerScope('customers');
+        return $params;
+    }
+
     public function customers(): void
     {
         $this->requireToken();
-        \App\Support\Acl::authorize('customer.view');
+        if (!\App\Support\Acl::can('customer.view')) {
+            $this->fail('您没有查看客资的权限', 403);
+        }
 
         $filters = [];
         foreach (['keyword', 'status', 'priority', 'intent', 'assigned_to', 'scope', 'sort'] as $key) {
