@@ -12,10 +12,13 @@
  * @var array $users
  * @var array $departments
  */
-$canAssign  = \App\Support\Acl::can('customer.assign');
-$canClaim   = \App\Support\Acl::can('customer.claim');
-$canExport  = \App\Support\Acl::can('customer.export');
-$canCreate  = \App\Support\Acl::can('customer.create');
+$canAssign   = \App\Support\Acl::can('customer.assign');
+$canClaim    = \App\Support\Acl::can('customer.claim');
+$canExport   = \App\Support\Acl::can('customer.export');
+$canImport   = \App\Support\Acl::can('customer.import');
+$canRecycle  = \App\Support\Acl::can('customer.recycle');
+$canCreate   = \App\Support\Acl::can('customer.create');
+$canBulk     = $canAssign || $canRecycle || \App\Support\Acl::canAny(['customer.edit', 'customer.delete']);
 $baseQuery  = query_string($filters);
 $summaryTotal = array_sum($statusSummary);
 ?>
@@ -25,6 +28,9 @@ $summaryTotal = array_sum($statusSummary);
     <div class="kit-spacer"></div>
     <?php if ($canExport): ?>
         <a class="kit-btn" href="<?= e(url('/customers/export', $baseQuery)) ?>">导出 CSV</a>
+    <?php endif; ?>
+    <?php if ($canImport): ?>
+        <a class="kit-btn" href="<?= e(url('/customers/import')) ?>">批量导入</a>
     <?php endif; ?>
     <?php if ($canCreate): ?>
         <a class="kit-btn kit-btn-primary" href="<?= e(url('/customers/create')) ?>">+ 录入客资</a>
@@ -170,6 +176,48 @@ $summaryTotal = array_sum($statusSummary);
     </div>
 </form>
 
+<?php if ($canBulk && $items): ?>
+<form id="bulk-form" class="kit-card" style="margin-bottom:16px" method="post"
+      action="<?= e(url('/customers/batch')) ?>" data-ajax="list">
+    <?= csrf_field() ?>
+    <input type="hidden" name="back" value="<?= e(url('/customers', $baseQuery)) ?>">
+    <div class="kit-card-body" style="padding:10px 18px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span class="kit-text-muted" style="font-size:13px">批量操作（先在下方勾选客资）</span>
+        <select class="kit-form-select" name="action" required style="width:auto">
+            <option value="">选择动作</option>
+            <?php if ($canAssign): ?><option value="assign">分配给员工</option><?php endif; ?>
+            <?php if ($canRecycle): ?><option value="recycle">回收至公海池</option><?php endif; ?>
+            <option value="status">调整状态</option>
+            <option value="priority">调整优先级</option>
+        </select>
+        <?php if ($canAssign): ?>
+            <select class="kit-form-select" name="assigned_to" style="width:auto">
+                <option value="">分配给…</option>
+                <?php foreach ($users as $id => $name): ?>
+                    <option value="<?= (int) $id ?>"><?= e($name) ?></option>
+                <?php endforeach; ?>
+            </select>
+        <?php endif; ?>
+        <select class="kit-form-select" name="status" style="width:auto">
+            <option value="">改为状态…</option>
+            <?php foreach ($options['statuses'] as $key => $meta): ?>
+                <?php if ($key === 'pool') { continue; } ?>
+                <option value="<?= e($key) ?>"><?= e($meta['label']) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <select class="kit-form-select" name="priority" style="width:auto">
+            <option value="">改为优先级…</option>
+            <?php foreach ($options['priorities'] as $key => $meta): ?>
+                <option value="<?= e($key) ?>"><?= e($meta['label']) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <input class="kit-form-control" type="text" name="reason" maxlength="200" placeholder="操作说明（选填，记录日志）" style="width:180px">
+        <button type="submit" class="kit-btn kit-btn-sm kit-btn-primary"
+                data-confirm="确认对勾选的客资执行批量操作？将逐条校验并保留失败明细。">执行</button>
+    </div>
+</form>
+<?php endif; ?>
+
 <div class="kit-card" data-list-results>
     <div class="kit-card-body kit-tight">
         <?php if (!$items): ?>
@@ -179,6 +227,9 @@ $summaryTotal = array_sum($statusSummary);
                 <table class="kit-table">
                     <thead>
                     <tr>
+                        <?php if ($canBulk): ?>
+                            <th class="kit-nowrap" style="width:36px"><input type="checkbox" data-check-all=".js-bulk-check" title="全选本页"></th>
+                        <?php endif; ?>
                         <th class="kit-nowrap kit-col-grow">客户</th>
                         <th class="kit-nowrap">联系方式</th>
                         <th class="kit-nowrap">渠道来源</th>
@@ -194,6 +245,11 @@ $summaryTotal = array_sum($statusSummary);
                     <tbody>
                     <?php foreach ($items as $row): ?>
                         <tr>
+                            <?php if ($canBulk): ?>
+                                <td class="kit-nowrap">
+                                    <input type="checkbox" class="js-bulk-check" form="bulk-form" name="ids[]" value="<?= (int) $row['id'] ?>">
+                                </td>
+                            <?php endif; ?>
                             <td class="kit-col-grow">
                                 <div class="kit-cell-main"><a href="<?= e(url('/customers/' . $row['id'])) ?>"><?= e($row['name']) ?></a></div>
                                 <div class="kit-cell-sub"><?= e($row['company'] ?: '—') ?> · #<?= (int) $row['id'] ?></div>

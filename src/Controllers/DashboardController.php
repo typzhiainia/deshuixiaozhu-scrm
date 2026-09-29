@@ -48,6 +48,13 @@ class DashboardController extends Controller
         // 公海池数量
         $poolCount = (int) Database::value('SELECT COUNT(*) FROM customers WHERE assigned_to IS NULL', [], 0);
 
+        // 成交金额（含数据范围），展示在「已成交」卡片上
+        $dealAmount = (float) Database::value(
+            "SELECT COALESCE(SUM(COALESCE(deal_amount, 0)), 0) FROM customers WHERE status = 'deal'" . $this->rawScope(''),
+            $this->scopeParams(''),
+            0
+        );
+
         // 跟进统计
         $todayFollowUps = FollowUp::countInRange(['date_from' => today(), 'date_to' => today()]);
         $weekFollowUps  = FollowUp::countInRange([
@@ -75,6 +82,7 @@ class DashboardController extends Controller
             'todayCreated'    => $todayCreated,
             'monthCreated'    => $monthCreated,
             'pendingFollow'   => $pendingFollow,
+            'dealAmount'      => $dealAmount,
             'poolCount'       => $poolCount,
             'stalled'         => $stalled,
             'stalledDays'     => $stalledDays,

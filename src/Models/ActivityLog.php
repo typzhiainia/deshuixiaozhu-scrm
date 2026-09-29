@@ -20,6 +20,7 @@ class ActivityLog extends Model
     {
         return [
             'create'   => '录入客资',
+            'import'   => '批量导入',
             'assign'   => '分配客资',
             'transfer' => '转交客资',
             'recycle'  => '回收客资',

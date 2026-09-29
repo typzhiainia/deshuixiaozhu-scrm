@@ -61,6 +61,13 @@ class CustomerService
         // 号码归属地随号码一起落库，后续筛选与统计走普通 SQL
         $area = PhoneArea::lookup($data['phone'] ?? null);
 
+        $dealAmount = isset($data['deal_amount']) && $data['deal_amount'] !== null && $data['deal_amount'] !== ''
+            ? round((float) $data['deal_amount'], 2)
+            : null;
+        if ($status !== 'deal') {
+            $dealAmount = null;   // 只有成交客资才记录金额
+        }
+
         $customerId = Customer::insert([
             'name'           => $data['name'],
             'contact'        => $data['contact'] ?? null,
@@ -76,6 +83,7 @@ class CustomerService
             'intent'         => $data['intent'] ?? null,
             'status'         => $status,
             'priority'       => $data['priority'] ?? 'medium',
+            'deal_amount'    => $dealAmount,
             'tags'           => $data['tags'] ?? null,
             'assigned_to'    => $assignedTo,
             'assigned_at'    => $assignedTo !== null ? $now : null,
@@ -230,8 +238,10 @@ class CustomerService
 
     /**
      * 状态流转
+     *
+     * $dealAmount：流转到「已成交」时可同时登记成交金额（单位：元）。
      */
-    public static function changeStatus(int $customerId, string $newStatus, string $remark = ''): void
+    public static function changeStatus(int $customerId, string $newStatus, string $remark = '', $dealAmount = null): void
     {
         $customer = Customer::find($customerId);
         if (!$customer) {
@@ -270,7 +280,20 @@ class CustomerService
             throw new \RuntimeException('您没有标记成交的权限');
         }
 
-        Customer::updateById($customerId, ['status' => $newStatus]);
+        $update = ['status' => $newStatus];
+        if ($newStatus === 'deal') {
+            if ($dealAmount !== null && $dealAmount !== '') {
+                if (!is_numeric($dealAmount) || (float) $dealAmount < 0) {
+                    throw new \RuntimeException('成交金额必须是不小于 0 的数字');
+                }
+                $update['deal_amount'] = round((float) $dealAmount, 2);
+            }
+        } else {
+            // 离开成交状态时清除金额，避免报表出现「未成交却有金额」的脏数据
+            $update['deal_amount'] = null;
+        }
+
+        Customer::updateById($customerId, $update);
 
         ActivityLog::customerLog($customerId, 'status', [
             'from_status' => $current,
@@ -380,6 +403,86 @@ class CustomerService
             }
         }
         return $done;
+    }
+
+    /**
+     * 批量操作：分配 / 回收 / 改状态 / 改优先级
+     *
+     * 逐条独立执行，单条失败不影响其余；权限与数据范围逐条校验。
+     *
+     * @param array<int,int> $ids
+     * @param array{assigned_to?:int,status?:string,priority?:string,reason?:string,deal_amount?:mixed} $options
+     * @return array{success:int, failed:int, failures:array<int,string>} failures: [客资ID => 原因]
+     */
+    public static function batch(string $action, array $ids, array $options = []): array
+    {
+        $allowed = ['assign', 'recycle', 'status', 'priority'];
+        if (!in_array($action, $allowed, true)) {
+            throw new \RuntimeException('未知的批量操作类型');
+        }
+        if (count($ids) > 200) {
+            throw new \RuntimeException('单次批量最多操作 200 条客资');
+        }
+
+        // 操作级别的权限前置校验，避免逐条抛出相同错误
+        $permMap = [
+            'assign'   => 'customer.assign',
+            'recycle'  => 'customer.recycle',
+            'status'   => null,   // 成交等特殊状态在 changeStatus 内校验
+            'priority' => null,
+        ];
+        if ($permMap[$action] !== null && !Acl::can($permMap[$action])) {
+            throw new \RuntimeException('您没有执行该批量操作的权限');
+        }
+
+        if ($action === 'status') {
+            $status = (string) ($options['status'] ?? '');
+            if (!in_array($status, array_keys(config('business.statuses', [])), true)) {
+                throw new \RuntimeException('目标状态不合法');
+            }
+        }
+        if ($action === 'priority') {
+            $priority = (string) ($options['priority'] ?? '');
+            if (!in_array($priority, array_keys(config('business.priorities', [])), true)) {
+                throw new \RuntimeException('优先级取值不合法');
+            }
+        }
+
+        $success = 0;
+        $failed  = 0;
+        $failures = [];
+
+        foreach ($ids as $id) {
+            $id = (int) $id;
+            $customer = Customer::findDetail($id);
+            if (!$customer || !Acl::canAccessCustomer($customer)) {
+                $failed++;
+                $failures[$id] = '客资不存在或不在您的数据范围内';
+                continue;
+            }
+            try {
+                switch ($action) {
+                    case 'assign':
+                        self::assign($id, (int) $options['assigned_to'], (string) ($options['reason'] ?? '批量分配'));
+                        break;
+                    case 'recycle':
+                        self::recycle($id, (string) ($options['reason'] ?? '批量回收至公海池'));
+                        break;
+                    case 'status':
+                        self::changeStatus($id, (string) $options['status'], (string) ($options['reason'] ?? '批量调整状态'), $options['deal_amount'] ?? null);
+                        break;
+                    case 'priority':
+                        self::changePriority($id, (string) $options['priority']);
+                        break;
+                }
+                $success++;
+            } catch (\RuntimeException $e) {
+                $failed++;
+                $failures[$id] = $e->getMessage();
+            }
+        }
+
+        return ['success' => $success, 'failed' => $failed, 'failures' => $failures];
     }
 
     /**

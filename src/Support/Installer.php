@@ -212,12 +212,15 @@ class Installer
         $priorities = ['low', 'medium', 'medium', 'high', 'urgent'];
         $intents    = ['A', 'B', 'B', 'C', 'C', 'D'];
         $followTypes = config('business.follow_types', ['电话']);
-        // 真实号段前缀：号码本身随机，归属地会自然分散到多个省份，便于验证归属地识别与统计
+        // 演示号码为「模拟号码」：真实运营商号段前缀 + 固定「00」标记位 + 随机尾号。
+        // 前缀保持真实，号码归属地会自然分散到多个省份，便于验证归属地识别与统计；
+        // 「00」标记位让号码明显区别于真实用户（如 138 00XX XXXX），避免误拨骚扰真实号码。
         $phonePrefixes = [
             '138', '139', '137', '136', '135', '150', '151', '152', '158', '159',
             '187', '182', '198', '186', '185', '130', '131', '132', '176', '133',
             '189', '180', '177', '199', '172', '178', '191', '193', '195', '197',
         ];
+        $usedPhones = [];
 
         $statusFlow = ['new', 'following', 'intent', 'deal'];
 
@@ -239,8 +242,12 @@ class Installer
                 $ownerDept = $ownerRow ? (int) $ownerRow['department_id'] : null;
             }
 
-            $phone = $phonePrefixes[array_rand($phonePrefixes)]
-                . str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
+            // 模拟号码：号段前缀 + 00 + 6 位随机尾号，文件内去重避免演示数据撞号
+            do {
+                $phone = $phonePrefixes[array_rand($phonePrefixes)]
+                    . '00' . str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            } while (isset($usedPhones[$phone]));
+            $usedPhones[$phone] = true;
             $area  = PhoneArea::lookup($phone);
 
             $customerId = Database::insert('customers', [
@@ -258,6 +265,7 @@ class Installer
                 'intent'         => $intents[array_rand($intents)],
                 'status'         => $status,
                 'priority'       => $priorities[array_rand($priorities)],
+                'deal_amount'    => $status === 'deal' ? random_int(20, 200) * 1000 : null,
                 'assigned_to'    => $owner,
                 'assigned_at'    => $owner ? $createdAt : null,
                 'department_id'  => $ownerDept,

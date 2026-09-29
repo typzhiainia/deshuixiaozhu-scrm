@@ -207,6 +207,27 @@ class Customer extends Model
     }
 
     /**
+     * 按手机号查重：返回同号码的已有客资（含跟进人 / 状态），供录入与导入拦截
+     *
+     * $exceptId 用于编辑场景，排除客资自身。
+     */
+    public static function findByPhone(string $phone, ?int $exceptId = null): ?array
+    {
+        $phone = trim($phone);
+        if ($phone === '') {
+            return null;
+        }
+        $sql = 'SELECT ' . self::JOIN_SELECT . ' ' . self::JOINS . ' WHERE c.phone = ?';
+        $params = [$phone];
+        if ($exceptId !== null) {
+            $sql .= ' AND c.id <> ?';
+            $params[] = $exceptId;
+        }
+        $sql .= ' ORDER BY c.id ASC LIMIT 1';
+        return Database::one($sql, $params);
+    }
+
+    /**
      * 各状态数量统计
      */
     public static function statusSummary(array $filters = []): array
@@ -260,6 +281,7 @@ class Customer extends Model
             'SELECT u.id AS user_id, u.real_name, od.name AS department_name,
                     COUNT(c.id) AS total,
                     SUM(CASE WHEN c.status = \'deal\' THEN 1 ELSE 0 END) AS deal_count,
+                    SUM(CASE WHEN c.status = \'deal\' THEN COALESCE(c.deal_amount, 0) ELSE 0 END) AS deal_amount,
                     SUM(CASE WHEN c.status = \'intent\' THEN 1 ELSE 0 END) AS intent_count,
                     SUM(CASE WHEN c.status = \'invalid\' THEN 1 ELSE 0 END) AS invalid_count,
                     SUM(CASE WHEN c.status IN (\'new\', \'following\', \'intent\') THEN 1 ELSE 0 END) AS pending_count
@@ -288,6 +310,7 @@ class Customer extends Model
                     COUNT(c.id) AS total,
                     COUNT(DISTINCT c.assigned_to) AS owner_count,
                     SUM(CASE WHEN c.status = \'deal\' THEN 1 ELSE 0 END) AS deal_count,
+                    SUM(CASE WHEN c.status = \'deal\' THEN COALESCE(c.deal_amount, 0) ELSE 0 END) AS deal_amount,
                     SUM(CASE WHEN c.status = \'intent\' THEN 1 ELSE 0 END) AS intent_count,
                     SUM(CASE WHEN c.status = \'invalid\' THEN 1 ELSE 0 END) AS invalid_count,
                     SUM(CASE WHEN c.status IN (\'new\', \'following\', \'intent\') THEN 1 ELSE 0 END) AS pending_count

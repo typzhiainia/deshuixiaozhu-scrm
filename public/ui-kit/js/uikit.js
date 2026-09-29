@@ -18,6 +18,7 @@
  *   data-area-province / -city / -group  省市级联下拉
  *   data-chart + .chart-hit           数据点悬停浮层
  *   data-flash-alert                  服务端渲染的提示，收敛为 Toast
+ *   data-check-all="选择器"            点击后批量勾选 / 取消匹配的复选框（全选本页）
  *   <a data-no-ajax>                  该链接不走局部刷新
  *   <meta name="login-url" content="/login">
  *                                     登录失效 / 退出登录的跳转目标
@@ -682,6 +683,18 @@
         debounceTimers.set(form, setTimeout(function () {
             refreshList(formUrl(form), { replace: true });
         }, 520));
+    });
+
+    /* 5.5 全选/全不选：点击带 data-check-all="选择器" 的复选框时，
+     * 批量勾选 / 取消匹配到的复选框（如列表的批量操作勾选列） */
+    doc.addEventListener('change', function (e) {
+        var el = e.target;
+        if (!el.matches || !el.matches('input[data-check-all]')) { return; }
+        var selector = el.getAttribute('data-check-all');
+        if (!selector) { return; }
+        Array.prototype.forEach.call(doc.querySelectorAll(selector), function (box) {
+            if (!box.disabled) { box.checked = el.checked; }
+        });
     });
 
     /* 6. 列表区域内的同页链接（状态切换 / 分页 / 重置）改为局部刷新 */

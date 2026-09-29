@@ -104,6 +104,15 @@ $errors      = take_errors();
                     <div class="kit-row-item"><span class="kit-k">行业</span><span class="kit-v"><?= e($customer['industry'] ?: '—') ?></span></div>
                     <div class="kit-row-item"><span class="kit-k">区域</span><span class="kit-v"><?= e($customer['region'] ?: '—') ?></span></div>
                     <div class="kit-row-item"><span class="kit-k">渠道来源</span><span class="kit-v"><?= e($customer['source'] ?: '—') ?></span></div>
+                    <div class="kit-row-item"><span class="kit-k">成交金额</span>
+                        <span class="kit-v">
+                            <?php if ($customer['deal_amount'] !== null && $customer['deal_amount'] !== ''): ?>
+                                <strong>¥ <?= number_format((float) $customer['deal_amount'], 2) ?></strong>
+                            <?php else: ?>
+                                <span class="kit-text-muted">—</span>
+                            <?php endif; ?>
+                        </span>
+                    </div>
                     <div class="kit-row-item"><span class="kit-k">跟进人</span>
                         <span class="kit-v">
                             <?php if ($customer['owner_name']): ?>
@@ -255,6 +264,13 @@ $errors      = take_errors();
                             <label>流转说明</label>
                             <input class="kit-form-control" type="text" name="remark" maxlength="200" placeholder="选填，如：客户已签约 / 客户明确拒绝" type="text" name="remark" maxlength="200" placeholder="选填，如：客户已签约 / 客户明确拒绝">
                         </div>
+                        <?php if (in_array('deal', $nextStatuses, true)): ?>
+                            <div class="kit-form-group">
+                                <label>成交金额（元）</label>
+                                <input class="kit-form-control" type="number" name="deal_amount" min="0" step="0.01"
+                                       placeholder="流转到已成交时填写，选填" type="number" name="deal_amount" min="0" step="0.01" placeholder="流转到已成交时填写，选填">
+                            </div>
+                        <?php endif; ?>
                         <button class="kit-btn kit-btn-primary kit-btn-block kit-mt-4" type="submit">提交流转</button>
                     </form>
                 <?php endif; ?>

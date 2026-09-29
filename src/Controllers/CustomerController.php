@@ -93,6 +93,7 @@ class CustomerController extends Controller
         if ($errors) {
             $this->redirectWithErrors('/customers/create', $errors, $data);
         }
+
         if (!Acl::can('customer.assign')) {
             $data['assigned_to'] = Auth::id();
         }
@@ -139,7 +140,7 @@ class CustomerController extends Controller
             abort(403, '您没有编辑该客资的权限。');
         }
 
-        [$data, $errors] = $this->validateCustomer();
+        [$data, $errors] = $this->validateCustomer($customerId);
         if ($errors) {
             $this->redirectWithErrors('/customers/' . $customerId . '/edit', $errors, $data);
         }
@@ -240,16 +241,161 @@ class CustomerController extends Controller
         $target = (string) input('status', '');
         // 流转到公海池后，客资已离开当前数据范围，跳转至公海池
         $toPool = $target === 'pool';
+        $dealAmount = input('deal_amount', '');
 
         $this->attempt(
-            function () use ($customerId, $target) {
-                CustomerService::changeStatus($customerId, $target, (string) input('remark', ''));
+            function () use ($customerId, $target, $dealAmount) {
+                CustomerService::changeStatus($customerId, $target, (string) input('remark', ''), $dealAmount);
             },
             $toPool ? '客资已流转至公海池' : '客户状态已更新',
             $toPool ? '/pool' : '/customers/' . $customerId,
             [],
             '/customers/' . $customerId   // 流转失败时留在详情页，便于修正
         );
+    }
+
+    /**
+     * 批量操作：分配 / 回收 / 改状态 / 改优先级
+     */
+    public function batch(): void
+    {
+        $action = (string) input('action', '');
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', (array) ($_POST['ids'] ?? [])),
+            static fn($v) => $v > 0
+        )));
+
+        $back = (string) input('back', '/customers');
+        if ($back === '' || $back[0] !== '/' || str_starts_with($back, '//')) {
+            $back = '/customers';   // 防开放跳转
+        }
+
+        if (!$ids) {
+            $this->attempt(function () {
+                throw new \RuntimeException('请先勾选要操作的客资');
+            }, '', $back, [], $back);
+            return;
+        }
+
+        $options = [
+            'assigned_to' => (int) input('assigned_to', 0),
+            'status'      => (string) input('status', ''),
+            'priority'    => (string) input('priority', ''),
+            'reason'      => (string) input('reason', ''),
+            'deal_amount' => input('deal_amount', null),
+        ];
+
+        try {
+            $summary = CustomerService::batch($action, $ids, $options);
+        } catch (\RuntimeException $e) {
+            $error = $e->getMessage();
+        } catch (\Throwable $e) {
+            $error = '操作失败：' . $e->getMessage();
+        }
+
+        if (isset($error)) {
+            if (is_ajax()) {
+                json_response(['ok' => false, 'message' => $error], 422);
+            }
+            flash('error', $error);
+            redirect($back);
+        }
+
+        $message = sprintf('批量操作完成：成功 %d 条，失败 %d 条', $summary['success'], $summary['failed']);
+        if ($summary['failed'] > 0) {
+            $detail = implode('；', array_map(
+                static fn($id, $reason) => '#' . $id . '：' . $reason,
+                array_keys($summary['failures']),
+                $summary['failures']
+            ));
+            $message .= '。' . str_limit($detail, 300);
+        }
+
+        if (is_ajax()) {
+            json_response(['ok' => true, 'message' => $message, 'redirect' => url($back)]);
+        }
+        flash($summary['failed'] > 0 ? 'warning' : 'success', $message);
+        redirect($back);
+    }
+
+    // ------------------------------------------------------------------
+    //  批量导入
+    // ------------------------------------------------------------------
+
+    public function showImport(): void
+    {
+        Acl::authorize('customer.import');
+
+        // 导入结果按 PRG 模式展示：POST 处理后重定向回来，刷新页面不会重复导入
+        $report = $_SESSION['__import_report'] ?? null;
+        unset($_SESSION['__import_report']);
+
+        $this->view('customers.import', $this->commonData() + [
+            'title'  => '批量导入客资',
+            'report' => $report,
+        ]);
+    }
+
+    public function import(): void
+    {
+        Acl::authorize('customer.import');
+
+        $file = $_FILES['file'] ?? null;
+        if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            flash('error', '请选择要导入的 CSV 文件');
+            redirect('/customers/import');
+        }
+        if (($file['size'] ?? 0) > \App\Services\CustomerImportService::LIMIT_BYTES) {
+            flash('error', '文件过大，单个文件不能超过 5MB');
+            redirect('/customers/import');
+        }
+
+        $parsed = \App\Services\CustomerImportService::parse((string) $file['tmp_name']);
+        if ($parsed['missing']) {
+            flash('error', 'CSV 缺少必需列：' . implode('、', $parsed['missing']) . '，请参考模板调整表头');
+            redirect('/customers/import');
+        }
+
+        $ownerMode = (string) input('owner_mode', 'pool');
+        if (!in_array($ownerMode, ['pool', 'user', 'column'], true)) {
+            $ownerMode = 'pool';
+        }
+        if ($ownerMode === 'user' && !Acl::can('customer.assign')) {
+            $ownerMode = 'self';
+        }
+        $options = [
+            'owner_mode'  => $ownerMode,
+            'assigned_to' => (int) input('assigned_to', 0),
+        ];
+
+        $report = \App\Services\CustomerImportService::run($parsed['rows'], $parsed['map'], $options);
+        $report['truncated'] = $parsed['truncated'];
+
+        ActivityLog::operation(
+            '客户管理',
+            '导入客资',
+            sprintf('导入客资：成功 %d 条，跳过 %d 条，失败 %d 条', $report['imported'], $report['skipped'], $report['failed'])
+        );
+
+        $_SESSION['__import_report'] = $report;
+        flash($report['imported'] > 0 ? 'success' : 'error', sprintf(
+            '导入完成：成功 %d 条，跳过 %d 条，失败 %d 条',
+            $report['imported'],
+            $report['skipped'],
+            $report['failed']
+        ));
+
+        redirect('/customers/import');
+    }
+
+    public function importTemplate(): void
+    {
+        Acl::authorize('customer.import');
+
+        csv_download('客资导入模板.csv', \App\Services\CustomerImportService::templateHeaders(), [
+            ['张三', '张三', '13800138000', 'zhangsan', 'zhang@example.com', '示例科技有限公司', '互联网', '杭州', '官网表单', 'A', '高', '李四', '', '', '有意向，下周回访'],
+            ['王五', '王五', '13900139000', '', '', '示例贸易公司', '批发零售', '深圳', '转介绍', 'B', '中', '', '', '', ''],
+        ]);
     }
 
     public function priority(string $id): void
@@ -324,6 +470,7 @@ class CustomerController extends Controller
                 $statuses[$row['status']]['label'] ?? $row['status'],
                 $priorities[$row['priority']]['label'] ?? $row['priority'],
                 $intents[$row['intent']]['label'] ?? $row['intent'],
+                $row['deal_amount'] !== null ? (float) $row['deal_amount'] : '',
                 $row['owner_name'] ?? '公海池',
                 $row['department_name'],
                 $row['follow_count'],
@@ -338,7 +485,7 @@ class CustomerController extends Controller
 
         csv_download('客资数据_' . date('YmdHis') . '.csv', [
             'ID', '客户姓名', '联系电话', '号码归属地', '运营商', '公司', '渠道来源', '客户状态',
-            '优先级', '客户意向', '跟进人', '所属部门', '跟进次数', '最近跟进', '下次跟进',
+            '优先级', '客户意向', '成交金额', '跟进人', '所属部门', '跟进次数', '最近跟进', '下次跟进',
             '录入时间', '备注',
         ], $data);
     }
@@ -384,9 +531,10 @@ class CustomerController extends Controller
     /**
      * 表单校验
      *
+     * @param int|null $exceptId 编辑场景传入客资 ID，手机号查重时排除自身
      * @return array{0:array,1:array} [数据, 错误]
      */
-    private function validateCustomer(): array
+    private function validateCustomer(?int $exceptId = null): array
     {
         $data = [
             'name'           => (string) input('name', ''),
@@ -402,6 +550,7 @@ class CustomerController extends Controller
             'status'         => (string) input('status', ''),
             'priority'       => (string) input('priority', 'medium'),
             'assigned_to'    => (string) input('assigned_to', ''),
+            'deal_amount'    => (string) input('deal_amount', ''),
             'next_follow_at' => (string) input('next_follow_at', ''),
             'remark'         => (string) input('remark', ''),
         ];
@@ -420,6 +569,27 @@ class CustomerController extends Controller
             return [$data, $validator->errors()];
         }
 
+        // 成交金额：选填，但填了必须是合法的非负数字
+        if ($data['deal_amount'] !== '' && (!is_numeric($data['deal_amount']) || (float) $data['deal_amount'] < 0)) {
+            return [$data, ['deal_amount' => '成交金额必须是不小于 0 的数字']];
+        }
+
+        // 手机号查重：同一号码不允许重复建档，避免撞单与私单
+        if ($data['phone'] !== '') {
+            $dup = Customer::findByPhone($data['phone'], $exceptId);
+            if ($dup) {
+                $statusLabel = config('business.statuses.' . $dup['status'] . '.label', $dup['status']);
+                $owner = $dup['owner_name'] ?: '公海池';
+                return [$data, ['phone' => sprintf(
+                    '该手机号已存在客资 #%d（%s · %s · 跟进人：%s），如需跟进请联系管理员调整归属',
+                    $dup['id'],
+                    $dup['name'],
+                    $statusLabel,
+                    $owner
+                )]];
+            }
+        }
+
         $data['name']    = trim($data['name']);
         $data['contact'] = $data['contact'] !== '' ? $data['contact'] : $data['name'];
         $data['assigned_to'] = $data['assigned_to'] !== '' ? (int) $data['assigned_to'] : null;
@@ -435,6 +605,7 @@ class CustomerController extends Controller
         if ($data['next_follow_at'] === '') {
             $data['next_follow_at'] = null;
         }
+        $data['deal_amount'] = $data['deal_amount'] !== '' ? round((float) $data['deal_amount'], 2) : null;
 
         return [$data, []];
     }

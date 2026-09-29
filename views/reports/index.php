@@ -430,6 +430,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
                         <th class="kit-nowrap">负责人数</th>
                         <th class="kit-nowrap">客资总数</th>
                         <th class="kit-nowrap">成交</th>
+                        <th class="kit-nowrap">成交金额</th>
                         <th class="kit-nowrap">意向</th>
                         <th class="kit-nowrap">无效</th>
                         <th class="kit-nowrap">待跟进</th>
@@ -440,9 +441,11 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
                     <?php
                     $deptTotal = 0;
                     $deptDeal  = 0;
+                    $deptAmount = 0.0;
                     foreach ($departmentStats as $row) {
                         $deptTotal += (int) $row['total'];
                         $deptDeal  += (int) $row['deal_count'];
+                        $deptAmount += (float) $row['deal_amount'];
                     }
                     ?>
                     <?php foreach ($departmentStats as $row): ?>
@@ -456,6 +459,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
                             <td class="kit-mono"><?= (int) $row['owner_count'] ?></td>
                             <td class="kit-mono"><?= $dTotal ?></td>
                             <td class="kit-mono kit-text-success"><?= $dDeal ?></td>
+                            <td class="kit-mono">¥ <?= number_format((float) $row['deal_amount'], 2) ?></td>
                             <td class="kit-mono"><?= (int) $row['intent_count'] ?></td>
                             <td class="kit-mono kit-text-muted"><?= (int) $row['invalid_count'] ?></td>
                             <td class="kit-mono"><?= (int) $row['pending_count'] ?></td>
@@ -469,6 +473,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
                         <th></th>
                         <th class="kit-mono"><?= (int) $deptTotal ?></th>
                         <th class="kit-mono"><?= (int) $deptDeal ?></th>
+                        <th class="kit-mono">¥ <?= number_format($deptAmount, 2) ?></th>
                         <th colspan="3"></th>
                         <th class="kit-mono"><?= $deptTotal > 0 ? round($deptDeal / $deptTotal * 100, 1) : 0 ?>%</th>
                     </tr>
@@ -497,6 +502,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
                         <th class="kit-nowrap">部门</th>
                         <th class="kit-nowrap">客资总数</th>
                         <th class="kit-nowrap">成交</th>
+                        <th class="kit-nowrap">成交金额</th>
                         <th class="kit-nowrap">意向</th>
                         <th class="kit-nowrap">无效</th>
                         <th class="kit-nowrap">待跟进</th>
@@ -515,6 +521,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
                             <td class="kit-nowrap kit-text-soft"><?= e($row['department_name'] ?: '—') ?></td>
                             <td class="kit-mono"><?= $rowTotal ?></td>
                             <td class="kit-mono kit-text-success"><?= $rowDeal ?></td>
+                            <td class="kit-mono">¥ <?= number_format((float) ($row['deal_amount'] ?? 0), 2) ?></td>
                             <td class="kit-mono"><?= (int) $row['intent_count'] ?></td>
                             <td class="kit-mono kit-text-muted"><?= (int) $row['invalid_count'] ?></td>
                             <td class="kit-mono"><?= (int) $row['pending_count'] ?></td>

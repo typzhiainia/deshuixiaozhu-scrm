@@ -15,8 +15,19 @@ $title = $title ?? config('app.name');
 $path  = $currentPath ?? '/';
 
 $poolCount = 0;
+$reminderCount = 0;
 if ($user && Acl::can('customer.view')) {
     $poolCount = (int) Database::value('SELECT COUNT(*) FROM customers WHERE assigned_to IS NULL', [], 0);
+
+    // 跟进提醒角标：已到/逾期未完成的计划跟进数（含数据范围）
+    [$scopeSql, $scopeParams] = Acl::customerScope('customers');
+    $reminderCount = (int) Database::value(
+        'SELECT COUNT(*) FROM customers
+         WHERE assigned_to IS NOT NULL AND next_follow_at IS NOT NULL AND next_follow_at <= ?'
+        . ($scopeSql !== '' ? ' AND ' . $scopeSql : ''),
+        array_merge([today() . ' 23:59:59'], $scopeParams),
+        0
+    );
 }
 
 $icons = [
@@ -29,6 +40,7 @@ $icons = [
     'roles'     => 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z',
     'logs'      => 'M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
     'profile'   => 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z',
+    'reminders' => 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z',
 ];
 
 $navGroups = [
@@ -37,6 +49,7 @@ $navGroups = [
         ['label' => '客资管理', 'path' => '/customers', 'icon' => 'customers', 'show' => Acl::can('customer.view')],
         ['label' => '公海池', 'path' => '/pool', 'icon' => 'pool', 'show' => Acl::can('customer.view'), 'badge' => $poolCount ?: null],
         ['label' => '跟进记录', 'path' => '/followups', 'icon' => 'followups', 'show' => Acl::can('followup.view')],
+        ['label' => '跟进提醒', 'path' => '/reminders', 'icon' => 'reminders', 'show' => Acl::can('customer.view'), 'badge' => $reminderCount ?: null],
         ['label' => '统计报表', 'path' => '/reports', 'icon' => 'reports', 'show' => Acl::can('report.view')],
     ],
     '系统管理' => [

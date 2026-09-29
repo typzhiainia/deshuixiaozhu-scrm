@@ -10,6 +10,7 @@
 $isEdit     = $customer !== null;
 $action     = $isEdit ? url('/customers/' . $customer['id']) : url('/customers');
 $canAssign  = \App\Support\Acl::can('customer.assign');
+$dealAmountVal = $isEdit ? old('deal_amount', $customer['deal_amount'] ?? '') : '';
 
 $val = static function (string $field, $default = '') use ($customer) {
     $old = old($field, null);
@@ -150,6 +151,16 @@ $err = static fn(string $field) => $errors[$field] ?? '';
                         <label>分配跟进人</label>
                         <input class="kit-form-control" type="text" value="本人（<?= e($authUser['real_name']) ?>）" disabled type="text" value="本人（<?= e($authUser['real_name']) ?>）" disabled>
                         <div class="kit-chart-tip">没有分配权限的员工，录入的客资自动归属本人</div>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($isEdit): ?>
+                    <div class="kit-form-group">
+                        <label>成交金额（元）</label>
+                        <input class="kit-form-control" type="number" name="deal_amount" min="0" step="0.01"
+                               value="<?= e($dealAmountVal !== null && $dealAmountVal !== '' ? number_format((float) $dealAmountVal, 2, '.', '') : '') ?>"
+                               placeholder="已成交客资可填写，参与业绩金额统计">
+                        <div class="kit-chart-tip">选填；清空保存即清除金额</div>
                     </div>
                 <?php endif; ?>
 

@@ -53,6 +53,7 @@ CREATE TABLE customers (
     intent TEXT,
     status TEXT NOT NULL DEFAULT 'new',
     priority TEXT NOT NULL DEFAULT 'medium',
+    deal_amount NUMERIC,           -- 成交金额（状态为已成交时填写）
     tags TEXT,
     assigned_to INTEGER,
     assigned_at TEXT,
@@ -108,6 +109,7 @@ CREATE TABLE operation_logs (
 );
 
 CREATE INDEX idx_customers_assigned ON customers (assigned_to);
+CREATE INDEX idx_customers_phone ON customers (phone);
 CREATE INDEX idx_customers_status ON customers (status);
 CREATE INDEX idx_customers_department ON customers (department_id);
 CREATE INDEX idx_customers_source ON customers (source);

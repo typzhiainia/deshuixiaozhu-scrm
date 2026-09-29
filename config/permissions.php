@@ -13,6 +13,7 @@ return [
         'customer.recycle' => '回收客资到公海',
         'customer.claim'   => '领取公海客资',
         'customer.export'  => '导出客户数据',
+        'customer.import'  => '批量导入客资',
     ],
     '跟进管理' => [
         'followup.view'   => '查看跟进记录',

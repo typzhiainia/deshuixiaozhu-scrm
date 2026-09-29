@@ -12,6 +12,7 @@ use App\Controllers\InstallController;
 use App\Controllers\LogController;
 use App\Controllers\PoolController;
 use App\Controllers\ProfileController;
+use App\Controllers\ReminderController;
 use App\Controllers\ReportController;
 use App\Controllers\RoleController;
 use App\Controllers\UserController;
@@ -36,6 +37,10 @@ $router->get('/customers', [CustomerController::class, 'index']);
 $router->get('/customers/create', [CustomerController::class, 'create']);
 $router->post('/customers', [CustomerController::class, 'store']);
 $router->get('/customers/export', [CustomerController::class, 'export']);
+$router->get('/customers/import', [CustomerController::class, 'showImport']);
+$router->post('/customers/import', [CustomerController::class, 'import']);
+$router->get('/customers/import-template', [CustomerController::class, 'importTemplate']);
+$router->post('/customers/batch', [CustomerController::class, 'batch']);
 $router->post('/customers/{id}/assign', [CustomerController::class, 'assign']);
 $router->post('/customers/{id}/recycle', [CustomerController::class, 'recycle']);
 $router->post('/customers/{id}/claim', [CustomerController::class, 'claim']);
@@ -55,6 +60,9 @@ $router->post('/pool/{id}/claim', [PoolController::class, 'claim']);
 // 跟进记录
 $router->get('/followups', [FollowUpController::class, 'index']);
 $router->post('/followups/{id}/delete', [FollowUpController::class, 'destroy']);
+
+// 跟进提醒
+$router->get('/reminders', [ReminderController::class, 'index']);
 
 // 统计报表
 $router->get('/reports', [ReportController::class, 'index']);

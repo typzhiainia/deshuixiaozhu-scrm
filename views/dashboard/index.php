@@ -36,7 +36,7 @@ foreach ($sourceStats as $s) {
     <div class="kit-stat kit-success">
         <div class="kit-label">已成交</div>
         <div class="kit-value"><?= (int) ($statusSummary['deal'] ?? 0) ?></div>
-        <div class="kit-hint">意向客户 <?= (int) ($statusSummary['intent'] ?? 0) ?> 条</div>
+        <div class="kit-hint">成交金额 ¥ <?= number_format((float) $dealAmount, 2) ?></div>
     </div>
     <div class="kit-stat kit-neutral">
         <div class="kit-label">跟进记录</div>

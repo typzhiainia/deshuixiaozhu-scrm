@@ -160,6 +160,7 @@ class ReportController extends Controller
                 $row['department_name'],
                 $total,
                 $deal,
+                (float) $row['deal_amount'],
                 (int) $row['intent_count'],
                 (int) $row['invalid_count'],
                 (int) $row['pending_count'],
@@ -170,7 +171,7 @@ class ReportController extends Controller
         ActivityLog::operation('统计报表', '导出报表', '导出业绩报表（' . $range['from'] . ' ~ ' . $range['to'] . '）');
 
         csv_download('员工业绩报表_' . date('YmdHis') . '.csv', [
-            '员工', '部门', '客资总数', '成交数', '意向数', '无效数', '待跟进', '成交率',
+            '员工', '部门', '客资总数', '成交数', '成交金额', '意向数', '无效数', '待跟进', '成交率',
         ], $rows);
     }
 

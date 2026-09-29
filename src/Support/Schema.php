@@ -154,6 +154,24 @@ class Schema
         ]);
     }
 
+    /**
+     * 客资表业务扩展列：成交金额 + 手机号索引（查重）
+     *
+     * 与 ensureCustomerArea 一样只加列 / 加索引，历史数据不受影响。
+     */
+    public static function ensureCustomerBusiness(): void
+    {
+        if (!self::columns('customers')) {
+            return;   // 尚未安装
+        }
+        self::ensureColumns('customers', [
+            'deal_amount' => ['NUMERIC', 'DECIMAL(12,2) DEFAULT NULL'],
+        ]);
+        self::ensureIndexes('customers', [
+            'idx_customers_phone' => 'phone',
+        ]);
+    }
+
     private static function driver(): string
     {
         return (string) config('database.driver', 'sqlite');
