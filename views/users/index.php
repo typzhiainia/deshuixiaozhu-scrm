@@ -145,7 +145,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                         <table class="kit-table">
                             <thead>
                             <tr>
-                                <th class="kit-nowrap">员工</th>
+                                <th class="kit-nowrap kit-col-grow">员工</th>
                                 <th class="kit-nowrap">部门 / 角色</th>
                                 <th class="kit-nowrap">联系方式</th>
                                 <th class="kit-nowrap">客资 / 成交</th>
@@ -157,7 +157,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                             <tbody>
                             <?php foreach ($items as $row): ?>
                                 <tr>
-                                    <td class="kit-nowrap">
+                                    <td class="kit-nowrap kit-col-grow">
                                         <div class="kit-cell-main"><?= e($row['real_name']) ?></div>
                                         <div class="kit-cell-sub"><?= e($row['username']) ?></div>
                                     </td>
@@ -165,7 +165,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                                         <?= e($row['department_name'] ?: '未分配') ?>
                                         <div class="kit-cell-sub"><?= e($row['role_name'] ?? '—') ?></div>
                                     </td>
-                                    <td class="kit-nowrap">
+                                    <td>
                                         <?= e($row['phone'] ?: '—') ?>
                                         <div class="kit-cell-sub"><?= e($row['email'] ?: '') ?></div>
                                     </td>
@@ -182,7 +182,7 @@ $isDeptScope = \App\Support\Acl::scope() === \App\Support\Acl::SCOPE_DEPT;
                                         <div class="kit-actions">
                                             <details class="kit-inline-form">
                                                 <summary class="kit-btn kit-btn-sm">编辑</summary>
-                                                <div style="position:absolute;z-index:30;background:#fff;border:1px solid #dadce0;border-radius:16px;padding:18px;width:430px;box-shadow:0 4px 8px 3px rgba(60,64,67,.15),0 1px 3px rgba(60,64,67,.3);margin-top:6px">
+                                                <div style="position:absolute;right:0;z-index:30;background:#fff;border:1px solid #dadce0;border-radius:16px;padding:18px;width:430px;max-width:min(430px,calc(100vw - 48px));box-shadow:0 4px 8px 3px rgba(60,64,67,.15),0 1px 3px rgba(60,64,67,.3);margin-top:6px">
                                                     <form method="post" action="<?= e(url('/users/' . $row['id'])) ?>" data-ajax="list">
                                                         <?= csrf_field() ?>
                                                         <div class="kit-form-grid">
