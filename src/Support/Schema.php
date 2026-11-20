@@ -254,6 +254,36 @@ class Schema
         }
     }
 
+    /**
+     * 系统参数表（键值对）：老版本升级时幂等补建
+     */
+    public static function ensureSettingsTable(): void
+    {
+        if (!self::columns('users')) {
+            return;   // 尚未安装
+        }
+
+        $sql = self::driver() === 'mysql'
+            ? 'CREATE TABLE IF NOT EXISTS settings (
+                skey VARCHAR(100) NOT NULL,
+                svalue TEXT NOT NULL,
+                updated_by INT UNSIGNED DEFAULT NULL,
+                updated_at DATETIME DEFAULT NULL,
+                PRIMARY KEY (skey)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'
+            : 'CREATE TABLE IF NOT EXISTS settings (
+                skey TEXT PRIMARY KEY,
+                svalue TEXT NOT NULL,
+                updated_by INTEGER,
+                updated_at TEXT
+            )';
+        try {
+            Database::pdo()->exec($sql);
+        } catch (\Throwable $e) {
+            // 并发建表等场景忽略，下个请求重试
+        }
+    }
+
     private static function driver(): string
     {
         return (string) config('database.driver', 'sqlite');

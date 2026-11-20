@@ -133,3 +133,10 @@ CREATE TABLE operation_logs (
     PRIMARY KEY (id),
     KEY idx_operation_logs_user (user_id, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE settings (
+    skey VARCHAR(100) NOT NULL,
+    svalue TEXT NOT NULL,
+    updated_by INT UNSIGNED DEFAULT NULL,
+    updated_at DATETIME DEFAULT NULL,
+    PRIMARY KEY (skey)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

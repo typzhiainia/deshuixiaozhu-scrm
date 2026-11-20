@@ -108,6 +108,14 @@ CREATE TABLE operation_logs (
     created_at TEXT
 );
 
+-- 系统参数（键值对）：管理员后台可调整的业务规则
+CREATE TABLE settings (
+    skey TEXT PRIMARY KEY,
+    svalue TEXT NOT NULL,
+    updated_by INTEGER,
+    updated_at TEXT
+);
+
 CREATE INDEX idx_customers_assigned ON customers (assigned_to);
 CREATE INDEX idx_customers_phone ON customers (phone);
 CREATE INDEX idx_customers_status ON customers (status);

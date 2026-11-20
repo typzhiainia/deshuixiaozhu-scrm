@@ -16,6 +16,7 @@ use App\Controllers\ProfileController;
 use App\Controllers\ReminderController;
 use App\Controllers\ReportController;
 use App\Controllers\RoleController;
+use App\Controllers\SettingController;
 use App\Controllers\UserController;
 
 /** @var \App\Support\Router $router */
@@ -102,6 +103,10 @@ $router->get('/roles', [RoleController::class, 'index']);
 $router->post('/roles', [RoleController::class, 'store']);
 $router->post('/roles/{id}/delete', [RoleController::class, 'destroy']);
 $router->post('/roles/{id}', [RoleController::class, 'update']);
+
+// 系统参数
+$router->get('/settings', [SettingController::class, 'index']);
+$router->post('/settings', [SettingController::class, 'save']);
 
 // 操作日志
 $router->get('/logs', [LogController::class, 'index']);

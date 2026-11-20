@@ -43,6 +43,10 @@ App\Support\Schema::ensureCustomerArea();
 App\Support\Schema::ensureCustomerBusiness();
 App\Support\Schema::ensureUserApiToken();
 App\Support\Schema::ensureUserTokensTable();
+App\Support\Schema::ensureSettingsTable();
+
+// 管理员在「系统参数」页保存的业务规则覆盖配置文件默认值
+App\Support\Setting::applyToConfig();
 
 // 错误显示
 if (config('app.debug')) {
