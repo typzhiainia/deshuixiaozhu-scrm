@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Services\CustomerImportService;
+use App\Support\Acl;
 use App\Support\Auth;
 use App\Support\Database;
 
@@ -115,7 +116,9 @@ class ApiController extends Controller
             $this->scopeParams(),
             0
         );
-        $poolCount = (int) Database::value('SELECT COUNT(*) FROM customers WHERE assigned_to IS NULL', [], 0);
+        $poolCount = Acl::canViewPool()
+            ? (int) Database::value('SELECT COUNT(*) FROM customers WHERE assigned_to IS NULL', [], 0)
+            : 0;
 
         $stalledDays = (int) config('business.auto_recycle_days', 15);
         $stalledCount = count(Customer::stalledList($stalledDays, 500));
@@ -565,6 +568,10 @@ class ApiController extends Controller
             }
         }
         if (isset($filters['scope']) && !in_array($filters['scope'], ['default', 'mine', 'pool', 'stalled'], true)) {
+            unset($filters['scope']);
+        }
+        // 无公海可见权限时，scope=pool 回退到常规数据范围
+        if (($filters['scope'] ?? '') === 'pool' && !Acl::canViewPool()) {
             unset($filters['scope']);
         }
 

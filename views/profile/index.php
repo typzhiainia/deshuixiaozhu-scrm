@@ -107,7 +107,9 @@ $permLabels  = \App\Support\Acl::allPermissions();
                 <div class="kit-kv-list">
                     <div class="kit-kv"><span class="kit-k">我的客资</span><span class="kit-v"><a href="<?= e(url('/customers', ['scope' => 'mine'])) ?>">查看 →</a></span></div>
                     <div class="kit-kv"><span class="kit-k">今日待跟进</span><span class="kit-v"><a href="<?= e(url('/customers', ['next_to' => today(), 'sort' => 'next_asc'])) ?>">查看 →</a></span></div>
+                    <?php if (\App\Support\Acl::canViewPool()): ?>
                     <div class="kit-kv"><span class="kit-k">公海池</span><span class="kit-v"><a href="<?= e(url('/pool')) ?>">去领取 →</a></span></div>
+                    <?php endif; ?>
                     <div class="kit-kv"><span class="kit-k">我的跟进记录</span><span class="kit-v"><a href="<?= e(url('/followups', ['mine' => 1])) ?>">查看 →</a></span></div>
                 </div>
             </div>

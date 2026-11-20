@@ -47,7 +47,7 @@ $navGroups = [
     '业务中心' => [
         ['label' => '工作台', 'path' => '/', 'icon' => 'dashboard', 'show' => true],
         ['label' => '客资管理', 'path' => '/customers', 'icon' => 'customers', 'show' => Acl::can('customer.view')],
-        ['label' => '公海池', 'path' => '/pool', 'icon' => 'pool', 'show' => Acl::can('customer.view'), 'badge' => $poolCount ?: null],
+        ['label' => '公海池', 'path' => '/pool', 'icon' => 'pool', 'show' => Acl::canViewPool(), 'badge' => $poolCount ?: null],
         ['label' => '跟进记录', 'path' => '/followups', 'icon' => 'followups', 'show' => Acl::can('followup.view')],
         ['label' => '跟进提醒', 'path' => '/reminders', 'icon' => 'reminders', 'show' => Acl::can('customer.view'), 'badge' => $reminderCount ?: null],
         ['label' => '统计报表', 'path' => '/reports', 'icon' => 'reports', 'show' => Acl::can('report.view')],

@@ -17,6 +17,9 @@ class PoolController extends Controller
     public function index(): void
     {
         Acl::authorize('customer.view');
+        if (!Acl::canViewPool()) {
+            abort(403, '您没有查看公海池的权限，客资请联系主管分配。');
+        }
 
         $filters = $this->filters(['keyword', 'source', 'priority', 'intent', 'industry', 'region', 'created_from', 'created_to', 'sort']);
         $filters['scope'] = 'pool';

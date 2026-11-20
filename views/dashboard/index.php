@@ -26,7 +26,7 @@ foreach ($sourceStats as $s) {
     <div class="kit-stat kit-violet">
         <div class="kit-label">今日新增</div>
         <div class="kit-value"><?= (int) $todayCreated ?></div>
-        <div class="kit-hint">公海池现有 <?= (int) $poolCount ?> 条</div>
+        <div class="kit-hint"><?php if (\App\Support\Acl::canViewPool()): ?>公海池现有 <?= (int) $poolCount ?> 条<?php else: ?>客资由主管分配，请及时跟进<?php endif; ?></div>
     </div>
     <div class="kit-stat kit-warning">
         <div class="kit-label">待跟进</div>

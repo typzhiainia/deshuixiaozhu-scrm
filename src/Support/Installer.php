@@ -76,7 +76,7 @@ class Installer
             return !in_array($p, ['user.manage', 'role.manage', 'system.setting', 'data.all'], true);
         }));
         $staffPermissions = [
-            'customer.view', 'customer.create', 'customer.edit', 'customer.claim',
+            'customer.view', 'customer.create', 'customer.edit',
             'followup.view', 'followup.create',
             'report.view',
         ];
@@ -99,7 +99,7 @@ class Installer
             [
                 'name'        => '销售顾问',
                 'code'        => 'staff',
-                'description' => '仅可见本人名下客资，可录入、跟进与领取公海客资',
+                'description' => '仅可见本人名下客资，可录入与跟进，公海客资由主管分配',
                 'permissions' => $staffPermissions,
                 'is_system'   => 1,
             ],

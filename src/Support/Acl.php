@@ -80,6 +80,14 @@ class Acl
     }
 
     /**
+     * 是否可见公海池：需领取 / 分配权限，或全量数据范围
+     */
+    public static function canViewPool(): bool
+    {
+        return self::canAny(['customer.claim', 'customer.assign']) || self::can('data.all');
+    }
+
+    /**
      * 无权限则中断请求
      */
     public static function authorize(string $permission, string $message = ''): void
