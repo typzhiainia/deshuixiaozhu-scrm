@@ -104,4 +104,29 @@ return [
         // 自动回收时豁免的状态（已成交/已判定无效的不回收）
         'recycle_skip_statuses' => ['deal', 'invalid'],
     ],
+
+    /**
+     * 通话录音（App 端上传 + AI 分析）
+     *
+     * ai.llm.driver:
+     *   none - 未接入 LLM，录音保留在待分析状态
+     *   mock - 本地演示用，返回固定分析结果，便于先跑通流程
+     *   http - OpenAI 兼容接口（endpoint/model/api_key 填入后生效）
+     */
+    'recordings' => [
+        'storage_dir'           => BASE_PATH . '/storage/recordings',
+        'max_mb'                => 100,
+        'allowed_ext'           => ['m4a', 'amr', 'wav', 'mp3', 'aac', '3gp'],
+        'auto_create_customer'  => true,
+        'ai' => [
+            'auto_analyze'   => true,
+            'auto_followup'  => true,
+            'llm' => [
+                'driver'  => 'none',
+                'endpoint'=> '',
+                'model'   => '',
+                'api_key' => '',
+            ],
+        ],
+    ],
 ];

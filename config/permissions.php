@@ -20,6 +20,12 @@ return [
         'followup.create' => '新增跟进记录',
         'followup.delete' => '删除跟进记录',
     ],
+    '录音管理' => [
+        'recording.view'    => '查看通话录音',
+        'recording.upload'  => '上传通话录音',
+        'recording.analyze' => 'AI 分析录音',
+        'recording.delete'  => '删除通话录音',
+    ],
     '数据与报表' => [
         'report.view' => '查看统计报表',
         'data.dept'   => '数据范围：本部门',

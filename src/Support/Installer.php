@@ -78,6 +78,7 @@ class Installer
         $staffPermissions = [
             'customer.view', 'customer.create', 'customer.edit',
             'followup.view', 'followup.create',
+            'recording.view', 'recording.upload',
             'report.view',
         ];
 

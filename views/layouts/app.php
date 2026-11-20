@@ -52,6 +52,7 @@ $navGroups = [
         ['label' => '客资管理', 'path' => '/customers', 'icon' => 'customers', 'show' => Acl::can('customer.view')],
         ['label' => '公海池', 'path' => '/pool', 'icon' => 'pool', 'show' => Acl::canViewPool(), 'badge' => $poolCount ?: null],
         ['label' => '跟进记录', 'path' => '/followups', 'icon' => 'followups', 'show' => Acl::can('followup.view')],
+        ['label' => '通话录音', 'path' => '/recordings', 'icon' => 'followups', 'show' => Acl::can('recording.view')],
         ['label' => '跟进提醒', 'path' => '/reminders', 'icon' => 'reminders', 'show' => Acl::can('customer.view'), 'badge' => $reminderCount ?: null],
         ['label' => '统计报表', 'path' => '/reports', 'icon' => 'reports', 'show' => Acl::can('report.view')],
     ],
@@ -60,6 +61,7 @@ $navGroups = [
         ['label' => '角色权限', 'path' => '/roles', 'icon' => 'roles', 'show' => Acl::can('role.manage')],
         ['label' => '系统参数', 'path' => '/settings', 'icon' => 'settings', 'show' => Acl::can('system.setting')],
         ['label' => '操作日志', 'path' => '/logs', 'icon' => 'logs', 'show' => Acl::can('log.view')],
+        ['label' => '登录日志', 'path' => '/logs/logins', 'icon' => 'logs', 'show' => Acl::can('log.view')],
     ],
     '个人' => [
         ['label' => '个人中心', 'path' => '/profile', 'icon' => 'profile', 'show' => true],

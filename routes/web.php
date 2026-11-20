@@ -13,6 +13,7 @@ use App\Controllers\InstallController;
 use App\Controllers\LogController;
 use App\Controllers\PoolController;
 use App\Controllers\ProfileController;
+use App\Controllers\RecordingController;
 use App\Controllers\ReminderController;
 use App\Controllers\ReportController;
 use App\Controllers\RoleController;
@@ -31,6 +32,11 @@ $router->post('/api/logout', [ApiController::class, 'logout']);
 $router->get('/api/dashboard', [ApiController::class, 'dashboard']);
 $router->get('/api/customers', [ApiController::class, 'customers']);
 $router->get('/api/users/assignable', [ApiController::class, 'assignableUsers']);
+$router->get('/api/recordings', [ApiController::class, 'recordings']);
+$router->post('/api/recordings', [ApiController::class, 'storeRecording']);
+$router->get('/api/recordings/{id}', [ApiController::class, 'recordingDetail']);
+$router->get('/api/recordings/{id}/audio', [ApiController::class, 'recordingAudio']);
+$router->post('/api/recordings/{id}/transcript', [ApiController::class, 'recordingTranscript']);
 $router->post('/api/customers/import', [ApiController::class, 'import']);
 $router->get('/api/followups', [ApiController::class, 'followups']);
 $router->get('/api/reminders', [ApiController::class, 'reminders']);
@@ -83,6 +89,13 @@ $router->post('/pool/{id}/claim', [PoolController::class, 'claim']);
 $router->get('/followups', [FollowUpController::class, 'index']);
 $router->post('/followups/{id}/delete', [FollowUpController::class, 'destroy']);
 
+// 通话录音
+$router->get('/recordings', [RecordingController::class, 'index']);
+$router->get('/recordings/{id}', [RecordingController::class, 'show']);
+$router->get('/recordings/{id}/audio', [RecordingController::class, 'audio']);
+$router->post('/recordings/{id}/analyze', [RecordingController::class, 'analyze']);
+$router->post('/recordings/{id}/delete', [RecordingController::class, 'destroy']);
+
 // 跟进提醒
 $router->get('/reminders', [ReminderController::class, 'index']);
 
@@ -109,6 +122,7 @@ $router->get('/settings', [SettingController::class, 'index']);
 $router->post('/settings', [SettingController::class, 'save']);
 
 // 操作日志
+$router->get('/logs/logins', [LogController::class, 'logins']);
 $router->get('/logs', [LogController::class, 'index']);
 
 // 个人中心

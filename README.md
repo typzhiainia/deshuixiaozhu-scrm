@@ -13,6 +13,7 @@
 | 公海池机制 | 未分配客资统一入池；员工每日领取上限；超期未跟进自动回收（可配定时任务） |
 | 跟进记录 | 跟进人、跟进时间、跟进方式、跟进后状态、渠道来源、客户意向、备注、下次跟进时间 |
 | 跟进提醒 | 提醒中心集中展示今日待跟进、已逾期、自动回收预警清单，侧边栏角标提示当日到期数量 |
+| 通话录音 | 安卓端录音上传、按客资 / 员工 / 状态 / 时间筛选、在线播放、AI 分析、分析结果自动生成跟进记录 |
 | 成交金额 | 流转到「已成交」时登记成交金额；工作台、统计报表（部门 / 员工业绩）与导出均含金额维度 |
 | 状态流转 | 新客资 → 跟进中 → 意向客户 → 已成交 / 无效流失，流转路径受限且全程留痕 |
 | 优先级 | 低 / 中 / 高 / 紧急，列表可按优先级排序 |
@@ -148,7 +149,8 @@ crontab -e
 │   ├── install.php          # 命令行安装
 │   ├── upgrade.php          # 增量升级：补齐表结构并回填历史数据
 │   ├── build-phone-data.php # 重新生成号段归属地数据文件
-│   └── auto-recycle.php     # 自动回收定时任务
+│   ├── auto-recycle.php     # 自动回收定时任务
+│   └── analyze-recordings.php # 批量处理待分析的通话录音
 ├── docs/
 │   └── ui-guide.md          # UI 套件使用指南（把 app.css / app.js 用到别的项目）
 ├── data/                    # 号段归属地数据（构建产物，运行时只读）
@@ -175,7 +177,7 @@ crontab -e
 │   ├── Models/              # 数据模型
 │   ├── Services/            # 业务服务（客资分配/回收/流转）
 │   └── Support/             # 基础设施（Database / Auth / Acl / Router / Installer / Validator）
-├── storage/                 # SQLite 数据文件、日志
+├── storage/                 # SQLite 数据文件、日志、通话录音文件
 ├── views/                   # 视图模板
 └── miniprogram/             # 微信小程序端（登录 / 客资列表 / 批量导入）
 ```
@@ -204,6 +206,11 @@ crontab -e
 | `/api/profile/password` | POST | 修改密码（`old/new/confirm`） |
 | `/api/users/assignable` | GET | 可分配员工（用于导入归属选择） |
 | `/api/customers/import` | POST | multipart 上传 `file` + `owner_mode`（`assigned_to`）→ 导入报告 |
+| `/api/recordings` | POST | multipart 上传录音，字段 `file` + `phone` / `call_time` / `duration` / `direction` / `customer_id` / `call_id` / `transcript` |
+| `/api/recordings` | GET | 录音列表，支持 `keyword / customer_id / user_id / status / direction / date_from / date_to / page / per_page` |
+| `/api/recordings/{id}` | GET | 录音详情 + AI 分析结果 |
+| `/api/recordings/{id}/audio` | GET | 播放 / 下载录音（支持 HTTP Range） |
+| `/api/recordings/{id}/transcript` | POST | 推送转写文本并触发分析，body：`{transcript}` |
 
 鉴权方式：登录后所有请求带 `X-Api-Token: <token>` 请求头（不支持 Cookie 的客户端也可用 `?access_token=` 参数）。token 存于 `users.api_token`，重新登录会覆盖旧 token。
 
@@ -220,6 +227,7 @@ crontab -e
 
 - **客户管理**：查看客户、录入客资、编辑客户资料、删除客户、分配客资给员工、回收客资到公海、领取公海客资、导出客户数据、批量导入客资
 - **跟进管理**：查看跟进记录、新增跟进记录、删除跟进记录
+- **录音管理**：查看通话录音、上传通话录音、AI 分析录音、删除通话录音
 - **数据与报表**：查看统计报表、数据范围（本部门 / 全部）、查看操作日志
 - **系统管理**：员工账号管理、角色与权限管理、系统参数设置
 
@@ -257,6 +265,32 @@ crontab -e
 'follow_types'        => [ ... ],// 跟进方式
 ```
 
+### 通话录音配置
+
+录音模块的存储与 AI 分析配置在 `recordings` 节点：
+
+```php
+'recordings' => [
+    'storage_dir'          => BASE_PATH . '/storage/recordings',
+    'max_mb'               => 100,
+    'allowed_ext'          => ['m4a', 'amr', 'wav', 'mp3', 'aac', '3gp'],
+    'auto_create_customer' => true,
+    'ai' => [
+        'auto_analyze'  => true,
+        'auto_followup' => true, // 分析结果自动生成跟进记录
+        'llm' => [
+            'driver'   => 'none', // none / mock / http
+            'endpoint' => '',
+            'model'    => '',
+            'api_key'  => '',
+        ],
+    ],
+],
+```
+
+`driver = mock` 时返回固定分析结果，便于本地联调；  
+`driver = http` 时按 OpenAI 兼容接口调用（`endpoint` + `model` + `api_key`）。
+
 ## 八、数据表说明
 
 | 表 | 说明 |
@@ -266,6 +300,7 @@ crontab -e
 | `users` | 员工账号、角色、部门、每日领取上限、登录失败锁定 |
 | `customers` | 客资主表（状态、优先级、归属、部门、最近/下次跟进时间等） |
 | `followups` | 跟进记录（跟进人、时间、方式、状态、渠道、意向、备注） |
+| `call_recordings` | 通话录音（客资关联、上传人、通话时间、录音文件、转写文本、AI 分析结果、跟进记录 ID） |
 | `customer_logs` | 客资流转日志（录入、分配、转交、回收、领取、状态、优先级） |
 | `operation_logs` | 系统操作日志 |
 

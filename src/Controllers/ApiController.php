@@ -3,8 +3,10 @@
 namespace App\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\CallRecording;
 use App\Models\Customer;
 use App\Services\CustomerImportService;
+use App\Services\RecordingService;
 use App\Support\Acl;
 use App\Support\Auth;
 use App\Support\Database;
@@ -37,7 +39,7 @@ class ApiController extends Controller
         $username = trim((string) ($body['username'] ?? ''));
         $password = (string) ($body['password'] ?? '');
 
-        $error = Auth::attempt($username, $password);
+        $error = Auth::attempt($username, $password, 'api');
         if ($error !== null) {
             $this->fail($error, 422);
         }
@@ -660,6 +662,208 @@ class ApiController extends Controller
         );
 
         $this->ok(['report' => $report]);
+    }
+
+    // ------------------------------------------------------------------
+    //  通话录音
+    // ------------------------------------------------------------------
+
+    /**
+     * 录音列表（GET /api/recordings）
+     */
+    public function recordings(): void
+    {
+        $this->requireToken();
+        if (!Acl::can('recording.view')) {
+            $this->fail('您没有查看通话录音的权限', 403);
+        }
+
+        $filters = [];
+        foreach (['keyword', 'customer_id', 'user_id', 'status', 'direction', 'date_from', 'date_to'] as $key) {
+            $value = query_param($key);
+            if ($value !== null && $value !== '') {
+                $filters[$key] = $value;
+            }
+        }
+
+        $page = max(1, (int) query_param('page', 1));
+        $perPage = min(100, max(5, (int) query_param('per_page', 20)));
+        $result = CallRecording::paginate($filters, $page, $perPage);
+
+        $items = array_map(static function (array $row) {
+            $analysis = null;
+            if (!empty($row['analysis'])) {
+                $decoded = json_decode((string) $row['analysis'], true);
+                $analysis = is_array($decoded) ? $decoded : null;
+            }
+            return [
+                'id'              => (int) $row['id'],
+                'customer_id'     => $row['customer_id'] !== null ? (int) $row['customer_id'] : null,
+                'customer_name'   => $row['customer_name'],
+                'phone'           => $row['phone'],
+                'direction'       => $row['direction'],
+                'call_time'       => $row['call_time'],
+                'duration'        => (int) $row['duration'],
+                'status'          => $row['status'],
+                'error'           => $row['error'],
+                'user_name'       => $row['user_name'],
+                'analysis'        => $analysis,
+                'followup_id'     => $row['followup_id'] !== null ? (int) $row['followup_id'] : null,
+            ];
+        }, $result['items']);
+
+        $this->ok([
+            'items' => $items,
+            'total' => $result['total'],
+            'page'  => $result['page'],
+            'pages' => $result['pages'],
+        ]);
+    }
+
+    /**
+     * 上传录音（POST /api/recordings，multipart/form-data：file + phone/call_time/...）
+     */
+    public function storeRecording(): void
+    {
+        $this->requireToken();
+        if (!Acl::can('recording.upload')) {
+            $this->fail('您没有上传通话录音的权限', 403);
+        }
+
+        $file = $_FILES['file'] ?? null;
+        if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            $this->fail('请上传录音文件（字段名 file）', 422);
+        }
+
+        $data = $_POST;
+        if (isset($data['transcript']) && $data['transcript'] === '') {
+            unset($data['transcript']);
+        }
+
+        try {
+            $recording = RecordingService::upload($file, $data);
+        } catch (\Throwable $e) {
+            $this->fail($e->getMessage(), 422);
+        }
+
+        $analysis = null;
+        if (!empty($recording['analysis'])) {
+            $decoded = json_decode((string) $recording['analysis'], true);
+            $analysis = is_array($decoded) ? $decoded : null;
+        }
+
+        $this->ok([
+            'recording' => [
+                'id'          => (int) $recording['id'],
+                'customer_id' => $recording['customer_id'] !== null ? (int) $recording['customer_id'] : null,
+                'status'      => $recording['status'],
+                'error'       => $recording['error'],
+                'followup_id' => $recording['followup_id'] !== null ? (int) $recording['followup_id'] : null,
+                'analysis'    => $analysis,
+            ],
+        ]);
+    }
+
+    /**
+     * 录音详情（GET /api/recordings/{id}）
+     */
+    public function recordingDetail(string $id): void
+    {
+        $this->requireToken();
+        if (!Acl::can('recording.view')) {
+            $this->fail('您没有查看通话录音的权限', 403);
+        }
+
+        $recording = CallRecording::findDetail((int) $id);
+        if (!$recording || !RecordingService::canView($recording)) {
+            $this->fail('录音不存在或不在您的数据范围内', 404);
+        }
+
+        $analysis = null;
+        if (!empty($recording['analysis'])) {
+            $decoded = json_decode((string) $recording['analysis'], true);
+            $analysis = is_array($decoded) ? $decoded : null;
+        }
+
+        $this->ok([
+            'recording' => [
+                'id'              => (int) $recording['id'],
+                'customer_id'     => $recording['customer_id'] !== null ? (int) $recording['customer_id'] : null,
+                'customer_name'   => $recording['customer_name'],
+                'phone'           => $recording['phone'],
+                'direction'       => $recording['direction'],
+                'call_time'       => $recording['call_time'],
+                'duration'        => (int) $recording['duration'],
+                'status'          => $recording['status'],
+                'error'           => $recording['error'],
+                'transcript'      => $recording['transcript'],
+                'analysis'        => $analysis,
+                'followup_id'     => $recording['followup_id'] !== null ? (int) $recording['followup_id'] : null,
+                'user_name'       => $recording['user_name'],
+            ],
+        ]);
+    }
+
+    /**
+     * 播放录音（GET /api/recordings/{id}/audio）
+     */
+    public function recordingAudio(string $id): void
+    {
+        $this->requireToken();
+        if (!Acl::can('recording.view')) {
+            $this->fail('您没有查看通话录音的权限', 403);
+        }
+
+        $recording = CallRecording::findDetail((int) $id);
+        if (!$recording || !RecordingService::canView($recording)) {
+            abort(404, '录音不存在。');
+        }
+
+        RecordingService::stream($recording);
+    }
+
+    /**
+     * 推送转写文本（POST /api/recordings/{id}/transcript）
+     */
+    public function recordingTranscript(string $id): void
+    {
+        $this->requireToken();
+        $recording = CallRecording::findDetail((int) $id);
+        if (!$recording || !RecordingService::canView($recording)) {
+            $this->fail('录音不存在或不在您的数据范围内', 404);
+        }
+        if (!RecordingService::canAnalyze($recording)) {
+            $this->fail('您没有分析该录音的权限', 403);
+        }
+
+        $body = $this->body();
+        $transcript = trim((string) ($body['transcript'] ?? ''));
+        if ($transcript === '') {
+            $this->fail('请传入转写文本（transcript）', 422);
+        }
+
+        try {
+            RecordingService::setTranscript((int) $id, $transcript);
+        } catch (\Throwable $e) {
+            $this->fail($e->getMessage(), 422);
+        }
+
+        $recording = CallRecording::findDetail((int) $id) ?? [];
+        $analysis = null;
+        if (!empty($recording['analysis'])) {
+            $decoded = json_decode((string) $recording['analysis'], true);
+            $analysis = is_array($decoded) ? $decoded : null;
+        }
+
+        $this->ok([
+            'recording' => [
+                'id'          => (int) $id,
+                'status'      => $recording['status'] ?? 'pending',
+                'error'       => $recording['error'] ?? null,
+                'followup_id' => ($recording['followup_id'] ?? null) !== null ? (int) $recording['followup_id'] : null,
+                'analysis'    => $analysis,
+            ],
+        ]);
     }
 
     // ------------------------------------------------------------------

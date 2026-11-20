@@ -140,3 +140,47 @@ CREATE TABLE settings (
     updated_at DATETIME DEFAULT NULL,
     PRIMARY KEY (skey)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE login_logs (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id INT UNSIGNED DEFAULT NULL,
+    username VARCHAR(120) DEFAULT NULL,
+    channel VARCHAR(20) DEFAULT NULL,
+    success TINYINT NOT NULL DEFAULT 0,
+    reason TEXT,
+    ip VARCHAR(64) DEFAULT NULL,
+    user_agent TEXT,
+    created_at DATETIME DEFAULT NULL,
+    PRIMARY KEY (id),
+    KEY idx_login_logs_username (username),
+    KEY idx_login_logs_channel (channel),
+    KEY idx_login_logs_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE call_recordings (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    customer_id INT UNSIGNED DEFAULT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    call_id VARCHAR(120) DEFAULT NULL,
+    phone VARCHAR(30) DEFAULT NULL,
+    direction VARCHAR(20) NOT NULL DEFAULT 'outbound',
+    call_time DATETIME NOT NULL,
+    duration INT NOT NULL DEFAULT 0,
+    file_path TEXT NOT NULL,
+    file_size INT NOT NULL DEFAULT 0,
+    mime_type VARCHAR(120) DEFAULT NULL,
+    transcript TEXT,
+    analysis TEXT,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    error TEXT,
+    followup_id INT UNSIGNED DEFAULT NULL,
+    created_at DATETIME DEFAULT NULL,
+    updated_at DATETIME DEFAULT NULL,
+    PRIMARY KEY (id),
+    KEY idx_call_recordings_customer (customer_id),
+    KEY idx_call_recordings_user (user_id),
+    KEY idx_call_recordings_status (status),
+    KEY idx_call_recordings_phone (phone),
+    KEY idx_call_recordings_call_id (call_id),
+    KEY idx_call_recordings_time (call_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

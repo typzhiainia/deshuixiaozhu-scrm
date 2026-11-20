@@ -241,6 +241,36 @@ $errors      = take_errors();
                 <?php endif; ?>
             </div>
         </div>
+        <div class="kit-card">
+            <div class="kit-card-head">
+                <span>通话录音</span>
+                <div class="kit-spacer"></div>
+                <span class="kit-tag"><?= count($recordings) ?> 条</span>
+            </div>
+            <div class="kit-card-body kit-tight">
+                <?php if (!$recordings): ?>
+                    <div class="kit-text-muted" style="font-size:13px">暂无通话录音</div>
+                <?php else: ?>
+                    <?php foreach ($recordings as $rec): ?>
+                        <div class="kit-item kit-neutral" style="margin-bottom:12px">
+                            <div class="kit-head">
+                                <span class="kit-who"><?= e($rec['phone'] ?: '未知号码') ?></span>
+                                <span class="kit-tag"><?= e($rec['direction'] === 'inbound' ? '呼入' : '呼出') ?></span>
+                                <div class="kit-spacer"></div>
+                                <span class="kit-when"><?= e(substr((string) $rec['call_time'], 0, 16)) ?></span>
+                            </div>
+                            <div class="kit-body" style="margin-top:8px">
+                                <audio controls preload="none" style="width:100%;height:32px"
+                                       src="<?= e(url('/recordings/' . $rec['id'] . '/audio')) ?>"></audio>
+                            </div>
+                            <div class="kit-when" style="margin-top:4px">
+                                <a href="<?= e(url('/recordings/' . $rec['id'])) ?>">查看详情 / 分析</a>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
+        </div>
     </div>
 
     <div>

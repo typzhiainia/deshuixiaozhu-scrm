@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\LoginLog;
+
 /**
  * 登录会话与当前用户
  */
@@ -90,28 +92,33 @@ class Auth
     /**
      * 校验账号密码；成功返回 null，失败返回错误信息
      */
-    public static function attempt(string $username, string $password): ?string
+    public static function attempt(string $username, string $password, string $channel = 'web'): ?string
     {
         if ($username === '' || $password === '') {
+            self::logAttempt($username, null, $channel, false, '请输入账号与密码');
             return '请输入账号与密码';
         }
 
         $user = Database::one('SELECT * FROM users WHERE username = ?', [$username]);
         if (!$user) {
+            self::logAttempt($username, null, $channel, false, '账号不存在或密码不正确');
             return '账号或密码不正确';
         }
 
         if (!empty($user['locked_until']) && strtotime((string) $user['locked_until']) > time()) {
             $minutes = max(1, (int) ceil((strtotime((string) $user['locked_until']) - time()) / 60));
+            self::logAttempt($username, (int) $user['id'], $channel, false, '账号已临时锁定');
             return '账号已被临时锁定，请 ' . $minutes . ' 分钟后再试';
         }
 
         if ((int) $user['status'] !== 1) {
+            self::logAttempt($username, (int) $user['id'], $channel, false, '账号已停用');
             return '账号已停用，请联系管理员';
         }
 
         if (!password_verify($password, (string) $user['password'])) {
             self::recordFailure($user);
+            self::logAttempt($username, (int) $user['id'], $channel, false, '密码错误');
             return '账号或密码不正确';
         }
 
@@ -122,8 +129,27 @@ class Auth
         ], 'id = ?', [(int) $user['id']]);
 
         self::login((int) $user['id']);
+        self::logAttempt($username, (int) $user['id'], $channel, true, null);
 
         return null;
+    }
+
+    /**
+     * 记录登录尝试结果（成功 / 失败）
+     */
+    private static function logAttempt(string $username, ?int $userId, string $channel, bool $success, ?string $reason): void
+    {
+        try {
+            LoginLog::record([
+                'username' => $username,
+                'user_id'  => $userId,
+                'channel'  => $channel,
+                'success'  => $success,
+                'reason'   => $reason,
+            ]);
+        } catch (\Throwable $e) {
+            // 日志失败不影响登录主流程
+        }
     }
 
     private static function recordFailure(array $user): void

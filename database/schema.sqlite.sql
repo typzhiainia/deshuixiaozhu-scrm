@@ -116,6 +116,40 @@ CREATE TABLE settings (
     updated_at TEXT
 );
 
+-- 通话录音：App 端上传，后台可查看并接入 AI 分析
+CREATE TABLE login_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    username TEXT,
+    channel TEXT,
+    success INTEGER NOT NULL DEFAULT 0,
+    reason TEXT,
+    ip TEXT,
+    user_agent TEXT,
+    created_at TEXT
+);
+
+CREATE TABLE call_recordings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_id INTEGER,
+    user_id INTEGER NOT NULL,
+    call_id TEXT,
+    phone TEXT,
+    direction TEXT NOT NULL DEFAULT 'outbound',
+    call_time TEXT NOT NULL,
+    duration INTEGER NOT NULL DEFAULT 0,
+    file_path TEXT NOT NULL,
+    file_size INTEGER NOT NULL DEFAULT 0,
+    mime_type TEXT,
+    transcript TEXT,
+    analysis TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    error TEXT,
+    followup_id INTEGER,
+    created_at TEXT,
+    updated_at TEXT
+);
+
 CREATE INDEX idx_customers_assigned ON customers (assigned_to);
 CREATE INDEX idx_customers_phone ON customers (phone);
 CREATE INDEX idx_customers_status ON customers (status);

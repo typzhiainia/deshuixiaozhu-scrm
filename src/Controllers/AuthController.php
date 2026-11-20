@@ -29,7 +29,7 @@ class AuthController extends Controller
         }
 
         $username = (string) input('username', '');
-        $error = Auth::attempt($username, (string) input('password', ''));
+        $error = Auth::attempt($username, (string) input('password', ''), 'web');
 
         if ($error !== null) {
             if (is_ajax()) {

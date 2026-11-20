@@ -284,6 +284,130 @@ class Schema
         }
     }
 
+    /**
+     * 通话录音表（App 端上传 + AI 分析）
+     *
+     * 与 settings 表一样采用幂等建表，老版本升级时自动补建。
+     */
+    public static function ensureCallRecordingsTable(): void
+    {
+        if (!self::columns('users')) {
+            return;   // 尚未安装
+        }
+
+        $sql = self::driver() === 'mysql'
+            ? 'CREATE TABLE IF NOT EXISTS call_recordings (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                customer_id INT UNSIGNED DEFAULT NULL,
+                user_id INT UNSIGNED NOT NULL,
+                call_id VARCHAR(120) DEFAULT NULL,
+                phone VARCHAR(30) DEFAULT NULL,
+                direction VARCHAR(20) NOT NULL DEFAULT \'outbound\',
+                call_time DATETIME NOT NULL,
+                duration INT NOT NULL DEFAULT 0,
+                file_path TEXT NOT NULL,
+                file_size INT NOT NULL DEFAULT 0,
+                mime_type VARCHAR(120) DEFAULT NULL,
+                transcript TEXT,
+                analysis TEXT,
+                status VARCHAR(20) NOT NULL DEFAULT \'pending\',
+                error TEXT,
+                followup_id INT UNSIGNED DEFAULT NULL,
+                created_at DATETIME DEFAULT NULL,
+                updated_at DATETIME DEFAULT NULL,
+                PRIMARY KEY (id),
+                KEY idx_call_recordings_customer (customer_id),
+                KEY idx_call_recordings_user (user_id),
+                KEY idx_call_recordings_status (status),
+                KEY idx_call_recordings_phone (phone),
+                KEY idx_call_recordings_call_id (call_id),
+                KEY idx_call_recordings_time (call_time)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'
+            : 'CREATE TABLE IF NOT EXISTS call_recordings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_id INTEGER,
+                user_id INTEGER NOT NULL,
+                call_id TEXT,
+                phone TEXT,
+                direction TEXT NOT NULL DEFAULT \'outbound\',
+                call_time TEXT NOT NULL,
+                duration INTEGER NOT NULL DEFAULT 0,
+                file_path TEXT NOT NULL,
+                file_size INTEGER NOT NULL DEFAULT 0,
+                mime_type TEXT,
+                transcript TEXT,
+                analysis TEXT,
+                status TEXT NOT NULL DEFAULT \'pending\',
+                error TEXT,
+                followup_id INTEGER,
+                created_at TEXT,
+                updated_at TEXT
+            )';
+
+        try {
+            Database::pdo()->exec($sql);
+            self::ensureIndexes('call_recordings', [
+                'idx_call_recordings_customer' => 'customer_id',
+                'idx_call_recordings_user'     => 'user_id',
+                'idx_call_recordings_status'   => 'status',
+                'idx_call_recordings_phone'    => 'phone',
+                'idx_call_recordings_call_id'  => 'call_id',
+                'idx_call_recordings_time'     => 'call_time',
+            ]);
+        } catch (\Throwable $e) {
+            // 并发建表等场景忽略，下个请求重试
+        }
+    }
+
+    /**
+     * 登录日志表（成功 / 失败、Web / App、IP、设备信息）
+     */
+    public static function ensureLoginLogsTable(): void
+    {
+        if (!self::columns('users')) {
+            return;
+        }
+
+        $sql = self::driver() === 'mysql'
+            ? 'CREATE TABLE IF NOT EXISTS login_logs (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                user_id INT UNSIGNED DEFAULT NULL,
+                username VARCHAR(120) DEFAULT NULL,
+                channel VARCHAR(20) DEFAULT NULL,
+                success TINYINT NOT NULL DEFAULT 0,
+                reason TEXT,
+                ip VARCHAR(64) DEFAULT NULL,
+                user_agent TEXT,
+                created_at DATETIME DEFAULT NULL,
+                PRIMARY KEY (id),
+                KEY idx_login_logs_username (username),
+                KEY idx_login_logs_channel (channel),
+                KEY idx_login_logs_created (created_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'
+            : 'CREATE TABLE IF NOT EXISTS login_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                username TEXT,
+                channel TEXT,
+                success INTEGER NOT NULL DEFAULT 0,
+                reason TEXT,
+                ip TEXT,
+                user_agent TEXT,
+                created_at TEXT
+            )';
+
+        try {
+            Database::pdo()->exec($sql);
+            self::ensureIndexes('login_logs', [
+                'idx_login_logs_username' => 'username',
+                'idx_login_logs_channel'  => 'channel',
+                'idx_login_logs_created'  => 'created_at',
+            ]);
+        } catch (\Throwable $e) {
+            // 并发建表等场景忽略
+        }
+    }
+
     private static function driver(): string
     {
         return (string) config('database.driver', 'sqlite');

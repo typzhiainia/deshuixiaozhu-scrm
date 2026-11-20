@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\CallRecording;
 use App\Models\Customer;
 use App\Models\Department;
 use App\Models\FollowUp;
@@ -131,6 +132,7 @@ class CustomerController extends Controller
             'title'       => '客资详情 · ' . $customer['name'],
             'customer'    => $customer,
             'followups'   => FollowUp::listByCustomer((int) $customer['id'], 200),
+            'recordings'  => CallRecording::listByCustomer((int) $customer['id'], 100),
             'logs'        => ActivityLog::customerLogs((int) $customer['id'], 100),
             'nextStatuses' => CustomerService::nextStatuses((string) $customer['status']),
         ]);
