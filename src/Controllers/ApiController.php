@@ -570,9 +570,9 @@ class ApiController extends Controller
         if (isset($filters['scope']) && !in_array($filters['scope'], ['default', 'mine', 'pool', 'stalled'], true)) {
             unset($filters['scope']);
         }
-        // 无公海可见权限时，scope=pool 回退到常规数据范围
+        // 无公海可见权限时，scope=pool 明确拒绝，避免调用方误把越权请求当成正常结果
         if (($filters['scope'] ?? '') === 'pool' && !Acl::canViewPool()) {
-            unset($filters['scope']);
+            $this->fail('您没有查看公海客资的权限', 403);
         }
 
         $page = max(1, (int) query_param('page', 1));

@@ -25,6 +25,23 @@ class CustomerController extends Controller
     ];
 
     /**
+     * 无公海可见权限时移除公海相关筛选（scope=pool / assigned_to=none），避免越权浏览公海客资
+     */
+    private static function stripPoolFilters(array $filters): array
+    {
+        if (Acl::canViewPool()) {
+            return $filters;
+        }
+        if (($filters['scope'] ?? '') === 'pool') {
+            unset($filters['scope']);
+        }
+        if (($filters['assigned_to'] ?? '') === 'none') {
+            unset($filters['assigned_to']);
+        }
+        return $filters;
+    }
+
+    /**
      * 客资列表（多条件筛选 + 分页）
      */
     public function index(): void
@@ -35,10 +52,7 @@ class CustomerController extends Controller
         if (isset($filters['scope']) && !in_array($filters['scope'], ['default', 'mine', 'pool', 'stalled'], true)) {
             unset($filters['scope']);
         }
-        // 无公海可见权限时，scope=pool 回退到常规数据范围，避免越权浏览公海客资
-        if (($filters['scope'] ?? '') === 'pool' && !Acl::canViewPool()) {
-            unset($filters['scope']);
-        }
+        $filters = self::stripPoolFilters($filters);
 
         $result = Customer::paginate($filters, $this->page(), $this->perPage());
 
@@ -452,7 +466,7 @@ class CustomerController extends Controller
     {
         Acl::authorize('customer.export');
 
-        $filters = $this->filters(self::FILTER_KEYS);
+        $filters = self::stripPoolFilters($this->filters(self::FILTER_KEYS));
         $rows = Customer::allForExport($filters, true, 5000);
 
         $statuses = config('business.statuses', []);

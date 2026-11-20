@@ -91,7 +91,7 @@ $summaryTotal = array_sum($statusSummary);
         <label>跟进人</label>
         <select class="kit-form-select" name="assigned_to" name="assigned_to">
             <option value="">全部</option>
-            <option value="none" <?= ($filters['assigned_to'] ?? '') === 'none' ? 'selected' : '' ?>>（未分配 / 公海）</option>
+            <?php if (\App\Support\Acl::canViewPool()): ?><option value="none" <?= ($filters['assigned_to'] ?? '') === 'none' ? 'selected' : '' ?>>（未分配 / 公海）</option><?php endif; ?>
             <?php foreach ($users as $id => $name): ?>
                 <option value="<?= (int) $id ?>" <?= (string) ($filters['assigned_to'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
             <?php endforeach; ?>
