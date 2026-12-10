@@ -95,6 +95,10 @@ class ReportController extends Controller
 
         $this->view('reports.index', [
             'title'         => '统计报表',
+            'extraScripts'  => [
+                'ui-kit/vendor/chart.umd.min.js',
+                'ui-kit/js/report-charts.js',
+            ],
             'filters'       => $filters,
             'range'         => $range,
             'total'         => $total,

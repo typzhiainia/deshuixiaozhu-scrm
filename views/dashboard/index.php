@@ -17,7 +17,7 @@ foreach ($sourceStats as $s) {
     <a class="kit-btn" href="<?= e(url('/customers', ['next_to' => today(), 'sort' => 'next_asc'])) ?>">待跟进清单</a>
 </div>
 
-<div class="kit-grid kit-grid-5" style="margin-bottom:18px">
+<div class="kit-grid kit-grid-5 kit-mb-4">
     <div class="kit-stat kit-primary">
         <div class="kit-label">客资总量</div>
         <div class="kit-value"><?= (int) $total ?></div>
@@ -152,7 +152,7 @@ foreach ($sourceStats as $s) {
             <div class="kit-card-head"><span>未跟进预警</span><div class="kit-spacer"></div><span class="kit-tag">超过 <?= (int) $stalledDays ?> 天</span></div>
             <div class="kit-card-body kit-tight">
                 <?php if (!$stalled): ?>
-                    <div class="kit-empty" style="padding:32px">全部客资均在有效跟进中 👍</div>
+                    <div class="kit-empty kit-empty--compact">全部客资均在有效跟进中 👍</div>
                 <?php else: ?>
                     <div class="kit-table-wrap">
                         <table class="kit-table">
@@ -182,12 +182,12 @@ foreach ($sourceStats as $s) {
                     <div class="kit-text-muted">暂无数据</div>
                 <?php else: ?>
                     <?php foreach ($sourceStats as $s): ?>
-                        <div class="kit-row-item" style="display:flex;align-items:center;gap:10px;padding:5px 0">
-                            <div style="width:82px;font-size:13px;color:#64748b"><?= e($s['grp'] ?: '未填写') ?></div>
-                            <div class="kit-progress" style="flex:1;height:8px;background:#f1f5f9;border-radius:99px;overflow:hidden">
-                                <i style="display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#a8c7fa,#1a73e8);width:<?= $maxSource > 0 ? round((int) $s['total'] / $maxSource * 100) : 0 ?>%"></i>
+                        <div class="kit-row-item kit-source-row">
+                            <div class="kit-source-label"><?= e($s['grp'] ?: '未填写') ?></div>
+                            <div class="kit-progress kit-progress-track">
+                                <i class="kit-progress-fill" style="width:<?= $maxSource > 0 ? round((int) $s['total'] / $maxSource * 100) : 0 ?>%"></i>
                             </div>
-                            <div class="kit-mono" style="width:40px;text-align:right;font-weight:600"><?= (int) $s['total'] ?></div>
+                            <div class="kit-mono kit-source-val"><?= (int) $s['total'] ?></div>
                         </div>
                     <?php endforeach; ?>
                 <?php endif; ?>
@@ -206,10 +206,10 @@ foreach ($sourceStats as $s) {
                                 <span class="kit-k">
                                     <?= e($o['real_name']) ?>
                                     <?php if ($o['department_name']): ?>
-                                        <span class="kit-text-muted" style="font-size:12px">· <?= e($o['department_name']) ?></span>
+                                        <span class="kit-text-muted kit-fs-caption">· <?= e($o['department_name']) ?></span>
                                     <?php endif; ?>
                                 </span>
-                                <span class="kit-v"><?= (int) $o['total'] ?> 条 <span class="kit-text-muted" style="font-weight:400">/ 跟进中 <?= (int) $o['active'] ?></span></span>
+                                <span class="kit-v"><?= (int) $o['total'] ?> 条 <span class="kit-text-muted kit-fw-normal">/ 跟进中 <?= (int) $o['active'] ?></span></span>
                             </div>
                         <?php endforeach; ?>
                     </div>

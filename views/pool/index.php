@@ -12,7 +12,7 @@ $baseQuery = query_string($filters);
     <span class="kit-tag">共 <?= (int) $total ?> 条</span>
 </div>
 
-<div class="kit-grid kit-grid-4" style="margin-bottom:16px" data-list-chips>
+<div class="kit-grid kit-grid-4 kit-mb-4" data-list-chips>
     <div class="kit-stat kit-primary">
         <div class="kit-label">公海客资</div>
         <div class="kit-value"><?= (int) $total ?></div>
@@ -39,23 +39,23 @@ $baseQuery = query_string($filters);
     <div class="kit-card">
         <div class="kit-card-head">批量领取</div>
         <div class="kit-card-body">
-            <form method="post" action="<?= e(url('/pool/claim-batch')) ?>" class="kit-d-flex kit-align-center kit-gap-2 kit-flex-wrap" style="gap:10px;align-items:flex-end" data-ajax="list">
+            <form method="post" action="<?= e(url('/pool/claim-batch')) ?>" class="kit-d-flex kit-align-center kit-gap-2 kit-flex-wrap kit-gap-3 kit-align-end" data-ajax="list">
                 <?= csrf_field() ?>
-                <div class="kit-form-group" style="min-width:160px">
+                <div class="kit-form-group kit-min-w-160">
                     <label>领取优先级</label>
-                    <select class="kit-form-select" name="priority" name="priority">
+                    <select class="kit-form-select" name="priority">
                         <option value="">不限</option>
                         <?php foreach ($options['priorities'] as $key => $meta): ?>
                             <option value="<?= e($key) ?>"><?= e($meta['label']) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="kit-form-group" style="min-width:120px">
+                <div class="kit-form-group kit-min-w-120">
                     <label>领取数量</label>
-                    <input class="kit-form-control" type="number" name="count" value="5" min="1" max="20" type="number" name="count" value="5" min="1" max="20">
+                    <input class="kit-form-control" type="number" name="count" value="5" min="1" max="20">
                 </div>
                 <button class="kit-btn kit-btn-primary" type="submit">一键领取</button>
-                <div class="kit-text-muted" style="font-size:12.5px;padding-bottom:8px">
+                <div class="kit-text-muted kit-fs-label kit-pb-2">
                     按「当前筛选条件的优先级」批量领取，今日剩余可领取
                     <strong><?= max(0, (int) $claimLimit - (int) $claimedToday) ?></strong> 条
                 </div>
@@ -67,11 +67,11 @@ $baseQuery = query_string($filters);
 <form class="kit-filter-bar" method="get" action="<?= e(url('/pool')) ?>" data-autosubmit>
     <div class="kit-f-item kit-grow">
         <label>关键字</label>
-        <input class="kit-form-control" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司">
+        <input class="kit-form-control" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="客户姓名 / 电话 / 公司">
     </div>
     <div class="kit-f-item">
         <label>优先级</label>
-        <select class="kit-form-select" name="priority" name="priority">
+        <select class="kit-form-select" name="priority">
             <option value="">全部</option>
             <?php foreach ($options['priorities'] as $key => $meta): ?>
                 <option value="<?= e($key) ?>" <?= ($filters['priority'] ?? '') === $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -80,7 +80,7 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>渠道来源</label>
-        <select class="kit-form-select" name="source" name="source">
+        <select class="kit-form-select" name="source">
             <option value="">全部</option>
             <?php foreach ($options['channels'] as $channel): ?>
                 <option value="<?= e($channel) ?>" <?= ($filters['source'] ?? '') === $channel ? 'selected' : '' ?>><?= e($channel) ?></option>
@@ -89,7 +89,7 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>客户意向</label>
-        <select class="kit-form-select" name="intent" name="intent">
+        <select class="kit-form-select" name="intent">
             <option value="">全部</option>
             <?php foreach ($options['intents'] as $key => $meta): ?>
                 <option value="<?= e($key) ?>" <?= ($filters['intent'] ?? '') === $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -98,11 +98,11 @@ $baseQuery = query_string($filters);
     </div>
     <div class="kit-f-item">
         <label>释放日期起</label>
-        <input class="kit-form-control" type="date" name="created_from" value="<?= e($filters['created_from'] ?? '') ?>" type="date" name="created_from" value="<?= e($filters['created_from'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="created_from" value="<?= e($filters['created_from'] ?? '') ?>">
     </div>
     <div class="kit-f-item">
         <label>释放日期止</label>
-        <input class="kit-form-control" type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>" type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="created_to" value="<?= e($filters['created_to'] ?? '') ?>">
     </div>
     <div class="kit-f-actions">
         <button type="submit" class="kit-btn kit-visually-hidden">查询</button>
@@ -148,7 +148,7 @@ $baseQuery = query_string($filters);
                                     <a class="kit-btn kit-btn-sm" href="<?= e(url('/customers/' . $row['id'])) ?>">详情</a>
                                     <?php if ($canClaim): ?>
                                         <form method="post" action="<?= e(url('/customers/' . $row['id'] . '/claim')) ?>"
-                                              style="margin:0" data-ajax="list">
+                                              class="kit-m-0" data-ajax="list">
                                             <?= csrf_field() ?>
                                             <button class="kit-btn kit-btn-sm kit-btn-primary" type="submit">领取</button>
                                         </form>

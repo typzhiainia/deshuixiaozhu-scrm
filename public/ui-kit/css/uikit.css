@@ -1808,4 +1808,208 @@ details.kit-inline-form summary::-webkit-details-marker { display: none; }
     .kit-px-lg-6 { padding-inline: var(--kit-sp-6) !important; }
 }
 
+
+/* ============================================================
+   12. 视觉质感增强与收拢后的语义工具类（v1.1）
+   ============================================================ */
+
+/* --- 顶栏与侧栏细腻层次 --- */
+.kit-app-sidebar {
+    background: var(--kit-panel);
+    border-right: 1px solid var(--kit-border-soft);
+}
+.kit-app-topbar {
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--kit-border-soft);
+}
+.kit-nav-item {
+    transition: background-color .16s ease, color .16s ease;
+}
+.kit-nav-item.is-active {
+    font-weight: 600;
+}
+
+/* --- 卡片、筛选栏与统计卡质感升级 --- */
+.kit-card,
+.kit-filter-bar {
+    border: 1px solid var(--kit-border-soft);
+    box-shadow: var(--kit-shadow-1);
+}
+.kit-card-head {
+    background: linear-gradient(180deg, #ffffff 0%, var(--kit-panel-sunken) 100%);
+    border-bottom: 1px solid var(--kit-border-soft);
+}
+.kit-stat {
+    border: 1px solid var(--kit-border-soft);
+    box-shadow: var(--kit-shadow-1);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.kit-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--kit-shadow-2);
+    border-color: var(--kit-border);
+}
+.kit-stat .kit-value {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
+.kit-table thead th {
+    background: var(--kit-panel-sunken);
+    color: var(--kit-text-soft);
+    font-weight: 600;
+}
+.kit-table tbody tr {
+    transition: background-color .14s ease;
+}
+.kit-table tbody tr:hover {
+    background-color: var(--kit-primary-soft);
+}
+.kit-mono {
+    font-variant-numeric: tabular-nums;
+}
+
+/* --- 报表 Chart.js 画布容器与图例 --- */
+.kit-chart-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 17.5rem;
+}
+.kit-chart-canvas-wrap--sm {
+    height: 14.5rem;
+}
+.kit-chart-canvas-wrap canvas {
+    width: 100% !important;
+    height: 100% !important;
+}
+.kit-chart-fallback {
+    margin-top: var(--kit-sp-2);
+}
+.is-chartjs-ready .kit-chart-fallback {
+    display: none;
+}
+.kit-legend-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 2px;
+    vertical-align: middle;
+}
+.kit-legend-dot--created { background: var(--kit-chart-created); }
+.kit-legend-dot--deal { background: var(--kit-chart-deal); }
+.kit-legend-dot--ma { background: var(--kit-chart-ma); }
+.kit-chart-axis-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kit-sp-2);
+    font-size: var(--kit-fs-overline);
+    color: var(--kit-chart-axis);
+    margin-top: 0.375rem;
+}
+
+/* --- 收拢后的业务组件类（替代模板内联样式） --- */
+.kit-toolbar-bar {
+    padding: 0.625rem 1.125rem;
+    display: flex;
+    gap: var(--kit-sp-2);
+    flex-wrap: wrap;
+    align-items: center;
+}
+.kit-source-row {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.3125rem 0;
+}
+.kit-source-label {
+    width: 5.125rem;
+    font-size: var(--kit-fs-sub);
+    color: var(--kit-text-mute);
+    flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.kit-source-val {
+    width: 2.5rem;
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.kit-progress-track {
+    flex: 1;
+    height: 0.5rem;
+    background: var(--kit-chart-track);
+    border-radius: var(--kit-radius-pill);
+    overflow: hidden;
+}
+.kit-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: var(--kit-radius-pill);
+    background: linear-gradient(90deg, var(--kit-chart-created), var(--kit-chart-deal));
+    transition: width .35s ease;
+}
+.kit-progress-fill--success {
+    background: linear-gradient(90deg, var(--kit-chart-success-start), var(--kit-chart-success-end));
+}
+.kit-rate-val {
+    width: 2.875rem;
+    text-align: right;
+}
+.kit-scroll-y {
+    max-height: 22.5rem;
+    overflow: auto;
+}
+.kit-scroll-y--lg {
+    max-height: 26.25rem;
+    overflow: auto;
+}
+.kit-empty--compact {
+    padding: var(--kit-sp-6);
+}
+.kit-audio {
+    width: 100%;
+    height: 2rem;
+}
+.kit-error-code {
+    font-size: 2.75rem;
+    font-weight: 700;
+    color: var(--kit-border);
+    letter-spacing: -0.05em;
+    line-height: 1.1;
+}
+.kit-error-title {
+    font-size: var(--kit-fs-heading);
+    margin: 0.375rem 0 0.625rem;
+}
+.kit-install-check-item {
+    padding: 0.1875rem 0;
+    color: var(--kit-text-soft);
+    font-size: var(--kit-fs-control);
+}
+
+/* --- 常用尺寸 / 排版微调工具类 --- */
+.kit-d-inline { display: inline !important; }
+.kit-pre-wrap { white-space: pre-wrap !important; }
+.kit-fs-caption { font-size: var(--kit-fs-caption) !important; }
+.kit-fs-label { font-size: var(--kit-fs-label) !important; }
+.kit-fs-sub { font-size: var(--kit-fs-sub) !important; }
+.kit-fw-normal { font-weight: 400 !important; }
+.kit-w-auto { width: auto !important; }
+.kit-w-check { width: 2.25rem !important; }
+.kit-w-180 { width: 11.25rem !important; }
+.kit-w-70p { width: 70% !important; }
+.kit-min-w-120 { min-width: 7.5rem !important; }
+.kit-min-w-160 { min-width: 10rem !important; }
+.kit-min-w-260 { min-width: 16.25rem !important; }
+.kit-max-w-520 { max-width: 32.5rem !important; }
+.kit-max-w-640 { max-width: 40rem !important; }
+.kit-ml-2 { margin-left: 0.625rem !important; }
+.kit-pb-2 { padding-bottom: var(--kit-sp-2) !important; }
+.kit-gap-15 { gap: 0.375rem !important; }
+.kit-align-end { align-items: flex-end !important; }
+
 } /* @layer kit —— 整库结束 */

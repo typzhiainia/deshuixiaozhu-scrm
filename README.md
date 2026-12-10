@@ -152,7 +152,7 @@ crontab -e
 │   ├── auto-recycle.php     # 自动回收定时任务
 │   └── analyze-recordings.php # 批量处理待分析的通话录音
 ├── docs/
-│   └── ui-guide.md          # UI 套件使用指南（把 app.css / app.js 用到别的项目）
+│   └── ui-guide.md          # UIKit 使用指南（设计令牌 / 组件类名 / 交互增强与报表图表）
 ├── data/                    # 号段归属地数据（构建产物，运行时只读）
 │   ├── phone_codes.php      #   省份 / 城市 / 运营商字典
 │   └── phone_area.dat       #   号段索引，定长记录 + 二分查找
@@ -166,10 +166,12 @@ crontab -e
 │   ├── index.php
 │   ├── router.php           # PHP 内置服务器路由
 │   ├── .htaccess
-│   ├── ui-kit/              # 独立 UI 样式库 + 纯静态组件预览页（可整包搬运到别的项目）
-│   └── assets/
-│       ├── css/app.css       # 业务样式；设计令牌来自 ui-kit/css/tokens.css
-│       └── js/app.js        # 前端交互增强（无刷新提交 / Toast / 确认弹窗）
+│   └── ui-kit/              # 独立 UI 套件 + 纯静态组件预览页（可整包搬运到别的项目）
+│       ├── css/tokens.css   # 设计令牌（色彩 / 字阶 / 间距 / 阴影 / 图表变量）
+│       ├── css/uikit.css    # 组件与工具类样式（@layer kit + kit- 前缀隔离）
+│       ├── js/uikit.js      # 前端渐进增强（无刷新提交 / Toast / 弹窗 / 局部刷新）
+│       ├── js/report-charts.js # 统计报表 Chart.js 交互图表与 PNG 导出
+│       └── vendor/chart.umd.min.js # 本地离线版 Chart.js（零 CDN 依赖）
 ├── routes/web.php           # 路由定义
 ├── src/
 │   ├── bootstrap.php        # 引导与自动加载
@@ -315,7 +317,7 @@ crontab -e
 
 ## 十、前端交互增强
 
-`public/assets/js/app.js` 是一层**渐进增强**脚本，不依赖任何前端框架，脚本失效时页面自动回退为传统整页提交，功能不受影响。后端仅需识别 `X-Requested-With` / `Accept: application/json` 即返回 JSON 指令。
+`public/ui-kit/js/uikit.js` 是一层**渐进增强**脚本，不依赖任何前端框架，脚本失效时页面自动回退为传统整页提交，功能不受影响。后端仅需识别 `X-Requested-With` / `Accept: application/json` 即返回 JSON 指令。
 
 页面上的声明式用法：
 
@@ -328,7 +330,8 @@ crontab -e
 | `<form data-confirm="文案">` | 使用自定义确认弹窗替代原生 `confirm`，也可写在提交按钮上 |
 | `<form data-autosubmit>` | 筛选表单，条件变化即自动查询（关键字防抖 520ms） |
 | `data-list-head` / `data-list-chips` / `data-list-results` | 声明可局部替换的列表区域 |
-| `data-chart` + `.chart-hit` | 图表数据点：鼠标悬停或键盘聚焦时显示数值浮层 |
+| `data-chart` + `.kit-chart-hit` | 纯 CSS/SVG 图表数据点：鼠标悬停或键盘聚焦时显示数值浮层 |
+| `data-report-chart` + `data-export-chart` | 报表页 Chart.js 交互图表（支持局部刷新重绘与一键导出 PNG） |
 
 配套的交互反馈包括：顶部加载进度条、右下角 Toast 轻提示（跨页面跳转的提示会先暂存再弹出）、提交按钮 loading 状态、校验失败抖动、以及被替换区域的淡入过渡。筛选条件变化使用 `replaceState` 覆盖历史记录，翻页才产生新的历史记录，避免"后退"需要连按多次。
 

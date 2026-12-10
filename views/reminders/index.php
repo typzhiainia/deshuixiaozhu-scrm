@@ -116,7 +116,7 @@
             </div>
             <div class="kit-card-body kit-tight">
                 <?php if (!$stalled): ?>
-                    <div class="kit-empty" style="padding:32px">全部客资均在有效跟进中 👍</div>
+                    <div class="kit-empty kit-empty--compact">全部客资均在有效跟进中 👍</div>
                 <?php else: ?>
                     <div class="kit-table-wrap">
                         <table class="kit-table">

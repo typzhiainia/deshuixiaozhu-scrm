@@ -41,20 +41,20 @@ $err = static fn(string $field) => $errors[$field] ?? '';
                 </div>
                 <div class="kit-form-group">
                     <label>员工姓名 <span class="kit-req">*</span></label>
-                    <input class="kit-form-control <?= $err('real_name') ? 'has-error' : '' ?>"
+                    <input class="kit-form-control <?= $err('real_name') ? 'is-invalid' : '' ?>"
                            type="text" name="real_name" value="<?= e($val('real_name')) ?>" required maxlength="30">
                     <?php if ($err('real_name')): ?><div class="kit-form-error"><?= e($err('real_name')) ?></div><?php endif; ?>
                 </div>
                 <div class="kit-form-group">
                     <label>重置密码</label>
-                    <input class="kit-form-control <?= $err('password') ? 'has-error' : '' ?>"
+                    <input class="kit-form-control <?= $err('password') ? 'is-invalid' : '' ?>"
                            type="password" name="password" placeholder="留空则不修改" autocomplete="new-password">
                     <div class="kit-chart-tip">至少 <?= (int) config('security.password_min', 6) ?> 位</div>
                     <?php if ($err('password')): ?><div class="kit-form-error"><?= e($err('password')) ?></div><?php endif; ?>
                 </div>
                 <div class="kit-form-group">
                     <label>所属角色 <span class="kit-req">*</span></label>
-                    <select class="kit-form-select <?= $err('role_id') ? 'has-error' : '' ?>" name="role_id" required>
+                    <select class="kit-form-select <?= $err('role_id') ? 'is-invalid' : '' ?>" name="role_id" required>
                         <?php foreach ($roles as $id => $name): ?>
                             <option value="<?= (int) $id ?>" <?= (string) $val('role_id') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
                         <?php endforeach; ?>
@@ -97,13 +97,13 @@ $err = static fn(string $field) => $errors[$field] ?? '';
             <div class="kit-form-grid">
                 <div class="kit-form-group">
                     <label>手机号</label>
-                    <input class="kit-form-control <?= $err('phone') ? 'has-error' : '' ?>"
+                    <input class="kit-form-control <?= $err('phone') ? 'is-invalid' : '' ?>"
                            type="text" name="phone" value="<?= e($val('phone')) ?>" maxlength="20">
                     <?php if ($err('phone')): ?><div class="kit-form-error"><?= e($err('phone')) ?></div><?php endif; ?>
                 </div>
                 <div class="kit-form-group">
                     <label>邮箱</label>
-                    <input class="kit-form-control <?= $err('email') ? 'has-error' : '' ?>"
+                    <input class="kit-form-control <?= $err('email') ? 'is-invalid' : '' ?>"
                            type="email" name="email" value="<?= e($val('email')) ?>" maxlength="100">
                     <?php if ($err('email')): ?><div class="kit-form-error"><?= e($err('email')) ?></div><?php endif; ?>
                 </div>

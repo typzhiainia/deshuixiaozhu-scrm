@@ -118,7 +118,7 @@ $directionLabels = ['inbound' => '呼入', 'outbound' => '呼出'];
                                 <?= sprintf('%02d:%02d', intdiv($duration, 60), $duration % 60) ?>
                             </td>
                             <td class="kit-nowrap"><?= \App\Models\CallRecording::statusBadge($row['status']) ?></td>
-                            <td class="kit-col-grow" style="min-width:260px">
+                            <td class="kit-col-grow kit-min-w-260">
                                 <?= e(str_limit($analysis['summary'] ?? ($row['transcript'] ?: '—'), 120)) ?>
                             </td>
                             <td class="kit-nowrap"><?= e($row['user_name'] ?? '—') ?></td>

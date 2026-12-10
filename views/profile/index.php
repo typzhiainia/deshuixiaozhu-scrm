@@ -14,7 +14,7 @@ $permLabels  = \App\Support\Acl::allPermissions();
     <div class="kit-alert kit-alert-error"><?= e(implode('；', $errors)) ?></div>
 <?php endif; ?>
 
-<div class="kit-grid kit-grid-4" style="margin-bottom:16px">
+<div class="kit-grid kit-grid-4 kit-mb-4">
     <div class="kit-stat kit-primary"><div class="kit-label">我的客资</div><div class="kit-value"><?= (int) $stats['total'] ?></div><div class="kit-hint">进行中 <?= (int) $stats['following'] ?> 条</div></div>
     <div class="kit-stat kit-success"><div class="kit-label">成交客资</div><div class="kit-value"><?= (int) $stats['deal'] ?></div><div class="kit-hint">转化率 <?= $stats['total'] > 0 ? round($stats['deal'] / $stats['total'] * 100, 1) : 0 ?>%</div></div>
     <div class="kit-stat kit-violet"><div class="kit-label">累计跟进</div><div class="kit-value"><?= (int) $stats['followups'] ?></div><div class="kit-hint">今日 <?= (int) $stats['today'] ?> 条</div></div>
@@ -31,20 +31,20 @@ $permLabels  = \App\Support\Acl::allPermissions();
                     <div class="kit-form-grid">
                         <div class="kit-form-group">
                             <label>登录账号</label>
-                            <input class="kit-form-control" type="text" value="<?= e($user['username']) ?>" disabled type="text" value="<?= e($user['username']) ?>" disabled>
+                            <input class="kit-form-control" type="text" value="<?= e($user['username']) ?>" disabled>
                             <div class="kit-chart-tip">账号由管理员分配，不可修改</div>
                         </div>
                         <div class="kit-form-group">
                             <label>姓名 <span class="kit-req">*</span></label>
-                            <input class="kit-form-control" type="text" name="real_name" value="<?= e($user['real_name']) ?>" required maxlength="30" type="text" name="real_name" value="<?= e($user['real_name']) ?>" required maxlength="30">
+                            <input class="kit-form-control" type="text" name="real_name" value="<?= e($user['real_name']) ?>" required maxlength="30">
                         </div>
                         <div class="kit-form-group">
                             <label>手机号</label>
-                            <input class="kit-form-control" type="text" name="phone" value="<?= e($user['phone']) ?>" maxlength="20" type="text" name="phone" value="<?= e($user['phone']) ?>" maxlength="20">
+                            <input class="kit-form-control" type="text" name="phone" value="<?= e($user['phone']) ?>" maxlength="20">
                         </div>
                         <div class="kit-form-group">
                             <label>邮箱</label>
-                            <input class="kit-form-control" type="email" name="email" value="<?= e($user['email']) ?>" maxlength="100" type="email" name="email" value="<?= e($user['email']) ?>" maxlength="100">
+                            <input class="kit-form-control" type="email" name="email" value="<?= e($user['email']) ?>" maxlength="100">
                         </div>
                     </div>
                     <button class="kit-btn kit-btn-primary kit-mt-4" type="submit">保存资料</button>
@@ -60,19 +60,19 @@ $permLabels  = \App\Support\Acl::allPermissions();
                     <div class="kit-form-grid">
                         <div class="kit-form-group kit-full">
                             <label>原密码 <span class="kit-req">*</span></label>
-                            <input class="kit-form-control" type="password" name="old_password" required autocomplete="current-password" type="password" name="old_password" required autocomplete="current-password">
+                            <input class="kit-form-control" type="password" name="old_password" required autocomplete="current-password">
                         </div>
                         <div class="kit-form-group">
                             <label>新密码 <span class="kit-req">*</span></label>
-                            <input class="kit-form-control" type="password" name="password" required minlength="6" autocomplete="new-password" type="password" name="password" required minlength="6" autocomplete="new-password">
+                            <input class="kit-form-control" type="password" name="password" required minlength="6" autocomplete="new-password">
                         </div>
                         <div class="kit-form-group">
                             <label>确认新密码 <span class="kit-req">*</span></label>
-                            <input class="kit-form-control" type="password" name="password_confirmation" required minlength="6" autocomplete="new-password" type="password" name="password_confirmation" required minlength="6" autocomplete="new-password">
+                            <input class="kit-form-control" type="password" name="password_confirmation" required minlength="6" autocomplete="new-password">
                         </div>
                     </div>
                     <button class="kit-btn kit-btn-primary kit-mt-4" type="submit">修改密码</button>
-                    <span class="kit-text-muted" style="font-size:12.5px;margin-left:10px">修改成功后需要重新登录</span>
+                    <span class="kit-text-muted kit-fs-label kit-ml-2">修改成功后需要重新登录</span>
                 </form>
             </div>
         </div>
@@ -90,9 +90,9 @@ $permLabels  = \App\Support\Acl::allPermissions();
                 </div>
                 <div class="kit-divider"></div>
                 <?php if (in_array('*', $permissions, true)): ?>
-                    <div class="kit-alert kit-alert-info" style="margin:0">超级管理员，拥有系统全部权限。</div>
+                    <div class="kit-alert kit-alert-info kit-m-0">超级管理员，拥有系统全部权限。</div>
                 <?php else: ?>
-                    <div class="kit-d-flex kit-align-center kit-gap-2 kit-flex-wrap" style="gap:6px">
+                    <div class="kit-d-flex kit-align-center kit-gap-2 kit-flex-wrap kit-gap-15">
                         <?php foreach ($permissions as $permission): ?>
                             <span class="kit-tag"><?= e($permLabels[$permission] ?? $permission) ?></span>
                         <?php endforeach; ?>

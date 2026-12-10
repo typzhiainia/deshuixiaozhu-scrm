@@ -16,7 +16,7 @@
  *   data-autosubmit                   筛选表单：条件改动即自动查询（关键字防抖）
  *   data-list-head / -chips / -results   可局部替换的列表区域
  *   data-area-province / -city / -group  省市级联下拉
- *   data-chart + .chart-hit           数据点悬停浮层
+ *   data-chart + .kit-chart-hit           数据点悬停浮层
  *   data-flash-alert                  服务端渲染的提示，收敛为 Toast
  *   data-check-all="选择器"            点击后批量勾选 / 取消匹配的复选框（全选本页）
  *   <a data-no-ajax>                  该链接不走局部刷新
@@ -47,7 +47,7 @@
     function progressStart() {
         if (!progressBar) {
             progressBar = doc.createElement('div');
-            progressBar.className = 'progress-top';
+            progressBar.className = 'kit-progress-top';
             progressBar.innerHTML = '<i></i>';
             doc.body.appendChild(progressBar);
         }
@@ -83,17 +83,17 @@
     };
 
     function toastHost() {
-        var host = doc.querySelector('.toast-host');
+        var host = doc.querySelector('.kit-toast-host');
         if (!host) {
             host = doc.createElement('div');
-            host.className = 'toast-host';
+            host.className = 'kit-toast-host';
             doc.body.appendChild(host);
         }
         return host;
     }
 
     function dismissToast(el) {
-        if (!el || el.classList.contains('out')) { return; }
+        if (!el || el.classList.contains('is-out')) { return; }
         el.classList.add('is-out');
         setTimeout(function () {
             if (el.parentNode) { el.parentNode.removeChild(el); }
@@ -104,14 +104,14 @@
         if (!message) { return; }
         type = type || 'info';
         var el = doc.createElement('div');
-        el.className = 'kit-kit-toast kit-toast-' + type;
+        el.className = 'kit-toast kit-toast-' + type;
         el.setAttribute('role', 'status');
-        el.innerHTML = '<span class="toast-icon"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">'
+        el.innerHTML = '<span class="kit-toast-icon"><svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">'
             + '<path d="' + (ICONS[type] || ICONS.info) + '"/></svg></span>'
-            + '<span class="toast-msg"></span>'
-            + '<span class="toast-close" role="button" aria-label="关闭">×</span>';
-        el.querySelector('.toast-msg').textContent = message;
-        el.querySelector('.toast-close').addEventListener('click', function () { dismissToast(el); });
+            + '<span class="kit-toast-msg"></span>'
+            + '<span class="kit-toast-close" role="button" aria-label="关闭">×</span>';
+        el.querySelector('.kit-toast-msg').textContent = message;
+        el.querySelector('.kit-toast-close').addEventListener('click', function () { dismissToast(el); });
         toastHost().appendChild(el);
         requestAnimationFrame(function () { el.classList.add('is-in'); });
         setTimeout(function () { dismissToast(el); }, timeout || (type === 'error' ? 5200 : 3000));
@@ -147,20 +147,20 @@
         options = options || {};
         return new Promise(function (resolve) {
             var mask = doc.createElement('div');
-            mask.className = 'modal-mask';
+            mask.className = 'kit-modal-mask';
             mask.innerHTML =
-                '<div class="modal" role="dialog" aria-modal="true">'
-                + '<div class="modal-title"></div>'
-                + '<div class="modal-body"></div>'
-                + '<div class="modal-foot">'
-                + '<button type="button" class="btn" data-act="cancel">取消</button>'
-                + '<button type="button" class="btn btn-primary" data-act="ok"></button>'
+                '<div class="kit-modal" role="dialog" aria-modal="true">'
+                + '<div class="kit-modal-title"></div>'
+                + '<div class="kit-modal-body"></div>'
+                + '<div class="kit-modal-foot">'
+                + '<button type="button" class="kit-btn" data-act="cancel">取消</button>'
+                + '<button type="button" class="kit-btn kit-btn-primary" data-act="ok"></button>'
                 + '</div></div>';
-            mask.querySelector('.modal-title').textContent = options.title || '操作确认';
-            mask.querySelector('.modal-body').textContent = message;
+            mask.querySelector('.kit-modal-title').textContent = options.title || '操作确认';
+            mask.querySelector('.kit-modal-body').textContent = message;
             var okBtn = mask.querySelector('[data-act="ok"]');
             okBtn.textContent = options.okText || '确定';
-            if (options.danger) { okBtn.className = 'btn btn-danger'; }
+            if (options.danger) { okBtn.className = 'kit-btn kit-btn-danger'; }
             doc.body.appendChild(mask);
             requestAnimationFrame(function () { mask.classList.add('is-in'); });
             okBtn.focus();
@@ -258,7 +258,9 @@
             });
             // 新换上的图表节点需要重新绑定悬停提示
             initCharts(doc);
+            initDropdowns(doc);
             syncFilterForm(url);
+            doc.dispatchEvent(new CustomEvent('uikit:list-refreshed', { detail: { url: url } }));
             // 翻页/切换视图产生新的历史记录；筛选条件变化只覆盖当前记录，
             // 避免边打字边堆叠历史，导致"后退"要按十几次
             if (options.replace) {
@@ -409,11 +411,11 @@
             el.classList.add('is-invalid');
 
             var box = doc.createElement('div');
-            box.className = 'form-error';
+            box.className = 'kit-form-error';
             box.setAttribute('data-field-error', '1');
             box.textContent = errors[name];
 
-            var holder = el.closest ? el.closest('.kit-kit-form-group') : null;
+            var holder = el.closest ? el.closest('.kit-form-group') : null;
             if (holder) {
                 holder.appendChild(box);
             } else if (el.insertAdjacentElement) {
@@ -442,7 +444,7 @@
      * 这样即使脚本没跑起来，鼠标悬停依然能看到数值。
      * ---------------------------------------------------------- */
     function positionChartTip(col) {
-        var tip = col.querySelector('.chart-tip');
+        var tip = col.querySelector('.kit-chart-tip');
         if (!tip || !tip.offsetWidth) { return; }
 
         var plot = col.closest ? col.closest('[data-chart]') : null;
@@ -471,7 +473,7 @@
 
     function initCharts(root) {
         var scope = root && root.querySelectorAll ? root : doc;
-        Array.prototype.forEach.call(scope.querySelectorAll('.chart-hit'), function (col) {
+        Array.prototype.forEach.call(scope.querySelectorAll('.kit-chart-hit'), function (col) {
             if (col.getAttribute('data-chart-bound') === '1') { return; }
             col.setAttribute('data-chart-bound', '1');
 
@@ -490,7 +492,7 @@
 
     /* 窗口尺寸变化时，正在展示的浮层要重新收敛位置 */
     window.addEventListener('resize', function () {
-        Array.prototype.forEach.call(doc.querySelectorAll('.chart-hit.is-active'), positionChartTip);
+        Array.prototype.forEach.call(doc.querySelectorAll('.kit-chart-hit.is-active'), positionChartTip);
     });
 
     /* ------------------------------------------------------------

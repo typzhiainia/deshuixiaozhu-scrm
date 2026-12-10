@@ -35,7 +35,7 @@ $errors      = take_errors();
         <a class="kit-btn kit-btn-primary" href="#followup-form">新增跟进</a>
     <?php endif; ?>
     <?php if ($canDelete): ?>
-        <form method="post" action="<?= e(url('/customers/' . $id . '/delete')) ?>" style="margin:0"
+        <form method="post" action="<?= e(url('/customers/' . $id . '/delete')) ?>" class="kit-m-0"
               data-confirm="确认删除该客资及其全部跟进记录？该操作不可恢复。"
               data-confirm-title="删除客资" data-confirm-ok="删除" data-confirm-danger>
             <?= csrf_field() ?>
@@ -59,7 +59,7 @@ $errors      = take_errors();
     <div class="kit-alert kit-alert-info">
         该客资位于公海池，尚未分配跟进人。
         <?php if ($canClaim): ?>
-            <form method="post" action="<?= e(url('/customers/' . $id . '/claim')) ?>" style="margin:0;display:inline"
+            <form method="post" action="<?= e(url('/customers/' . $id . '/claim')) ?>" class="kit-m-0 kit-d-inline"
                   data-ajax="list">
                 <?= csrf_field() ?>
                 <button class="kit-btn kit-btn-sm kit-btn-primary" type="submit">立即领取</button>
@@ -144,11 +144,11 @@ $errors      = take_errors();
                         <div class="kit-form-grid">
                             <div class="kit-form-group">
                                 <label>跟进时间</label>
-                                <input class="kit-form-control" type="datetime-local" name="follow_at" value="<?= e(date('Y-m-d\TH:i')) ?>" type="datetime-local" name="follow_at" value="<?= e(date('Y-m-d\TH:i')) ?>">
+                                <input class="kit-form-control" type="datetime-local" name="follow_at" value="<?= e(date('Y-m-d\TH:i')) ?>">
                             </div>
                             <div class="kit-form-group">
                                 <label>跟进方式</label>
-                                <select class="kit-form-select" name="follow_type" name="follow_type">
+                                <select class="kit-form-select" name="follow_type">
                                     <?php foreach ($options['followTypes'] as $type): ?>
                                         <option value="<?= e($type) ?>"><?= e($type) ?></option>
                                     <?php endforeach; ?>
@@ -156,7 +156,7 @@ $errors      = take_errors();
                             </div>
                             <div class="kit-form-group">
                                 <label>跟进后状态</label>
-                                <select class="kit-form-select" name="status_after" name="status_after">
+                                <select class="kit-form-select" name="status_after">
                                     <option value="">保持当前（<?= e(config('business.statuses.' . $customer['status'] . '.label', $customer['status'])) ?>）</option>
                                     <?php foreach ($nextStatuses as $key): ?>
                                         <option value="<?= e($key) ?>"><?= e(config('business.statuses.' . $key . '.label', $key)) ?></option>
@@ -165,7 +165,7 @@ $errors      = take_errors();
                             </div>
                             <div class="kit-form-group">
                                 <label>客户意向</label>
-                                <select class="kit-form-select" name="intent" name="intent">
+                                <select class="kit-form-select" name="intent">
                                     <option value="">不更新</option>
                                     <?php foreach ($options['intents'] as $key => $meta): ?>
                                         <option value="<?= e($key) ?>" <?= (string) $customer['intent'] === (string) $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -174,7 +174,7 @@ $errors      = take_errors();
                             </div>
                             <div class="kit-form-group">
                                 <label>渠道来源</label>
-                                <select class="kit-form-select" name="source" name="source">
+                                <select class="kit-form-select" name="source">
                                     <option value="">不更新</option>
                                     <?php foreach ($options['channels'] as $channel): ?>
                                         <option value="<?= e($channel) ?>" <?= (string) $customer['source'] === $channel ? 'selected' : '' ?>><?= e($channel) ?></option>
@@ -183,11 +183,11 @@ $errors      = take_errors();
                             </div>
                             <div class="kit-form-group">
                                 <label>下次跟进时间</label>
-                                <input class="kit-form-control" type="datetime-local" name="next_follow_at" type="datetime-local" name="next_follow_at">
+                                <input class="kit-form-control" type="datetime-local" name="next_follow_at">
                             </div>
                             <div class="kit-form-group kit-full">
                                 <label>跟进备注 <span class="kit-req">*</span></label>
-                                <textarea class="kit-form-control" name="content" required minlength="2" placeholder="记录本次沟通要点、客户反馈、下一步计划" name="content" required minlength="2" placeholder="记录本次沟通要点、客户反馈、下一步计划"></textarea>
+                                <textarea class="kit-form-control" name="content" required minlength="2" placeholder="记录本次沟通要点、客户反馈、下一步计划"></textarea>
                             </div>
                             <div class="kit-full">
                                 <button type="submit" class="kit-btn kit-btn-primary">保存跟进记录</button>
@@ -222,7 +222,7 @@ $errors      = take_errors();
                                     <div class="kit-spacer"></div>
                                     <span class="kit-when"><?= e(substr((string) $f['follow_at'], 0, 16)) ?> · <?= e(human_time($f['follow_at'])) ?></span>
                                     <?php if (\App\Support\Acl::can('followup.delete')): ?>
-                                        <form method="post" action="<?= e(url('/followups/' . $f['id'] . '/delete')) ?>" style="margin:0"
+                                        <form method="post" action="<?= e(url('/followups/' . $f['id'] . '/delete')) ?>" class="kit-m-0"
                                               data-ajax="list"
                                               data-confirm="确认删除该跟进记录？" data-confirm-title="删除跟进记录"
                                               data-confirm-ok="删除" data-confirm-danger>
@@ -233,7 +233,7 @@ $errors      = take_errors();
                                 </div>
                                 <div class="kit-body"><?= nl2br(e($f['content'])) ?></div>
                                 <?php if ($f['next_follow_at']): ?>
-                                    <div class="kit-when" style="margin-top:4px">下次跟进：<?= e(substr((string) $f['next_follow_at'], 0, 16)) ?></div>
+                                    <div class="kit-when kit-mt-1">下次跟进：<?= e(substr((string) $f['next_follow_at'], 0, 16)) ?></div>
                                 <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
@@ -249,21 +249,21 @@ $errors      = take_errors();
             </div>
             <div class="kit-card-body kit-tight">
                 <?php if (!$recordings): ?>
-                    <div class="kit-text-muted" style="font-size:13px">暂无通话录音</div>
+                    <div class="kit-text-muted kit-fs-sub">暂无通话录音</div>
                 <?php else: ?>
                     <?php foreach ($recordings as $rec): ?>
-                        <div class="kit-item kit-neutral" style="margin-bottom:12px">
+                        <div class="kit-item kit-neutral kit-mb-3">
                             <div class="kit-head">
                                 <span class="kit-who"><?= e($rec['phone'] ?: '未知号码') ?></span>
                                 <span class="kit-tag"><?= e($rec['direction'] === 'inbound' ? '呼入' : '呼出') ?></span>
                                 <div class="kit-spacer"></div>
                                 <span class="kit-when"><?= e(substr((string) $rec['call_time'], 0, 16)) ?></span>
                             </div>
-                            <div class="kit-body" style="margin-top:8px">
-                                <audio controls preload="none" style="width:100%;height:32px"
+                            <div class="kit-body kit-mt-2">
+                                <audio controls preload="none" class="kit-audio"
                                        src="<?= e(url('/recordings/' . $rec['id'] . '/audio')) ?>"></audio>
                             </div>
-                            <div class="kit-when" style="margin-top:4px">
+                            <div class="kit-when kit-mt-1">
                                 <a href="<?= e(url('/recordings/' . $rec['id'])) ?>">查看详情 / 分析</a>
                             </div>
                         </div>
@@ -278,13 +278,13 @@ $errors      = take_errors();
             <div class="kit-card-head"><span>客户状态流转</span></div>
             <div class="kit-card-body">
                 <?php if (!$nextStatuses): ?>
-                    <div class="kit-text-muted" style="font-size:13px">当前状态（<?= e(config('business.statuses.' . $customer['status'] . '.label', $customer['status'])) ?>）没有可用的流转方向。</div>
+                    <div class="kit-text-muted kit-fs-sub">当前状态（<?= e(config('business.statuses.' . $customer['status'] . '.label', $customer['status'])) ?>）没有可用的流转方向。</div>
                 <?php else: ?>
                     <form method="post" action="<?= e(url('/customers/' . $id . '/status')) ?>" data-ajax="list">
                         <?= csrf_field() ?>
                         <div class="kit-form-group">
                             <label>流转到</label>
-                            <select class="kit-form-select" name="status" required name="status" required>
+                            <select class="kit-form-select" name="status" required>
                                 <?php foreach ($nextStatuses as $key): ?>
                                     <option value="<?= e($key) ?>"><?= e(config('business.statuses.' . $key . '.label', $key)) ?></option>
                                 <?php endforeach; ?>
@@ -292,13 +292,12 @@ $errors      = take_errors();
                         </div>
                         <div class="kit-form-group kit-mt-4">
                             <label>流转说明</label>
-                            <input class="kit-form-control" type="text" name="remark" maxlength="200" placeholder="选填，如：客户已签约 / 客户明确拒绝" type="text" name="remark" maxlength="200" placeholder="选填，如：客户已签约 / 客户明确拒绝">
+                            <input class="kit-form-control" type="text" name="remark" maxlength="200" placeholder="选填，如：客户已签约 / 客户明确拒绝">
                         </div>
                         <?php if (in_array('deal', $nextStatuses, true)): ?>
                             <div class="kit-form-group">
                                 <label>成交金额（元）</label>
-                                <input class="kit-form-control" type="number" name="deal_amount" min="0" step="0.01"
-                                       placeholder="流转到已成交时填写，选填" type="number" name="deal_amount" min="0" step="0.01" placeholder="流转到已成交时填写，选填">
+                                <input class="kit-form-control" type="number" name="deal_amount" min="0" step="0.01" placeholder="流转到已成交时填写，选填">
                             </div>
                         <?php endif; ?>
                         <button class="kit-btn kit-btn-primary kit-btn-block kit-mt-4" type="submit">提交流转</button>
@@ -310,7 +309,7 @@ $errors      = take_errors();
                     <?= csrf_field() ?>
                     <div class="kit-form-group">
                         <label>优先级</label>
-                        <select class="kit-form-select" name="priority" onchange="this.form.submit()" name="priority" onchange="this.form.submit()">
+                        <select class="kit-form-select" name="priority" onchange="this.form.submit()">
                             <?php foreach ($options['priorities'] as $key => $meta): ?>
                                 <option value="<?= e($key) ?>" <?= (string) $customer['priority'] === (string) $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
                             <?php endforeach; ?>
@@ -330,7 +329,7 @@ $errors      = take_errors();
                         <?= csrf_field() ?>
                         <div class="kit-form-group">
                             <label>分配给</label>
-                            <select class="kit-form-select" name="assigned_to" required name="assigned_to" required>
+                            <select class="kit-form-select" name="assigned_to" required>
                                 <option value="">请选择员工</option>
                                 <?php foreach ($users as $uid => $uname): ?>
                                     <option value="<?= (int) $uid ?>" <?= (int) $customer['assigned_to'] === (int) $uid ? 'disabled' : '' ?>>
@@ -342,7 +341,7 @@ $errors      = take_errors();
                         </div>
                         <div class="kit-form-group kit-mt-4">
                             <label>分配说明</label>
-                            <input class="kit-form-control" type="text" name="reason" maxlength="200" placeholder="选填，会记录到流转日志" type="text" name="reason" maxlength="200" placeholder="选填，会记录到流转日志">
+                            <input class="kit-form-control" type="text" name="reason" maxlength="200" placeholder="选填，会记录到流转日志">
                         </div>
                         <button class="kit-btn kit-btn-primary kit-btn-block kit-mt-4" type="submit">确认<?= $isPool ? '分配' : '转交' ?></button>
                     </form>
@@ -360,7 +359,7 @@ $errors      = take_errors();
                         <?= csrf_field() ?>
                         <div class="kit-form-group">
                             <label>回收原因</label>
-                            <input class="kit-form-control" type="text" name="reason" maxlength="200" placeholder="如：员工离职 / 长期未跟进" type="text" name="reason" maxlength="200" placeholder="如：员工离职 / 长期未跟进">
+                            <input class="kit-form-control" type="text" name="reason" maxlength="200" placeholder="如：员工离职 / 长期未跟进">
                         </div>
                         <button class="kit-btn kit-btn-danger kit-btn-block kit-mt-4" type="submit">回收至公海池</button>
                     </form>
@@ -374,9 +373,9 @@ $errors      = take_errors();
                 <div class="kit-spacer"></div>
                 <span class="kit-tag"><?= count($logs) ?> 条</span>
             </div>
-            <div class="kit-card-body" style="max-height:420px;overflow:auto">
+            <div class="kit-card-body kit-scroll-y--lg">
                 <?php if (!$logs): ?>
-                    <div class="kit-text-muted" style="font-size:13px">暂无日志</div>
+                    <div class="kit-text-muted kit-fs-sub">暂无日志</div>
                 <?php else: ?>
                     <div class="kit-timeline">
                         <?php foreach ($logs as $log): ?>
@@ -386,7 +385,7 @@ $errors      = take_errors();
                                     <div class="kit-spacer"></div>
                                     <span class="kit-when"><?= e(substr((string) $log['created_at'], 0, 16)) ?></span>
                                 </div>
-                                <div class="kit-body" style="font-size:12.5px">
+                                <div class="kit-body kit-fs-label">
                                     操作人：<?= e($log['operator_name'] ?: '系统') ?>
                                     <?php if ($log['from_user_name'] || $log['to_user_name']): ?>
                                         <br>归属：<?= e($log['from_user_name'] ?: '公海池') ?> → <?= e($log['to_user_name'] ?: '公海池') ?>

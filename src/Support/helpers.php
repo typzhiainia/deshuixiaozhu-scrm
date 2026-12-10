@@ -141,6 +141,10 @@ if (!function_exists('view')) {
         $data['currentPath'] = current_path();
         $data['authUser']    = Auth::user();
 
+        if ($layout === 'layouts.app' && !array_key_exists('sidebarBadges', $data)) {
+            $data['sidebarBadges'] = \App\Services\NavigationService::sidebarBadges($data['authUser']);
+        }
+
         $content = render($template, $data);
 
         if ($layout === null) {

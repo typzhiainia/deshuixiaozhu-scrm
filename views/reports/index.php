@@ -26,15 +26,15 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
 <form class="kit-filter-bar" method="get" action="<?= e(url('/reports')) ?>" data-autosubmit>
     <div class="kit-f-item">
         <label>开始日期</label>
-        <input class="kit-form-control" type="date" name="created_from" value="<?= e($range['from']) ?>" type="date" name="created_from" value="<?= e($range['from']) ?>">
+        <input class="kit-form-control" type="date" name="created_from" value="<?= e($range['from']) ?>">
     </div>
     <div class="kit-f-item">
         <label>结束日期</label>
-        <input class="kit-form-control" type="date" name="created_to" value="<?= e($range['to']) ?>" type="date" name="created_to" value="<?= e($range['to']) ?>">
+        <input class="kit-form-control" type="date" name="created_to" value="<?= e($range['to']) ?>">
     </div>
     <div class="kit-f-item">
         <label>跟进人</label>
-        <select class="kit-form-select" name="assigned_to" name="assigned_to">
+        <select class="kit-form-select" name="assigned_to">
             <option value="">全部</option>
             <?php foreach ($users as $id => $name): ?>
                 <option value="<?= (int) $id ?>" <?= (string) ($filters['assigned_to'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -43,7 +43,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     </div>
     <div class="kit-f-item">
         <label>部门</label>
-        <select class="kit-form-select" name="department_id" name="department_id">
+        <select class="kit-form-select" name="department_id">
             <option value="">全部</option>
             <?php foreach ($departments as $id => $name): ?>
                 <option value="<?= (int) $id ?>" <?= (string) ($filters['department_id'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -52,7 +52,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     </div>
     <div class="kit-f-item">
         <label>渠道来源</label>
-        <select class="kit-form-select" name="source" name="source">
+        <select class="kit-form-select" name="source">
             <option value="">全部</option>
             <?php foreach ($channels as $channel): ?>
                 <option value="<?= e($channel) ?>" <?= ($filters['source'] ?? '') === $channel ? 'selected' : '' ?>><?= e($channel) ?></option>
@@ -61,7 +61,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     </div>
     <div class="kit-f-item">
         <label>客户意向</label>
-        <select class="kit-form-select" name="intent" name="intent">
+        <select class="kit-form-select" name="intent">
             <option value="">全部</option>
             <?php foreach ($intents as $key => $meta): ?>
                 <option value="<?= e($key) ?>" <?= ($filters['intent'] ?? '') === $key ? 'selected' : '' ?>><?= e($meta['label']) ?></option>
@@ -71,7 +71,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     <?php if ($provinceStats): ?>
         <div class="kit-f-item">
             <label>归属地省份</label>
-            <select class="kit-form-select" name="province" data-area-province name="province" data-area-province>
+            <select class="kit-form-select" name="province" data-area-province>
                 <option value="">全部</option>
                 <?php foreach (array_keys($provinceStats) as $province): ?>
                     <option value="<?= e($province) ?>" <?= ($filters['province'] ?? '') === (string) $province ? 'selected' : '' ?>><?= e($province) ?></option>
@@ -80,7 +80,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
         </div>
         <div class="kit-f-item">
             <label>归属地城市</label>
-            <select class="kit-form-select" name="city" data-area-city data-area-from="province" title="请先选择省份" name="city" data-area-city data-area-from="province" title="请先选择省份">
+            <select class="kit-form-select" name="city" data-area-city data-area-from="province" title="请先选择省份">
                 <option value="">全部</option>
                 <?php foreach ($cityStats as $province => $cities): ?>
                     <optgroup label="<?= e($province) ?>" data-area-group="<?= e($province) ?>">
@@ -101,7 +101,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
 </form>
 
 <div data-list-results>
-<div class="kit-grid kit-grid-5" style="margin-bottom:18px">
+<div class="kit-grid kit-grid-5 kit-mb-4">
     <div class="kit-stat kit-primary"><div class="kit-label">区间新增客资</div><div class="kit-value"><?= (int) $total ?></div><div class="kit-hint">已分配 <?= (int) $assignedCount ?> 条</div></div>
     <div class="kit-stat kit-success"><div class="kit-label">已成交</div><div class="kit-value"><?= (int) $dealCount ?></div><div class="kit-hint">转化率 <?= e($conversion) ?>%</div></div>
     <div class="kit-stat kit-violet"><div class="kit-label">意向客户</div><div class="kit-value"><?= (int) ($statusSummary['intent'] ?? 0) ?></div><div class="kit-hint">距成交一步之遥</div></div>
@@ -113,12 +113,13 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
     <div class="kit-card-head">
         <span>新增 / 成交趋势</span>
         <div class="kit-spacer"></div>
-        <span class="kit-tag"><span style="display:inline-block;width:8px;height:8px;background:#93c5fd;border-radius:2px"></span> 新增</span>
-        <span class="kit-tag"><span style="display:inline-block;width:8px;height:8px;background:#2563eb;border-radius:2px"></span> 成交</span>
+        <span class="kit-tag"><span class="kit-legend-dot kit-legend-dot--created"></span> 新增</span>
+        <span class="kit-tag"><span class="kit-legend-dot kit-legend-dot--deal"></span> 成交</span>
+        <button type="button" class="kit-btn kit-btn-sm" data-export-chart="overview">导出图片</button>
     </div>
     <div class="kit-card-body">
         <?php if ($trendNote !== ''): ?>
-            <div class="kit-text-muted" style="margin-bottom:10px"><?= e($trendNote) ?></div>
+            <div class="kit-text-muted kit-mb-2"><?= e($trendNote) ?></div>
         <?php endif; ?>
         <?php
         $hasTrend = false;
@@ -127,10 +128,15 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
         }
         ?>
         <?php if (!$trend || !$hasTrend): ?>
-            <div class="kit-empty" style="padding:34px">
+            <div class="kit-empty kit-empty--compact">
                 <div class="kit-big">📈</div>统计区间内暂无新增或成交记录，可调整日期范围查看
             </div>
         <?php else: ?>
+            <div class="kit-chart-canvas-wrap" data-report-chart="overview" data-export-name="新增与成交趋势_<?= e($range['from']) ?>_<?= e($range['to']) ?>">
+                <canvas aria-label="新增与成交趋势图"></canvas>
+                <script type="application/json" data-chart-payload><?= json_encode($trend, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+            </div>
+            <div class="kit-chart-fallback">
             <div class="kit-bar-chart" data-chart="overview">
                 <?php foreach ($trend as $t): ?>
                     <?php
@@ -150,9 +156,10 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
                     </div>
                 <?php endforeach; ?>
             </div>
-            <div class="kit-d-flex kit-align-center kit-gap-2" style="justify-content:space-between;font-size:11px;color:#94a3b8;margin-top:6px">
+            <div class="kit-chart-axis-row">
                 <span><?= e($trend[0]['date']) ?></span>
                 <span><?= e(end($trend)['date']) ?></span>
+            </div>
             </div>
         <?php endif; ?>
     </div>
@@ -187,13 +194,14 @@ $dealScopeLabel = $trendNote !== '' ? '近 ' . (int) $dealSummary['days'] . ' �
         <span>成交趋势</span>
         <div class="kit-spacer"></div>
         <span class="kit-badge kit-badge-<?= e($dirTone) ?>">趋势<?= e($dirLabel) ?></span>
+        <button type="button" class="kit-btn kit-btn-sm" data-export-chart="deal">导出图片</button>
     </div>
     <div class="kit-card-body">
         <?php if ($trendNote !== ''): ?>
-            <div class="kit-text-muted" style="margin-bottom:10px"><?= e($trendNote) ?></div>
+            <div class="kit-text-muted kit-mb-2"><?= e($trendNote) ?></div>
         <?php endif; ?>
         <?php if (!$dealTrend || !$hasDeal): ?>
-            <div class="kit-empty" style="padding:34px">
+            <div class="kit-empty kit-empty--compact">
                 <div class="kit-big">📊</div>统计区间内暂无成交记录，可调整日期范围查看
             </div>
         <?php else: ?>
@@ -210,6 +218,11 @@ $dealScopeLabel = $trendNote !== '' ? '近 ' . (int) $dealSummary['days'] . ' �
                 </div>
             </div>
 
+            <div class="kit-chart-canvas-wrap" data-report-chart="deal" data-export-name="成交趋势与7日均值_<?= e($range['from']) ?>_<?= e($range['to']) ?>">
+                <canvas aria-label="成交趋势与7日移动平均图"></canvas>
+                <script type="application/json" data-chart-payload><?= json_encode($dealTrend, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+            </div>
+            <div class="kit-chart-fallback">
             <div class="kit-trend-plot" data-chart="deal">
                 <?php if (count($maPoints) > 1): ?>
                     <svg class="kit-trend-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -248,6 +261,7 @@ $dealScopeLabel = $trendNote !== '' ? '近 ' . (int) $dealSummary['days'] . ' �
                 <span class="kit-legend"><i></i>7 日移动平均</span>
                 <span><?= e($dealTrend[$dealCount - 1]['date']) ?></span>
             </div>
+            </div>
         <?php endif; ?>
     </div>
 </div>
@@ -269,11 +283,21 @@ $dealScopeLabel = $trendNote !== '' ? '近 ' . (int) $dealSummary['days'] . ' �
     </div>
 
     <div class="kit-card">
-        <div class="kit-card-head"><span>渠道来源分析</span></div>
+        <div class="kit-card-head"><span>渠道来源分析</span><div class="kit-spacer"></div><button type="button" class="kit-btn kit-btn-sm" data-export-chart="source">导出图片</button></div>
         <div class="kit-card-body">
             <?php if (!$sourceStats): ?>
                 <div class="kit-text-muted">暂无数据</div>
             <?php else: ?>
+                <?php
+                $sourcePayload = array_map(static fn($s) => [
+                    'label' => (string) ($s['grp'] ?: '未填写'),
+                    'total' => (int) $s['total'],
+                ], $sourceStats);
+                ?>
+                <div class="kit-chart-canvas-wrap kit-chart-canvas-wrap--sm kit-mb-3" data-report-chart="source" data-export-name="渠道来源分析_<?= e($range['from']) ?>_<?= e($range['to']) ?>">
+                    <canvas aria-label="渠道来源分布图"></canvas>
+                    <script type="application/json" data-chart-payload><?= json_encode($sourcePayload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+                </div>
                 <div class="kit-table-wrap">
                     <table class="kit-table">
                         <thead><tr><th>渠道来源</th><th class="kit-nowrap">客资数</th><th class="kit-nowrap">占比</th></tr></thead>
@@ -355,7 +379,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
     <div class="kit-card-head">
         <span>客户号码归属地分布</span>
         <div class="kit-spacer"></div>
-        <span class="kit-text-muted" style="font-size:12.5px">按客户手机号号段自动识别，已识别 <?= (int) $areaIdentified ?> 条</span>
+        <span class="kit-text-muted kit-fs-label">按客户手机号号段自动识别，已识别 <?= (int) $areaIdentified ?> 条</span>
     </div>
     <div class="kit-card-body">
             <div class="kit-grid kit-grid-2">
@@ -416,7 +440,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
     <div class="kit-card-head">
         <span>部门业绩汇总</span>
         <div class="kit-spacer"></div>
-        <span class="kit-text-muted" style="font-size:12.5px">按客资归属部门聚合，与下方员工明细逐级对应</span>
+        <span class="kit-text-muted kit-fs-label">按客资归属部门聚合，与下方员工明细逐级对应</span>
     </div>
     <div class="kit-card-body kit-tight">
         <?php if (!$departmentStats): ?>
@@ -488,7 +512,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
     <div class="kit-card-head">
         <span>员工业绩排行</span>
         <div class="kit-spacer"></div>
-        <span class="kit-text-muted" style="font-size:12.5px">按成交数排序，部门取员工当前所属部门</span>
+        <span class="kit-text-muted kit-fs-label">按成交数排序，部门取员工当前所属部门</span>
     </div>
     <div class="kit-card-body kit-tight">
         <?php if (!$performance): ?>
@@ -506,7 +530,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
                         <th class="kit-nowrap">意向</th>
                         <th class="kit-nowrap">无效</th>
                         <th class="kit-nowrap">待跟进</th>
-                        <th class="kit-nowrap" style="min-width:160px">成交率</th>
+                        <th class="kit-nowrap kit-min-w-160">成交率</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -527,10 +551,10 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
                             <td class="kit-mono"><?= (int) $row['pending_count'] ?></td>
                             <td>
                                 <div class="kit-d-flex kit-align-center kit-gap-2">
-                                    <div class="kit-progress" style="flex:1;height:8px;background:#f1f5f9;border-radius:99px;overflow:hidden">
-                                        <i style="display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#34a853,#188038);width:<?= $rate ?>%"></i>
+                                    <div class="kit-progress-track">
+                                        <i class="kit-progress-fill kit-progress-fill--success" style="width:<?= $rate ?>%"></i>
                                     </div>
-                                    <span class="kit-mono" style="width:46px;text-align:right"><?= e($rate) ?>%</span>
+                                    <span class="kit-mono kit-rate-val"><?= e($rate) ?>%</span>
                                 </div>
                             </td>
                         </tr>
@@ -565,7 +589,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
         <div class="kit-card-head">
             <span>员工跟进量</span>
             <div class="kit-spacer"></div>
-            <span class="kit-text-muted" style="font-size:12px">按跟进记录的实际操作人统计</span>
+            <span class="kit-text-muted kit-fs-caption">按跟进记录的实际操作人统计</span>
         </div>
         <div class="kit-card-body">
             <div class="kit-kv-list">
@@ -593,7 +617,7 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
     </div>
     <div class="kit-card-body kit-tight">
         <?php if (!$stalledList): ?>
-            <div class="kit-empty" style="padding:34px">暂无需预警的客资 👍</div>
+            <div class="kit-empty kit-empty--compact">暂无需预警的客资 👍</div>
         <?php else: ?>
             <div class="kit-table-wrap">
                 <table class="kit-table">

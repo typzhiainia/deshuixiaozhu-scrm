@@ -21,13 +21,13 @@ $sentimentLabels = ['positive' => '积极', 'neutral' => '中性', 'negative' =>
     <?php endif; ?>
     <div class="kit-spacer"></div>
     <?php if ($canAnalyze): ?>
-        <form method="post" action="<?= e(url('/recordings/' . $recording['id'] . '/analyze')) ?>" style="margin:0" data-ajax="redirect">
+        <form method="post" action="<?= e(url('/recordings/' . $recording['id'] . '/analyze')) ?>" class="kit-m-0" data-ajax="redirect">
             <?= csrf_field() ?>
             <button class="kit-btn kit-btn-primary" type="submit">AI 分析</button>
         </form>
     <?php endif; ?>
     <?php if ($canDelete): ?>
-        <form method="post" action="<?= e(url('/recordings/' . $recording['id'] . '/delete')) ?>" style="margin:0"
+        <form method="post" action="<?= e(url('/recordings/' . $recording['id'] . '/delete')) ?>" class="kit-m-0"
               data-confirm="确认删除该录音？录音文件将一并删除。" data-confirm-title="删除录音"
               data-confirm-ok="删除" data-confirm-danger>
             <?= csrf_field() ?>
@@ -81,7 +81,7 @@ $sentimentLabels = ['positive' => '积极', 'neutral' => '中性', 'negative' =>
         <div class="kit-card">
             <div class="kit-card-head"><span>录音播放</span></div>
             <div class="kit-card-body">
-                <audio controls preload="none" style="width:100%"
+                <audio controls preload="none" class="kit-w-100"
                        src="<?= e(url('/recordings/' . $recording['id'] . '/audio')) ?>"></audio>
             </div>
         </div>
@@ -92,7 +92,7 @@ $sentimentLabels = ['positive' => '积极', 'neutral' => '中性', 'negative' =>
                 <?php if (empty($recording['transcript'])): ?>
                     <div class="kit-text-muted">暂无转写文本，可通过 App 端接口推送 transcript 后再分析。</div>
                 <?php else: ?>
-                    <div style="white-space:pre-wrap"><?= e($recording['transcript']) ?></div>
+                    <div class="kit-pre-wrap"><?= e($recording['transcript']) ?></div>
                 <?php endif; ?>
             </div>
         </div>
@@ -135,7 +135,7 @@ $sentimentLabels = ['positive' => '积极', 'neutral' => '中性', 'negative' =>
                         <?php endif; ?>
                         <?php if (!empty($analysis['followup']['content'])): ?>
                             <div class="kit-row-item kit-full"><span class="kit-k">跟进记录</span>
-                                <span class="kit-v" style="white-space:pre-wrap"><?= e($analysis['followup']['content']) ?></span>
+                                <span class="kit-v kit-pre-wrap"><?= e($analysis['followup']['content']) ?></span>
                             </div>
                         <?php endif; ?>
                         <?php if (!empty($analysis['followup']['next_follow_at'])): ?>

@@ -13,11 +13,11 @@ $userMap = $users;
 <form class="kit-filter-bar" method="get" action="<?= e(url('/logs')) ?>" data-autosubmit>
     <div class="kit-f-item kit-grow">
         <label>关键字</label>
-        <input class="kit-form-control" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="账号 / 操作内容" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="账号 / 操作内容">
+        <input class="kit-form-control" type="search" name="keyword" value="<?= e($filters['keyword'] ?? '') ?>" placeholder="账号 / 操作内容">
     </div>
     <div class="kit-f-item">
         <label>模块</label>
-        <select class="kit-form-select" name="module" name="module">
+        <select class="kit-form-select" name="module">
             <option value="">全部</option>
             <?php foreach ($modules as $module): ?>
                 <option value="<?= e($module) ?>" <?= ($filters['module'] ?? '') === $module ? 'selected' : '' ?>><?= e($module) ?></option>
@@ -26,7 +26,7 @@ $userMap = $users;
     </div>
     <div class="kit-f-item">
         <label>操作人</label>
-        <select class="kit-form-select" name="user_id" name="user_id">
+        <select class="kit-form-select" name="user_id">
             <option value="">全部</option>
             <?php foreach ($userMap as $id => $name): ?>
                 <option value="<?= (int) $id ?>" <?= (string) ($filters['user_id'] ?? '') === (string) $id ? 'selected' : '' ?>><?= e($name) ?></option>
@@ -35,11 +35,11 @@ $userMap = $users;
     </div>
     <div class="kit-f-item">
         <label>开始日期</label>
-        <input class="kit-form-control" type="date" name="date_from" value="<?= e($filters['date_from'] ?? '') ?>" type="date" name="date_from" value="<?= e($filters['date_from'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="date_from" value="<?= e($filters['date_from'] ?? '') ?>">
     </div>
     <div class="kit-f-item">
         <label>结束日期</label>
-        <input class="kit-form-control" type="date" name="date_to" value="<?= e($filters['date_to'] ?? '') ?>" type="date" name="date_to" value="<?= e($filters['date_to'] ?? '') ?>">
+        <input class="kit-form-control" type="date" name="date_to" value="<?= e($filters['date_to'] ?? '') ?>">
     </div>
     <div class="kit-f-actions">
         <button class="kit-btn kit-visually-hidden" type="submit">查询</button>

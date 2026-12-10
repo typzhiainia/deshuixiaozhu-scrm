@@ -19,13 +19,13 @@ $done = !empty($logs);
 </head>
 <body>
 <div class="kit-auth-wrap">
-    <div class="kit-auth-card" style="max-width:520px">
+    <div class="kit-auth-card kit-max-w-520">
         <?php if ($done): ?>
             <h1>🎉 安装完成</h1>
             <span class="kit-desc">系统已初始化，可以开始使用了</span>
             <div class="kit-card"><div class="kit-card-body">
                 <?php foreach ($logs as $line): ?>
-                    <div style="padding:3px 0;color:#475569;font-size:13.5px"><?= e($line) ?></div>
+                    <div class="kit-install-check-item"><?= e($line) ?></div>
                 <?php endforeach; ?>
             </div></div>
             <a class="kit-btn kit-btn-primary kit-btn-block" href="<?= e(url('/')) ?>">进入工作台</a>
@@ -46,16 +46,16 @@ $done = !empty($logs);
                 <div class="kit-form-grid">
                     <div class="kit-form-group">
                         <label>管理员账号 <span class="kit-req">*</span></label>
-                        <input class="kit-form-control" type="text" name="admin_username" value="<?= e(old('admin_username', 'admin')) ?>" required type="text" name="admin_username" value="<?= e(old('admin_username', 'admin')) ?>" required>
+                        <input class="kit-form-control" type="text" name="admin_username" value="<?= e(old('admin_username', 'admin')) ?>" required>
                         <div class="kit-chart-tip">3~20 位字母、数字或下划线</div>
                     </div>
                     <div class="kit-form-group">
                         <label>管理员姓名</label>
-                        <input class="kit-form-control" type="text" name="admin_name" value="<?= e(old('admin_name', '系统管理员')) ?>" type="text" name="admin_name" value="<?= e(old('admin_name', '系统管理员')) ?>">
+                        <input class="kit-form-control" type="text" name="admin_name" value="<?= e(old('admin_name', '系统管理员')) ?>">
                     </div>
                     <div class="kit-form-group kit-full">
                         <label>管理员密码 <span class="kit-req">*</span></label>
-                        <input class="kit-form-control" type="password" name="admin_password" required minlength="6" placeholder="至少 6 位" type="password" name="admin_password" required minlength="6" placeholder="至少 6 位">
+                        <input class="kit-form-control" type="password" name="admin_password" required minlength="6" placeholder="至少 6 位">
                     </div>
                     <div class="kit-form-group kit-full">
                         <label class="kit-check-line">

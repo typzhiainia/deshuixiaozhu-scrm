@@ -18,7 +18,7 @@ $oldMode = old('owner_mode', 'pool');
 </div>
 
 <?php if (is_array($report)): ?>
-    <div class="kit-card" style="margin-bottom:16px">
+    <div class="kit-card kit-mb-4">
         <div class="kit-card-head">
             <span>导入结果</span>
             <div class="kit-spacer"></div>
@@ -33,9 +33,9 @@ $oldMode = old('owner_mode', 'pool');
             <?php if (!$report['failures']): ?>
                 <div class="kit-alert kit-alert-success">全部导入成功，无跳过或失败记录。</div>
             <?php else: ?>
-                <div class="kit-table-wrap" style="max-height:360px;overflow:auto">
+                <div class="kit-table-wrap kit-scroll-y">
                     <table class="kit-table">
-                        <thead><tr><th style="width:70%">明细</th><th>结果</th></tr></thead>
+                        <thead><tr><th class="kit-w-70p">明细</th><th>结果</th></tr></thead>
                         <tbody>
                         <?php foreach ($report['failures'] as $line): ?>
                             <tr>
