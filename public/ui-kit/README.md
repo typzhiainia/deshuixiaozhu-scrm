@@ -421,14 +421,34 @@ UIKit.progress.done();
     --kit-primary: #0f766e;        /* 主色 */
     --kit-primary-hover: #115e59;
     --kit-primary-soft: #ccfbf1;   /* 主色浅底：hover、选中态、浅色徽标 */
-    --kit-radius: 10px;            /* 卡片圆角，默认 16px */
+    --kit-radius: 10px;            /* 卡片圆角，默认 14px */
     --kit-radius-pill: 6px;        /* 按钮圆角，默认 999px 胶囊形 */
     --kit-sidebar-w: 220px;        /* 侧栏宽度 */
     --kit-container: 1320px;       /* .kit-container 最大宽度 */
 }
 ```
 
-完整变量清单见 `css/uikit.css` 第 1 节「设计令牌」。
+换主色时**要连派生色一起覆盖**，否则聚焦光圈、描边、浅底文字会留在旧色系：
+
+```css
+:root {
+    --kit-primary: #0f766e;
+    --kit-primary-hover: #115e59;
+    --kit-primary-soft: #ccfbf1;
+    --kit-primary-tint: #f0fdfa;                    /* 按钮悬停极浅底 */
+    --kit-primary-border: #99f6e4;                  /* 主色描边 */
+    --kit-primary-deep: #115e59;                    /* 浅底上的主色文字 */
+    --kit-primary-ring: rgba(15, 118, 110, .14);    /* 聚焦光圈 */
+    --kit-primary-wash: rgba(15, 118, 110, .07);    /* 大面积悬停底色 */
+    --kit-primary-glow: rgba(15, 118, 110, .6);     /* 进度条光晕 */
+}
+```
+
+`--kit-success-*` / `--kit-warning-*` / `--kit-danger-*` / `--kit-violet-*` / `--kit-info-*` 同理，
+每组都有 `-soft`（浅底）、`-deep`（浅底上的文字）、`-border`（描边）三个派生色；
+另有中性的 `--kit-hover`（悬停底色）与深色浮层的 `--kit-tooltip-bg` / `--kit-tooltip-mute` / `--kit-overlay`。
+
+完整变量清单见 `css/tokens.css`。
 
 ---
 

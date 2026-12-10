@@ -37,6 +37,36 @@
     --kit-info: #0284c7;
     --kit-info-soft: #f0f9ff;
 
+    /* --- 色彩：交互态与描边派生色 --- */
+    /* 组件样式只引用令牌、不写死色值；换肤时覆盖这一组即可，不必翻 uikit.css */
+    --kit-hover: #f1f5f9;                        /* 悬停 / 次级底色 */
+    --kit-primary-tint: #f8fbff;                 /* 主色极浅底（按钮悬停） */
+    --kit-primary-border: #bfdbfe;               /* 主色描边 */
+    --kit-primary-deep: #1e40af;                 /* 浅底上的主色文字 */
+    --kit-primary-ring: rgba(37, 99, 235, .14);  /* 聚焦光圈 */
+    --kit-primary-wash: rgba(37, 99, 235, .07);  /* 大面积悬停底色（图表数据点等） */
+    --kit-primary-glow: rgba(37, 99, 235, .6);   /* 进度条光晕 */
+    --kit-success-deep: #166534;                 /* 浅底上的成功色文字 */
+    --kit-success-border: #bbf7d0;
+    --kit-success-ring: rgba(21, 128, 61, .16);
+    --kit-warning-solid: #f59e0b;                /* 警告实色（圆点 / 折线 / 左边框） */
+    --kit-warning-light: #fcd34d;                /* 警告渐变起点 / 悬停描边 */
+    --kit-warning-border: #fde68a;
+    --kit-danger-border: #fecaca;
+    --kit-danger-border-strong: #fca5a5;
+    --kit-danger-light: #f87171;
+    --kit-violet-deep: #5b21b6;                  /* 浅底上的紫色文字 */
+    --kit-info-border: #bae6fd;
+
+    /* --- 色彩：深色浮层（图表提示 / 弹窗遮罩） --- */
+    --kit-tooltip-bg: rgba(15, 23, 42, .96);
+    --kit-tooltip-mute: #94a3b8;
+    --kit-overlay: rgba(15, 23, 42, .5);
+
+    /* --- 色彩：代码块（深底反白，与浮层同族） --- */
+    --kit-code-bg: #1e293b;
+    --kit-code-text: #f8fafc;
+
     /* --- 色彩：数据可视化与图表专用令牌 --- */
     --kit-chart-created: #93c5fd;
     --kit-chart-deal: #2563eb;
@@ -93,6 +123,7 @@
     --kit-shadow-1: 0 1px 2px rgba(15, 23, 42, .05), 0 1px 3px rgba(15, 23, 42, .06);
     --kit-shadow-2: 0 4px 12px rgba(15, 23, 42, .07), 0 1px 3px rgba(15, 23, 42, .05);
     --kit-shadow-3: 0 12px 28px rgba(15, 23, 42, .12), 0 4px 10px rgba(15, 23, 42, .06);
+    --kit-shadow-knob: 0 1px 2px rgba(15, 23, 42, .4);   /* 开关滑块等贴边小圆点 */
     --kit-z-dropdown: 20;
     --kit-z-tip: 30;
     --kit-z-toast: 60;
