@@ -254,20 +254,33 @@
             try { payload = JSON.parse(script.textContent || '[]'); } catch (e) { return; }
             if (!Array.isArray(payload) || !payload.length) { return; }
 
+            // 画布容器默认 display:none（避免脚本不可用时留出空白），而 Chart.js 构造时要测量
+            // 容器尺寸，所以先打开再渲染；渲染失败则撤掉标记，退回纯 CSS/SVG 兜底图。
+            // 标记打在卡片上，画布容器与导出按钮都在卡片内；没有卡片时退而打在容器自身。
+            var scope = (host.closest && host.closest('.kit-card')) || host;
+            scope.classList.add('is-chartjs-ready');
+
             var chart = null;
-            if (kind === 'overview') {
-                chart = renderOverview(canvas, payload, palette);
-            } else if (kind === 'deal') {
-                chart = renderDeal(canvas, payload, palette);
-            } else if (kind === 'source') {
-                chart = renderSource(canvas, payload, palette);
+            try {
+                if (kind === 'overview') {
+                    chart = renderOverview(canvas, payload, palette);
+                } else if (kind === 'deal') {
+                    chart = renderDeal(canvas, payload, palette);
+                } else if (kind === 'source') {
+                    chart = renderSource(canvas, payload, palette);
+                }
+            } catch (e) {
+                chart = null;
             }
 
             if (chart) {
-                var card = host.closest ? host.closest('.kit-card') : host;
-                if (card) { card.classList.add('is-chartjs-ready'); }
-                instances.push({ id: kind, chart: chart, filename: host.getAttribute('data-export-name') || kind });
+                instances.push({ id: kind, chart: chart, scope: scope, filename: host.getAttribute('data-export-name') || kind });
+                return;
             }
+
+            // 渲染失败：撤掉就绪标记。同一作用域里若还有其它渲染成功的图表则保留。
+            var stillReady = instances.some(function (item) { return item.scope === scope; });
+            if (!stillReady) { scope.classList.remove('is-chartjs-ready'); }
         });
     }
 

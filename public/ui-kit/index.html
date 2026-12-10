@@ -966,10 +966,17 @@ html { scroll-behavior: smooth; }
             <section class="demo-section" id="charts">
                 <h2>16. 图表</h2>
                 <p class="lead">
-                    柱状图 + 折线都是纯 CSS/SVG。悬停提示用 <code>.chart-hit</code> 包 <code>.chart-tip</code>，
+                    柱状图 + 折线都是纯 CSS/SVG。悬停提示用 <code>.kit-chart-hit</code> 包 <code>.kit-chart-tip</code>，
                     <strong>显隐由 CSS 的 <code>:hover</code> / <code>:focus-visible</code> 负责</strong>，脚本只做边缘收敛，
                     所以即使脚本没加载，鼠标悬停依然能看到数值。图表容器需要 <code>data-chart</code>（作为收敛边界），
-                    外层卡片需要 <code>.card--overflow</code>（否则浮层会被裁掉）。
+                    外层卡片需要 <code>.kit-card--overflow</code>（否则浮层会被裁掉）。
+                </p>
+                <p class="lead">
+                    需要交互式图表时，引入 <code>vendor/chart.umd.min.js</code> 与 <code>js/report-charts.js</code>，
+                    用 <code>data-report-chart</code> 声明画布、<code>data-chart-payload</code> 内联 JSON 数据，
+                    按钮加 <code>data-export-chart</code> 即可导出 PNG。画布容器 <code>.kit-chart-canvas-wrap</code>
+                    与导出按钮 <code>.kit-chart-export</code> 默认隐藏，渲染成功后由 <code>.is-chartjs-ready</code> 打开；
+                    脚本或 vendor 加载失败时自动保留纯 CSS/SVG 兜底图。
                 </p>
 
                 <div class="demo-block">
@@ -1146,6 +1153,88 @@ html { scroll-behavior: smooth; }
                         </div>
                     </div>
                 </div>
+
+                <div class="demo-block">
+                    <h4>Chart.js 交互图表（需引入 vendor/chart.umd.min.js + js/report-charts.js）</h4>
+                    <div class="kit-card kit-card--overflow">
+                        <div class="kit-card-head">
+                            <span>新增 / 成交趋势</span>
+                            <div class="kit-spacer"></div>
+                            <span class="kit-tag"><span class="kit-legend-dot kit-legend-dot--created"></span> 新增</span>
+                            <span class="kit-tag"><span class="kit-legend-dot kit-legend-dot--deal"></span> 成交</span>
+                            <button type="button" class="kit-btn kit-btn-sm kit-chart-export" data-export-chart="overview">导出图片</button>
+                        </div>
+                        <div class="kit-card-body">
+                            <div class="kit-chart-canvas-wrap" data-report-chart="overview" data-export-name="组件预览_趋势图">
+                                <canvas aria-label="新增与成交趋势图"></canvas>
+                                <script type="application/json" data-chart-payload>[
+                                    {"date":"03-01","created":12,"deal":2},
+                                    {"date":"03-02","created":18,"deal":3},
+                                    {"date":"03-03","created":15,"deal":4},
+                                    {"date":"03-04","created":22,"deal":5},
+                                    {"date":"03-05","created":19,"deal":6},
+                                    {"date":"03-06","created":26,"deal":7}
+                                ]</script>
+                            </div>
+                            <div class="kit-chart-fallback">
+                                <div class="kit-bar-chart" data-chart="demo3">
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:29%"></div><div class="kit-b1" style="height:46%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-01</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>12 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>2 单</b></span>
+                                        </span>
+                                    </div>
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:43%"></div><div class="kit-b1" style="height:69%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-02</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>18 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>3 单</b></span>
+                                        </span>
+                                    </div>
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:57%"></div><div class="kit-b1" style="height:58%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-03</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>15 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>4 单</b></span>
+                                        </span>
+                                    </div>
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:71%"></div><div class="kit-b1" style="height:85%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-04</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>22 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>5 单</b></span>
+                                        </span>
+                                    </div>
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:86%"></div><div class="kit-b1" style="height:73%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-05</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>19 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>6 单</b></span>
+                                        </span>
+                                    </div>
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:100%"></div><div class="kit-b1" style="height:100%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-06</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>26 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>7 单</b></span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="kit-chart-axis-row">
+                                    <span>03-01</span>
+                                    <span>03-06</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- ==================== 交互反馈 ==================== -->
@@ -1294,5 +1383,8 @@ html { scroll-behavior: smooth; }
 
 <div class="kit-toast-host" aria-live="polite"></div>
 <script src="js/uikit.js" defer></script>
+<!-- Chart.js 交互图表：vendor 必须先于 report-charts.js，两者都带 defer 时按书写顺序执行 -->
+<script src="vendor/chart.umd.min.js" defer></script>
+<script src="js/report-charts.js" defer></script>
 </body>
 </html>

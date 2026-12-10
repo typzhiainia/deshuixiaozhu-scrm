@@ -1,5 +1,5 @@
 /* ============================================================
-   UIKit · 轻量通用界面样式库 v1.0
+   UIKit · 轻量通用界面样式库 v1.1
    ------------------------------------------------------------
    定位：零依赖、零构建、可整包搬运的后台界面样式体系
    风格：浅色 Material 取向
@@ -1871,10 +1871,17 @@ details.kit-inline-form summary::-webkit-details-marker { display: none; }
 }
 
 /* --- 报表 Chart.js 画布容器与图例 --- */
+/* 画布容器与导出按钮默认隐藏，Chart.js 渲染成功后由 .is-chartjs-ready 打开；
+   脚本或 vendor 加载失败时只保留纯 CSS/SVG 兜底图，不会留出空白画布 */
 .kit-chart-canvas-wrap {
+    display: none;
     position: relative;
     width: 100%;
     height: 17.5rem;
+}
+.is-chartjs-ready .kit-chart-canvas-wrap,
+.kit-chart-canvas-wrap.is-chartjs-ready {
+    display: block;
 }
 .kit-chart-canvas-wrap--sm {
     height: 14.5rem;
@@ -1888,6 +1895,12 @@ details.kit-inline-form summary::-webkit-details-marker { display: none; }
 }
 .is-chartjs-ready .kit-chart-fallback {
     display: none;
+}
+.kit-chart-export {
+    display: none;
+}
+.is-chartjs-ready .kit-chart-export {
+    display: inline-flex;
 }
 .kit-legend-dot {
     display: inline-block;

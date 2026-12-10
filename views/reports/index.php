@@ -115,7 +115,7 @@ foreach ($sourceStats as $s) { $maxSource = max($maxSource, (int) $s['total']); 
         <div class="kit-spacer"></div>
         <span class="kit-tag"><span class="kit-legend-dot kit-legend-dot--created"></span> 新增</span>
         <span class="kit-tag"><span class="kit-legend-dot kit-legend-dot--deal"></span> 成交</span>
-        <button type="button" class="kit-btn kit-btn-sm" data-export-chart="overview">导出图片</button>
+        <button type="button" class="kit-btn kit-btn-sm kit-chart-export" data-export-chart="overview">导出图片</button>
     </div>
     <div class="kit-card-body">
         <?php if ($trendNote !== ''): ?>
@@ -194,7 +194,7 @@ $dealScopeLabel = $trendNote !== '' ? '近 ' . (int) $dealSummary['days'] . ' �
         <span>成交趋势</span>
         <div class="kit-spacer"></div>
         <span class="kit-badge kit-badge-<?= e($dirTone) ?>">趋势<?= e($dirLabel) ?></span>
-        <button type="button" class="kit-btn kit-btn-sm" data-export-chart="deal">导出图片</button>
+        <button type="button" class="kit-btn kit-btn-sm kit-chart-export" data-export-chart="deal">导出图片</button>
     </div>
     <div class="kit-card-body">
         <?php if ($trendNote !== ''): ?>
@@ -283,7 +283,7 @@ $dealScopeLabel = $trendNote !== '' ? '近 ' . (int) $dealSummary['days'] . ' �
     </div>
 
     <div class="kit-card">
-        <div class="kit-card-head"><span>渠道来源分析</span><div class="kit-spacer"></div><button type="button" class="kit-btn kit-btn-sm" data-export-chart="source">导出图片</button></div>
+        <div class="kit-card-head"><span>渠道来源分析</span><div class="kit-spacer"></div><button type="button" class="kit-btn kit-btn-sm kit-chart-export" data-export-chart="source">导出图片</button></div>
         <div class="kit-card-body">
             <?php if (!$sourceStats): ?>
                 <div class="kit-text-muted">暂无数据</div>

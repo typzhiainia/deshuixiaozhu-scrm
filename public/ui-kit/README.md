@@ -9,10 +9,12 @@
 ```
 ui-kit/
 ├── index.html          # 组件预览页（纯静态，双击即可打开）
-├── css/tokens.css      # 设计令牌 —— 整套体系的唯一真相（颜色/字阶/字形/间距/圆角/阴影）
+├── css/tokens.css      # 设计令牌 —— 整套体系的唯一真相（颜色/字阶/字形/间距/圆角/阴影/图表变量）
 ├── css/uikit.css       # 组件库，通过 @import 引入 tokens.css
 
-├── js/uikit.js         # 交互增强层（可选，不引入也能用）
+├── js/uikit.js            # 交互增强层（可选，不引入也能用）
+├── js/report-charts.js    # 报表 Chart.js 交互图表 + 导出 PNG（可选，需配合 vendor）
+├── vendor/chart.umd.min.js # 本地离线版 Chart.js 4.x，零 CDN 依赖（仅报表页按需引入）
 └── README.md
 
 > **只要令牌、不要组件？** 单独引入 `css/tokens.css` 即可拿到全部设计变量
@@ -31,6 +33,13 @@ ui-kit/
 <link rel="stylesheet" href="ui-kit/css/uikit.css">
 <!-- 需要无刷新交互时才引入下面这行，必须带 defer -->
 <script src="ui-kit/js/uikit.js" defer></script>
+```
+
+需要交互式图表时再加这两行。**vendor 必须写在 report-charts.js 前面**，两者都带 `defer` 时按书写顺序执行：
+
+```html
+<script src="ui-kit/vendor/chart.umd.min.js" defer></script>
+<script src="ui-kit/js/report-charts.js" defer></script>
 ```
 
 浏览器支持：现代浏览器（Chrome / Edge / Firefox / Safari 近两年版本）。
@@ -362,6 +371,44 @@ await UIKit.refreshList(location.href);       // 手动局部刷新
 UIKit.progress.start();                       // 顶部进度条
 UIKit.progress.done();
 ```
+
+### 报表图表（report-charts.js）
+
+`uikit.js` 只提供纯 CSS/SVG 图表的悬停浮层。要交互式图表（悬停读数、局部刷新重绘、导出 PNG）时引入
+`vendor/chart.umd.min.js` + `js/report-charts.js`，零 CDN 依赖。
+
+```html
+<div class="kit-card">
+    <div class="kit-card-head">
+        <span>新增 / 成交趋势</span>
+        <div class="kit-spacer"></div>
+        <!-- 导出按钮默认隐藏，图表渲染成功后由 .is-chartjs-ready 打开 -->
+        <button type="button" class="kit-btn kit-btn-sm kit-chart-export" data-export-chart="overview">导出图片</button>
+    </div>
+    <div class="kit-card-body">
+        <!-- 画布容器默认 display:none，同样由 .is-chartjs-ready 打开 -->
+        <div class="kit-chart-canvas-wrap" data-report-chart="overview" data-export-name="趋势图">
+            <canvas aria-label="新增与成交趋势图"></canvas>
+            <script type="application/json" data-chart-payload>[
+                {"date":"03-01","created":12,"deal":2}
+            ]</script>
+        </div>
+        <!-- 兜底图：Chart.js 不可用时保留，渲染成功后自动隐藏 -->
+        <div class="kit-chart-fallback">…纯 CSS/SVG 图表…</div>
+    </div>
+</div>
+```
+
+| 写法 | 效果 |
+| --- | --- |
+| `data-report-chart="overview\|deal\|source"` | 图表类型：新增/成交柱状图、成交+7 日均线、渠道来源环形图 |
+| `<script type="application/json" data-chart-payload>` | 画布容器内的 JSON 数据，字段随类型而定 |
+| `data-export-name` | 导出 PNG 的文件名（不含扩展名） |
+| `data-export-chart` | 导出按钮，值要与同卡片的 `data-report-chart` 一致 |
+
+- **渐进增强**：Chart.js 或脚本加载失败时，画布容器与导出按钮保持隐藏，只显示 `.kit-chart-fallback` 里的纯 CSS/SVG 图。
+- **局部刷新**：监听 `uikit:list-refreshed`，`data-ajax="list"` 换掉区域后自动重绘。
+- **图表配色**取自 `--kit-chart-*` 令牌，换肤时一并覆盖即可。
 
 ---
 
