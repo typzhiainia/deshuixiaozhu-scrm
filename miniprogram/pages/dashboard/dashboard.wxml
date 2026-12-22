@@ -1,0 +1,86 @@
+<view class="page">
+  <!-- 欢迎条 -->
+  <view class="hero">
+    <view class="hero-text">
+      <text class="hero-hi">你好，{{realName}}</text>
+      <text class="hero-scope">数据范围：{{scopeLabel}}</text>
+    </view>
+  </view>
+
+  <!-- 统计卡片 -->
+  <view class="stat-grid">
+    <view class="stat primary" bindtap="goCustomers">
+      <text class="stat-num">{{stats.total}}</text>
+      <text class="stat-label">客资总量</text>
+    </view>
+    <view class="stat warning" bindtap="goReminders">
+      <text class="stat-num">{{stats.pending_follow}}</text>
+      <text class="stat-label">待跟进</text>
+    </view>
+    <view class="stat success">
+      <text class="stat-num">{{stats.deal_count}}</text>
+      <text class="stat-label">已成交</text>
+    </view>
+    <view class="stat neutral" bindtap="goPool">
+      <text class="stat-num">{{stats.pool_count}}</text>
+      <text class="stat-label">公海池</text>
+    </view>
+  </view>
+
+  <view class="card hint-bar">
+    <text>今日新增 {{stats.today_created}} 条 · 成交金额 ¥{{stats.deal_amount}}</text>
+  </view>
+
+  <!-- 提醒卡片 -->
+  <view class="card" bindtap="goReminders">
+    <view class="card-row">
+      <text class="card-title">跟进提醒</text>
+      <text class="card-more">查看 ›</text>
+    </view>
+    <view class="remind-row">
+      <view class="remind-item">
+        <text class="remind-num">{{stats.due_today}}</text>
+        <text class="remind-label">今日待跟进</text>
+      </view>
+      <view class="remind-item">
+        <text class="remind-num danger">{{stats.overdue}}</text>
+        <text class="remind-label">已逾期</text>
+      </view>
+      <view class="remind-item">
+        <text class="remind-num warn">{{stats.stalled_count}}</text>
+        <text class="remind-label">{{stats.stalled_days}}天未跟进</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 功能入口 -->
+  <view class="card">
+    <view class="card-row"><text class="card-title">常用功能</text></view>
+    <view class="grid">
+      <view class="grid-item" bindtap="goCustomers">
+        <text class="grid-icon">📇</text>
+        <text>客资列表</text>
+      </view>
+      <view class="grid-item" bindtap="goReminders">
+        <text class="grid-icon">🔔</text>
+        <text>跟进提醒</text>
+      </view>
+      <view class="grid-item" bindtap="goFollowups">
+        <text class="grid-icon">📝</text>
+        <text>跟进记录</text>
+      </view>
+      <view class="grid-item" bindtap="goImport">
+        <text class="grid-icon">📥</text>
+        <text>批量导入</text>
+      </view>
+      <view class="grid-item" bindtap="goReports">
+        <text class="grid-icon">📊</text>
+        <text>统计报表</text>
+      </view>
+      <view class="grid-item" bindtap="goProfile">
+        <text class="grid-icon">👤</text>
+        <text>个人中心</text>
+      </view>
+    </view>
+  </view>
+</view>

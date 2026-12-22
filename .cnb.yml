@@ -1,0 +1,24 @@
+# CNB 云原生开发配置
+#
+# 在 CNB 仓库页面点击「云原生开发」即可在云端启动本系统，
+# 无需本地安装 PHP、数据库等任何环境（镜像已内置 PHP 8.4 + SQLite）。
+#
+# 启动后业务端口为 8000，预览地址取环境变量 CNB_VSCODE_PROXY_URI，
+# 将其中的 {{port}} 替换成 8000 即可（也可在 WebIDE 的 PORTS 面板查看）。
+$:
+  vscode:
+    - services:
+        - vscode
+      stages:
+        # 首次启动时自动建库并写入演示数据；已安装则跳过，再由 upgrade 补齐增量结构
+        - name: 初始化数据库
+          script:
+            - php bin/install.php admin admin123 || true
+            - php bin/upgrade.php || true
+        # 启动内置 Web 服务器，必须监听 0.0.0.0 才能被端口预览访问
+        - name: 启动应用
+          script:
+            - 'pkill -f "php -S 0.0.0.0:8000" || true'
+            - 'nohup php -S 0.0.0.0:8000 -t public public/router.php > storage/server.log 2>&1 &'
+            - sleep 1
+            - curl -s -o /dev/null -w "应用已启动，HTTP %{http_code}\n" http://127.0.0.1:8000/login

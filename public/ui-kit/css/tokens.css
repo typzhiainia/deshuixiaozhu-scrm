@@ -1,0 +1,136 @@
+/* ============================================================
+   UIKit · 设计令牌 v1.1
+   ------------------------------------------------------------
+   本文件是整套设计体系的唯一真相（single source of truth）：
+   css/uikit.css 通过 @import 引入它，宿主项目也可以只引它、不引组件
+   （只需要颜色 / 字号 / 间距变量，不需要 UIKit 的类时就这么用）。
+
+     引入：<link rel="stylesheet" href="ui-kit/css/tokens.css">
+     覆盖：在自己的样式表里重新赋值即可，无需 !important
+
+   单位与字号的设计初衷见 uikit.css 文件头「单位规范」「设计初衷」两节。
+   ============================================================ */
+
+:root {
+    /* --- 色彩：底色与文字 --- */
+    --kit-bg: #f5f7fb;
+    --kit-panel: #ffffff;
+    --kit-panel-sunken: #f8fafc;
+    --kit-border: #dbe2ea;
+    --kit-border-soft: #e9eef5;
+    --kit-text: #0f172a;
+    --kit-text-soft: #475569;
+    --kit-text-mute: #64748b;
+
+    /* --- 色彩：语义色（每个都配一个 -soft 浅底版本） --- */
+    --kit-primary: #2563eb;
+    --kit-primary-hover: #1d4ed8;
+    --kit-primary-soft: #eff6ff;
+    --kit-success: #15803d;
+    --kit-success-soft: #ecfdf3;
+    --kit-warning: #b45309;
+    --kit-warning-soft: #fffbeb;
+    --kit-danger: #dc2626;
+    --kit-danger-soft: #fef2f2;
+    --kit-violet: #6d28d9;
+    --kit-violet-soft: #f5f3ff;
+    --kit-info: #0284c7;
+    --kit-info-soft: #f0f9ff;
+
+    /* --- 色彩：交互态与描边派生色 --- */
+    /* 组件样式只引用令牌、不写死色值；换肤时覆盖这一组即可，不必翻 uikit.css */
+    --kit-hover: #f1f5f9;                        /* 悬停 / 次级底色 */
+    --kit-primary-tint: #f8fbff;                 /* 主色极浅底（按钮悬停） */
+    --kit-primary-border: #bfdbfe;               /* 主色描边 */
+    --kit-primary-deep: #1e40af;                 /* 浅底上的主色文字 */
+    --kit-primary-ring: rgba(37, 99, 235, .14);  /* 聚焦光圈 */
+    --kit-primary-wash: rgba(37, 99, 235, .07);  /* 大面积悬停底色（图表数据点等） */
+    --kit-primary-glow: rgba(37, 99, 235, .6);   /* 进度条光晕 */
+    --kit-success-deep: #166534;                 /* 浅底上的成功色文字 */
+    --kit-success-border: #bbf7d0;
+    --kit-success-ring: rgba(21, 128, 61, .16);
+    --kit-warning-solid: #f59e0b;                /* 警告实色（圆点 / 折线 / 左边框） */
+    --kit-warning-light: #fcd34d;                /* 警告渐变起点 / 悬停描边 */
+    --kit-warning-border: #fde68a;
+    --kit-danger-border: #fecaca;
+    --kit-danger-border-strong: #fca5a5;
+    --kit-danger-light: #f87171;
+    --kit-violet-deep: #5b21b6;                  /* 浅底上的紫色文字 */
+    --kit-info-border: #bae6fd;
+
+    /* --- 色彩：深色浮层（图表提示 / 弹窗遮罩） --- */
+    --kit-tooltip-bg: rgba(15, 23, 42, .96);
+    --kit-tooltip-mute: #94a3b8;
+    --kit-overlay: rgba(15, 23, 42, .5);
+
+    /* --- 色彩：代码块（深底反白，与浮层同族） --- */
+    --kit-code-bg: #1e293b;
+    --kit-code-text: #f8fafc;
+
+    /* --- 色彩：数据可视化与图表专用令牌 --- */
+    --kit-chart-created: #93c5fd;
+    --kit-chart-deal: #2563eb;
+    --kit-chart-deal-soft: rgba(37, 99, 235, 0.14);
+    --kit-chart-ma: #f59e0b;
+    --kit-chart-success-start: #34d399;
+    --kit-chart-success-end: #15803d;
+    --kit-chart-track: #edf2f7;
+    --kit-chart-grid: rgba(148, 163, 184, 0.24);
+    --kit-chart-axis: #94a3b8;
+
+    /* --- 间距刻度（工具类的唯一来源） --- */
+    --kit-sp-0: 0;
+    --kit-sp-1: 0.25rem;   /* = 4px */
+    --kit-sp-2: 0.5rem;    /* = 8px */
+    --kit-sp-3: 0.75rem;   /* = 12px */
+    --kit-sp-4: 1rem;      /* = 16px */
+    --kit-sp-5: 1.5rem;    /* = 24px */
+    --kit-sp-6: 2rem;      /* = 32px */
+
+    /* --- 字体 --- */
+    --kit-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    --kit-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    /* 字阶：面向中文后台，主体以 0.5px 为步进微调密度。
+       中文字形方整、笔画密，半像素差异比拉丁字母更可感，所以不按 1~2px 跳档。
+       控件主体（control 13.5px）刻意比正文（body 14px）小半档 —— 让界面
+       像「工具」而不是「文档」。调整字阶时请保留这个步进。 */
+    --kit-fs-overline: 0.6875rem;      /* = 11px   大写小标签、图表刻度 */
+    --kit-fs-micro:    0.71875rem;     /* = 11.5px 计数徽标、脚注 */
+    --kit-fs-caption:  0.75rem;        /* = 12px   徽标、辅助说明、单元格副标题、浮层 */
+    --kit-fs-label:    0.78125rem;     /* = 12.5px 表头、字段标签、小按钮 */
+    --kit-fs-sub:      0.8125rem;      /* = 13px   次级辅助文字 */
+    --kit-fs-control:  0.84375rem;     /* = 13.5px 控件与表格主体（按钮/输入框/表格/导航）*/
+    --kit-fs-body:     0.875rem;       /* = 14px   正文基准 */
+    --kit-fs-title-sm: 0.90625rem;     /* = 14.5px 卡片标题 */
+    --kit-fs-title:    1rem;           /* = 16px   区块/卡片/弹窗标题 */
+    --kit-fs-heading:  1.0625rem;      /* = 17px   页面标题、图表数值 */
+    --kit-fs-display-sm: 1.375rem;     /* = 22px   二级标题、页面大标题 */
+    --kit-fs-display:  1.6875rem;      /* = 27px   一级标题、统计大数字 */
+
+    /* 字形尺寸：图标与图示，与文字层级是两回事。
+       调图标大小请改这里，不要再借用 font-size。 */
+    --kit-glyph-sm: 0.9375rem;   /* = 15px 行内图标（与控件文字同行时视觉齐平）*/
+    --kit-glyph:    1.125rem;    /* = 18px 可点图标（关闭按钮等，够手指点）*/
+    --kit-glyph-xl: 2.125rem;    /* = 34px 空状态等大图示 */
+
+    /* --- 圆角 / 阴影 / 层级 --- */
+    --kit-radius: 0.875rem;      /* = 14px 容器（卡片、筛选栏）*/
+    --kit-radius-lg: 1.125rem;   /* = 18px 大容器（弹窗、登录卡片）*/
+    --kit-radius-md: 0.625rem;   /* = 10px */
+    --kit-radius-sm: 0.5rem;     /* = 8px */
+    --kit-radius-pill: 62.4375rem;   /* = 999px */
+    --kit-shadow-1: 0 1px 2px rgba(15, 23, 42, .05), 0 1px 3px rgba(15, 23, 42, .06);
+    --kit-shadow-2: 0 4px 12px rgba(15, 23, 42, .07), 0 1px 3px rgba(15, 23, 42, .05);
+    --kit-shadow-3: 0 12px 28px rgba(15, 23, 42, .12), 0 4px 10px rgba(15, 23, 42, .06);
+    --kit-shadow-knob: 0 1px 2px rgba(15, 23, 42, .4);   /* 开关滑块等贴边小圆点 */
+    --kit-z-dropdown: 20;
+    --kit-z-tip: 30;
+    --kit-z-toast: 60;
+    --kit-z-modal: 70;
+
+    /* --- 布局尺寸 --- */
+    --kit-container: 75rem;      /* = 1200px */
+    --kit-sidebar-w: 15.25rem;   /* = 244px */
+    --kit-gutter: 1.25rem;       /* = 20px */
+}

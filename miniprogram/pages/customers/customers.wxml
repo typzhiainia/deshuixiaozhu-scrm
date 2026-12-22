@@ -1,0 +1,69 @@
+<view class="page">
+  <!-- 搜索与快捷筛选 -->
+  <view class="filter card">
+    <view class="search-row">
+      <input
+        class="form-input search-input"
+        value="{{keyword}}"
+        placeholder="搜索姓名 / 电话 / 公司"
+        placeholder-class="input-placeholder"
+        confirm-type="search"
+        bindinput="onKeyword"
+        bindconfirm="onSearch"
+      />
+      <button class="btn btn-primary search-btn" bindtap="onSearch">查询</button>
+    </view>
+    <scroll-view class="chips" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="chips-inner">
+        <view
+          wx:for="{{statusChips}}"
+          wx:key="key"
+          class="chip {{activeStatus === item.key ? 'chip-active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onChip"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 列表 -->
+  <view wx:if="{{!loading && items.length === 0}}" class="empty">
+    <text class="empty-icon">📇</text>
+    <text>暂无符合条件的客资</text>
+  </view>
+
+  <view
+    wx:for="{{items}}"
+    wx:key="id"
+    class="card customer-item"
+    data-id="{{item.id}}"
+    bindtap="goDetail"
+  >
+    <view class="item-main">
+      <view class="item-top">
+        <text class="item-name">{{item.name}}</text>
+        <text class="badge badge-{{item.status}}">{{item.status_label}}</text>
+      </view>
+      <view class="item-sub">
+        <text class="item-phone">{{item.phone || '无号码'}}</text>
+        <text wx:if="{{item.company}}" class="item-company">{{item.company}}</text>
+      </view>
+      <view class="item-foot">
+        <text wx:if="{{item.owner_name}}" class="item-owner">{{item.owner_name}}</text>
+        <text wx:else class="item-owner item-owner-pool">公海池</text>
+        <text wx:if="{{item.intent_label}}" class="item-intent">{{item.intent_label}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{total > 0}}" class="list-foot">
+    共 {{total}} 条 · 第 {{page}}/{{pages}} 页
+    <view class="pager">
+      <button class="btn pager-btn {{page <= 1 ? 'btn-disabled' : ''}}" disabled="{{page <= 1}}" bindtap="onPrevPage">上一页</button>
+      <button class="btn pager-btn {{page >= pages ? 'btn-disabled' : ''}}" disabled="{{page >= pages}}" bindtap="onNextPage">下一页</button>
+    </view>
+  </view>
+
+  <!-- 浮动入口：批量导入 -->
+  <button class="fab" bindtap="goImport">＋ 导入</button>
+</view>

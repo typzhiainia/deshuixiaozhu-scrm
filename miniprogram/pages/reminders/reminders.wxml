@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="tabs">
+    <view class="tab {{tab === 'today' ? 'tab-active' : ''}}" data-tab="today" bindtap="onTab">
+      今日待跟进 <text class="tab-num">{{due.total}}</text>
+    </view>
+    <view class="tab {{tab === 'overdue' ? 'tab-active' : ''}}" data-tab="overdue" bindtap="onTab">
+      已逾期 <text class="tab-num danger">{{overdue.total}}</text>
+    </view>
+    <view class="tab {{tab === 'stalled' ? 'tab-active' : ''}}" data-tab="stalled" bindtap="onTab">
+      回收预警 <text class="tab-num warn">{{stalled.total}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{list.length === 0}}" class="empty">🎉 暂无相关客资</view>
+
+  <view wx:for="{{list}}" wx:key="id" class="card item" data-id="{{item.id}}" bindtap="goDetail">
+    <view class="item-main">
+      <view class="item-top">
+        <text class="item-name">{{item.name}}</text>
+        <text wx:if="{{item.phone}}" class="item-phone">{{item.phone}}</text>
+      </view>
+      <view class="item-sub">
+        <text>{{item.owner_name || '公海池'}}</text>
+        <text wx:if="{{item.next_follow_at}}">计划 {{item.next_follow_at}}</text>
+        <text wx:if="{{item.no_follow_days !== undefined}}" class="warn-text">已 {{item.no_follow_days}} 天未跟进 · {{item.days_left <= 0 ? '即将回收' : '剩 ' + item.days_left + ' 天'}}</text>
+      </view>
+    </view>
+    <button class="btn btn-primary go-btn" data-id="{{item.id}}" catchtap="goDetail">去跟进</button>
+  </view>
+</view>

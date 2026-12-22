@@ -1,0 +1,112 @@
+.page {
+  padding-bottom: 40rpx;
+}
+
+.hero {
+  background: #1a73e8;
+  padding: 40rpx 32rpx 90rpx;
+}
+.hero-hi {
+  display: block;
+  color: #fff;
+  font-size: 38rpx;
+  font-weight: 600;
+}
+.hero-scope {
+  display: block;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 24rpx;
+  margin-top: 8rpx;
+}
+
+.stat-grid {
+  display: flex;
+  gap: 16rpx;
+  margin: -60rpx 24rpx 0;
+}
+.stat {
+  flex: 1;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+}
+.stat-num {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #202124;
+}
+.stat.primary .stat-num { color: #1a73e8; }
+.stat.warning .stat-num { color: #b06000; }
+.stat.success .stat-num { color: #137333; }
+
+.stat-label {
+  font-size: 22rpx;
+  color: #9aa0a6;
+  margin-top: 6rpx;
+}
+
+.hint-bar {
+  margin-top: 20rpx;
+  font-size: 24rpx;
+  color: #5f6368;
+}
+
+.card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-title {
+  font-size: 30rpx;
+  font-weight: 600;
+}
+.card-more {
+  font-size: 24rpx;
+  color: #1a73e8;
+}
+
+.remind-row {
+  display: flex;
+  margin-top: 20rpx;
+}
+.remind-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.remind-num {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #1a73e8;
+}
+.remind-num.danger { color: #d93025; }
+.remind-num.warn { color: #b06000; }
+.remind-label {
+  font-size: 22rpx;
+  color: #9aa0a6;
+  margin-top: 4rpx;
+}
+
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10rpx;
+}
+.grid-item {
+  width: 33.33%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24rpx 0;
+  font-size: 24rpx;
+  color: #5f6368;
+}
+.grid-icon {
+  font-size: 48rpx;
+  margin-bottom: 10rpx;
+}

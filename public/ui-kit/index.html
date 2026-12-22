@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UIKit · 组件预览</title>
+<meta name="login-url" content="/login">
+<link rel="stylesheet" href="css/uikit.css">
+<style>
+/* ---- 仅本预览页使用的展示样式，不属于样式库 ---- */
+html { scroll-behavior: smooth; }
+.demo-section { margin-bottom: 40px; scroll-margin-top: 76px; }
+.demo-section > h2 {
+    padding-bottom: 10px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid var(--kit-border-soft);
+    font-size: 17px;
+}
+.demo-block { margin-bottom: 24px; }
+.demo-block > h4 {
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .4px;
+    color: var(--kit-text-mute);
+}
+.demo-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
+.swatch { border: 1px solid var(--kit-border-soft); border-radius: var(--kit-radius-md); overflow: hidden; font-size: var(--kit-fs-micro); }
+.swatch .chip { height: 54px; }
+.swatch .meta { padding: 7px 10px; line-height: 1.5; }
+.swatch .meta code { padding: 0; background: none; font-size: var(--kit-fs-micro); }
+.box { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 8px; border-radius: var(--kit-radius-sm); background: var(--kit-primary-soft); color: var(--kit-primary); font-size: var(--kit-fs-label); }
+.lead { color: var(--kit-text-soft); }
+.shadow-demo { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+.shadow-demo div { padding: 18px; text-align: center; background: #fff; border-radius: var(--kit-radius-md); font-size: var(--kit-fs-label); color: var(--kit-text-soft); }
+</style>
+</head>
+<body>
+
+<div class="kit-app">
+
+    <!-- ==================== 侧栏导航：本身就是 .app-sidebar 的示例 ==================== -->
+    <aside class="kit-app-sidebar">
+        <div class="kit-brand">
+            <span class="kit-logo">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>
+            </span>
+            <span class="kit-brand-text">UIKit 预览</span>
+        </div>
+
+        <div class="kit-nav-group">样式基础</div>
+        <a class="kit-nav-item is-active" href="#tokens">设计令牌</a>
+        <a class="kit-nav-item" href="#typography">排版</a>
+        <a class="kit-nav-item" href="#utilities">工具类</a>
+
+        <div class="kit-nav-group">组件</div>
+        <a class="kit-nav-item" href="#buttons">按钮</a>
+        <a class="kit-nav-item" href="#badges">徽标与标签</a>
+        <a class="kit-nav-item" href="#cards">卡片与统计</a>
+        <a class="kit-nav-item" href="#tables">表格</a>
+        <a class="kit-nav-item" href="#forms">表单</a>
+        <a class="kit-nav-item" href="#ext">下拉与开关</a>
+        <a class="kit-nav-item" href="#loading">头像与加载态</a>
+        <a class="kit-nav-item" href="#sticky">表头吸顶</a>
+        <a class="kit-nav-item" href="#feedback">提示条</a>
+        <a class="kit-nav-item" href="#lists">列表与描述</a>
+        <a class="kit-nav-item" href="#progress">进度与时间线</a>
+        <a class="kit-nav-item" href="#pagination">分页与空状态</a>
+        <a class="kit-nav-item" href="#charts">图表</a>
+        <a class="kit-nav-item" href="#interactive">交互反馈</a>
+
+        <div class="kit-nav-group">布局</div>
+        <a class="kit-nav-item" href="#grid">栅格系统</a>
+        <a class="kit-nav-item" href="#shell">页面骨架</a>
+
+        <div class="kit-sidebar-foot">UIKit v1.0 · 纯静态</div>
+    </aside>
+
+    <div class="kit-app-main">
+
+        <header class="kit-app-topbar">
+            <div class="kit-page-title">组件预览</div>
+            <span class="kit-scope-tag">零依赖 · 零构建</span>
+            <div class="kit-spacer"></div>
+            <span class="kit-text-muted kit-fs-label">v1.0</span>
+        </header>
+
+        <main class="kit-app-content">
+
+            <!-- ==================== 设计令牌 ==================== -->
+            <section class="demo-section" id="tokens">
+                <h2>1. 设计令牌</h2>
+                <p class="lead">
+                    所有颜色、间距、圆角、阴影都走 CSS 自定义属性。<strong>换肤只需在自己的样式表里覆盖 <code>:root</code></strong>，不用改 uikit.css。
+                </p>
+
+                <div class="demo-block">
+                    <h4>语义色</h4>
+                    <div class="swatches">
+                        <div class="swatch"><div class="chip" style="background:var(--kit-primary)"></div><div class="meta"><code>--kit-primary</code><br>#1a73e8</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-success)"></div><div class="meta"><code>--kit-success</code><br>#188038</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-warning)"></div><div class="meta"><code>--kit-warning</code><br>#b06000</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-danger)"></div><div class="meta"><code>--kit-danger</code><br>#d93025</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-violet)"></div><div class="meta"><code>--kit-violet</code><br>#673ab7</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-primary-soft)"></div><div class="meta"><code>--kit-primary-soft</code><br>浅底 / 选中态</div></div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>中性色</h4>
+                    <div class="swatches">
+                        <div class="swatch"><div class="chip" style="background:var(--kit-bg)"></div><div class="meta"><code>--kit-bg</code> 页面底色</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-panel)"></div><div class="meta"><code>--kit-panel</code> 卡片底色</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-border)"></div><div class="meta"><code>--kit-border</code> 输入框边框</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-border-soft)"></div><div class="meta"><code>--kit-border-soft</code> 分割线</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-text)"></div><div class="meta"><code>--kit-text</code> 主文字</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-text-soft)"></div><div class="meta"><code>--kit-text-soft</code> 次要文字</div></div>
+                        <div class="swatch"><div class="chip" style="background:var(--kit-text-mute)"></div><div class="meta"><code>--kit-text-mute</code> 辅助文字</div></div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>间距刻度（工具类的取值来源）</h4>
+                    <div class="demo-row" style="gap:14px">
+                        <div><div class="box" style="width:var(--kit-sp-1);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-1 4px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-2);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-2 8px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-3);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-3 12px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-4);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-4 16px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-5);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-5 24px</div></div>
+                        <div><div class="box" style="width:var(--kit-sp-6);height:28px;min-height:0;padding:0"></div><div class="kit-fs-micro kit-text-muted kit-mt-1">--kit-sp-6 32px</div></div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>圆角与阴影</h4>
+                    <div class="shadow-demo">
+                        <div style="border-radius:var(--kit-radius-sm)"><code>--kit-radius-sm</code> 8px</div>
+                        <div style="border-radius:var(--kit-radius-md)"><code>--kit-radius-md</code> 10px</div>
+                        <div style="border-radius:var(--kit-radius)"><code>--kit-radius</code> 16px</div>
+                        <div style="border-radius:var(--kit-radius-pill)"><code>--kit-radius-pill</code></div>
+                        <div style="box-shadow:var(--kit-shadow-1)"><code>--kit-shadow-1</code> 悬浮</div>
+                        <div style="box-shadow:var(--kit-shadow-2)"><code>--kit-shadow-2</code> 浮层</div>
+                        <div style="box-shadow:var(--kit-shadow-3)"><code>--kit-shadow-3</code> 对话框</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 排版 ==================== -->
+            <section class="demo-section" id="typography">
+                <h2>2. 排版</h2>
+                <div class="kit-card">
+                    <div class="kit-card-body">
+                        <h1>一级标题 h1</h1>
+                        <h2>二级标题 h2</h2>
+                        <h3>三级标题 h3</h3>
+                        <h4>四级标题 h4</h4>
+                        <p>正文默认 14px / 行高 1.6。链接是<a href="#typography">蓝色下划线悬停变色</a>，行内代码是 <code>code</code> 样式。</p>
+                        <p class="kit-text-soft">次要文字用 <code>.text-soft</code>，更浅的辅助文字用 <code>.text-muted</code>。</p>
+                        <p class="kit-fs-label kit-text-muted">小号文字用 <code>.fs-sm</code>，配 <code>.tabular</code> 可让数字等宽对齐：1,234 / 5,678 / 90,123。</p>
+                        <hr>
+                        <pre><code>&lt;pre&gt;&lt;code&gt; 用来放代码块，深色底、自动横向滚动 &lt;/code&gt;&lt;/pre&gt;</code></pre>
+                        <ul>
+                            <li>无序列表</li>
+                            <li>第二项</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="demo-block">
+                    <h4>字阶：12 档全部按语义角色命名（0.5px 步进 —— 这是本库刻意的密度设计，不是随意取值）</h4>
+                    <p class="kit-fs-label kit-text-soft">
+                        中文笔画密、字形方整，半像素的差异比拉丁字母更可感，所以主体以 0.5px 为步进微调密度，而不按 1~2px 跳档。
+                        控件主体（<code>control</code> 13.5px）刻意比正文（<code>body</code> 14px）小半档，让界面像「工具」而不是「文档」。
+                        相邻两档常常就是语义不同：<code>caption</code>（12，徽标）与 <code>label</code>（12.5，表头）只差 0.5px，但要能区分开。
+                    </p>
+                    <div class="kit-card">
+                        <div class="kit-card-body kit-tight">
+                            <div class="kit-table-wrap">
+                                <table class="kit-table">
+                                    <thead>
+                                    <tr>
+                                        <th class="kit-nowrap">令牌</th>
+                                        <th class="kit-nowrap">16px 基准</th>
+                                        <th class="kit-nowrap">语义角色</th>
+                                        <th class="kit-col-grow">实际效果</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-overline</code></td><td class="kit-nowrap kit-tabular">11px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">大写小标签、图表刻度</td><td class="kit-col-grow"><span class="kit-fs-overline">业务中心</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-micro</code></td><td class="kit-nowrap kit-tabular">11.5px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">计数徽标、脚注</td><td class="kit-col-grow"><span class="kit-fs-micro">12 条待跟进</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-caption</code></td><td class="kit-nowrap kit-tabular">12px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">徽标、辅助说明、单元格副标题</td><td class="kit-col-grow"><span class="kit-fs-caption">星辰科技 · 138****8000</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-label</code></td><td class="kit-nowrap kit-tabular">12.5px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">表头、字段标签、小按钮</td><td class="kit-col-grow"><span class="kit-fs-label">负责人 ／ 状态</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-sub</code></td><td class="kit-nowrap kit-tabular">13px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">次级辅助文字</td><td class="kit-col-grow"><span class="kit-fs-sub">共 128 条 · 数据范围 全部</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-control</code></td><td class="kit-nowrap kit-tabular">13.5px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">控件与表格主体</td><td class="kit-col-grow"><span class="kit-fs-control">保存　客户名称　13800138000</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-body</code></td><td class="kit-nowrap kit-tabular">14px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">正文基准</td><td class="kit-col-grow"><span class="kit-fs-body">这是一段正文，用来交代当前页面的用途与数据范围。</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-title-sm</code></td><td class="kit-nowrap kit-tabular">14.5px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">卡片标题</td><td class="kit-col-grow"><span class="kit-fs-title-sm">全部客资</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-title</code></td><td class="kit-nowrap kit-tabular">16px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">区块／卡片／弹窗标题</td><td class="kit-col-grow"><span class="kit-fs-title">确认删除这条记录？</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-heading</code></td><td class="kit-nowrap kit-tabular">17px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">页面标题、图表数值</td><td class="kit-col-grow"><span class="kit-fs-heading">客资列表 ／ 42 单</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-display-sm</code></td><td class="kit-nowrap kit-tabular">20px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">二级标题</td><td class="kit-col-grow"><span class="kit-fs-display-sm">数据概览</span></td></tr>
+                                    <tr><td class="kit-nowrap"><code>--kit-fs-display</code></td><td class="kit-nowrap kit-tabular">26px</td><td class="kit-nowrap kit-fs-caption kit-text-muted">一级标题、统计大数字</td><td class="kit-col-grow"><span class="kit-fs-display">1,286</span></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>字形尺寸与文字层级是两回事（<code>--kit-glyph-*</code>）</h4>
+                    <p class="kit-fs-label kit-text-soft">
+                        图标、图示的大小不要用 <code>font-size</code> 表达——那会让「字阶」失真，
+                        读代码的人分不清 <code>font-size: 34px</code> 是「超大标题」还是「空状态图标」。
+                    </p>
+                    <div class="kit-card">
+                        <div class="kit-card-body">
+                            <div class="kit-d-flex kit-align-center kit-gap-5">
+                                <span class="kit-fs-caption kit-text-muted">行内图标 15px　<i class="kit-toast-icon" style="color:var(--kit-primary)">●</i></span>
+                                <span class="kit-fs-caption kit-text-muted">可点图标 16px　<i style="font-size:var(--kit-glyph);color:var(--kit-primary)">×</i></span>
+                                <span class="kit-fs-caption kit-text-muted">图示 34px　<i style="font-size:var(--kit-glyph-xl);color:var(--kit-border)">◍</i></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 工具类 ==================== -->
+            <section class="demo-section" id="utilities">
+                <h2>3. 工具类</h2>
+                <p class="lead">
+                    命名规则 <code>属性-值-断点</code>：<code>.mt-3</code>、<code>.d-flex</code>、<code>.text-center</code>、<code>.col-md-6</code>。
+                    除栅格与显示类外，值都用间距刻度（0~6）。
+                </p>
+
+                <div class="kit-card">
+                    <div class="kit-card-body">
+                        <div class="demo-block">
+                            <h4>间距：m/p + 方向(t r b l x y) + 刻度(0~6)</h4>
+                            <div class="demo-row">
+                                <div class="box" style="width:auto"><span class="kit-p-3 kit-bg-warning-soft" style="border-radius:6px"><code>p-3</code></span></div>
+                                <div class="box" style="width:auto"><span class="kit-py-2 kit-px-5 kit-bg-success-soft" style="border-radius:6px"><code>py-2 px-5</code></span></div>
+                                <div class="box" style="width:auto"><span class="kit-mt-4 kit-bg-violet-soft" style="border-radius:6px;display:inline-block;padding:6px 10px"><code>mt-4</code></span></div>
+                            </div>
+                        </div>
+
+                        <div class="demo-block">
+                            <h4>Flex：方向 / 对齐 / 间隔</h4>
+                            <div class="kit-d-flex kit-align-center kit-gap-3 kit-mb-3">
+                                <span class="kit-badge kit-badge-primary">d-flex</span>
+                                <span class="kit-badge kit-badge-primary">align-center</span>
+                                <span class="kit-badge kit-badge-primary">gap-3</span>
+                                <span class="kit-spacer"></span>
+                                <span class="kit-fs-label kit-text-muted">← 前面是 .spacer，把后面的内容推到最右</span>
+                            </div>
+                            <div class="kit-d-flex kit-justify-between kit-gap-2">
+                                <span class="kit-tag">justify-between</span>
+                                <span class="kit-tag">两端对齐</span>
+                            </div>
+                        </div>
+
+                        <div class="demo-block">
+                            <h4>显示与响应式显示</h4>
+                            <div class="demo-row">
+                                <span class="kit-badge kit-badge-success kit-d-none kit-d-md-inline-flex">≥768px 才显示</span>
+                                <span class="kit-badge kit-badge-warning kit-d-md-none">＜768px 才显示</span>
+                                <span class="kit-badge kit-badge-violet kit-d-none kit-d-lg-inline-flex">≥992px 才显示</span>
+                            </div>
+                        </div>
+
+                        <div class="demo-block">
+                            <h4>文字与颜色</h4>
+                            <div class="demo-row">
+                                <span class="kit-text-primary">.text-primary</span>
+                                <span class="kit-text-success">.text-success</span>
+                                <span class="kit-text-warning">.text-warning</span>
+                                <span class="kit-text-danger">.text-danger</span>
+                                <span class="kit-text-muted">.text-muted</span>
+                                <span class="kit-fw-bold">.fw-bold</span>
+                                <span class="kit-fs-title">.fs-lg</span>
+                                <span class="kit-bg-primary-soft" style="border-radius:6px;padding:2px 8px">.bg-primary-soft</span>
+                            </div>
+                        </div>
+
+                        <div class="demo-block">
+                            <h4>定位 / 圆角 / 边框 / 透明度 / 多行截断</h4>
+                            <div class="demo-row kit-mb-3">
+                                <span class="kit-rounded-0 kit-border kit-p-2 kit-fs-label">圆角 0</span>
+                                <span class="kit-rounded kit-border kit-p-2 kit-fs-label">默认圆角</span>
+                                <span class="kit-rounded-pill kit-border kit-p-2 kit-fs-label">胶囊</span>
+                                <span class="kit-rounded-circle kit-border" style="width:34px;height:34px"></span>
+                                <span class="kit-border-bottom kit-pb-2 kit-fs-label">仅下边框</span>
+                                <span class="kit-opacity-25 kit-fs-label">25%</span>
+                                <span class="kit-opacity-50 kit-fs-label">50%</span>
+                                <span class="kit-opacity-75 kit-fs-label">75%</span>
+                                <span class="kit-cursor-pointer kit-text-primary kit-fs-label">.kit-cursor-pointer</span>
+                                <span class="kit-user-select-none kit-fs-label kit-text-muted">.kit-user-select-none</span>
+                            </div>
+                            <div class="kit-relative kit-border kit-p-3" style="max-width:430px">
+                                <span class="kit-absolute kit-z-1 kit-badge kit-badge-danger" style="top:-9px;right:-9px">定位</span>
+                                <div class="kit-fs-label kit-line-clamp-2">
+                                    多行截断 .kit-line-clamp-2：容器宽度受限时只显示两行，超出部分以省略号收尾。
+                                    这里再补一些文字，方便看清第二行被裁掉的效果，避免文本太短看不出差异。
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="demo-block">
+                            <h4>响应式工具类：基础类全尺寸生效，<code>-md-</code> / <code>-lg-</code> 在该断点及以上覆盖（缩放窗口看变化）</h4>
+                            <div class="kit-d-flex kit-flex-column kit-flex-md-row kit-gap-2 kit-mb-3">
+                                <span class="kit-badge kit-badge-primary">手机上竖排</span>
+                                <span class="kit-badge kit-badge-primary">≥768px 起横排</span>
+                                <span class="kit-badge kit-badge-primary">kit-flex-column kit-flex-md-row</span>
+                            </div>
+                            <div class="kit-d-flex kit-align-center kit-gap-3">
+                                <span class="kit-badge kit-badge-success kit-mb-3 kit-mb-md-0">kit-mb-3 kit-mb-md-0</span>
+                                <span class="kit-badge kit-badge-warning kit-text-center kit-text-md-left">kit-text-center kit-text-md-left</span>
+                            </div>
+                        </div>
+
+                        <div class="demo-block">
+                            <h4>移动端与触摸设备</h4>
+                            <p class="kit-fs-label kit-text-soft kit-mb-0">
+                                库内置了移动端专门处理，桌面端行为不变：触摸设备上按钮 / 菜单项 / 分页 / 导航项自动放大到
+                                32~42px 的可点尺寸，并消除 300ms 点击延迟；装饰性悬停（卡片阴影、统计卡阴影、表格行高亮）
+                                在无悬停设备上不生效，避免点完「黏住」；输入框在手机上字号抬到 16px，避免 iOS 聚焦时自动放大页面；
+                                刘海屏与手势条通过 <code>env(safe-area-inset-*)</code> 留出安全区。
+                                <br>
+                                图表浮层也做了区分：有鼠标的设备靠悬停，<strong>没有鼠标的设备改为「点一下柱子显示、点别处收起」</strong>——
+                                可以切到手机模式（F12 → 设备模拟）点上面的柱子试试。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 按钮 ==================== -->
+            <section class="demo-section" id="buttons">
+                <h2>4. 按钮</h2>
+                <div class="kit-card">
+                    <div class="kit-card-body">
+                        <div class="demo-block">
+                            <h4>变体</h4>
+                            <div class="demo-row">
+                                <button class="kit-btn">默认</button>
+                                <button class="kit-btn kit-btn-primary">主要</button>
+                                <button class="kit-btn kit-btn-success">成功</button>
+                                <button class="kit-btn kit-btn-warning">警告</button>
+                                <button class="kit-btn kit-btn-danger">危险</button>
+                                <button class="kit-btn kit-btn-dark">深色</button>
+                                <button class="kit-btn kit-btn-ghost">幽灵</button>
+                                <button class="kit-btn kit-btn-outline">描边</button>
+                            </div>
+                        </div>
+
+                        <div class="demo-block">
+                            <h4>尺寸与状态</h4>
+                            <div class="demo-row">
+                                <button class="kit-btn kit-btn-sm kit-btn-primary">小号</button>
+                                <button class="kit-btn kit-btn-primary">默认</button>
+                                <button class="kit-btn kit-btn-lg kit-btn-primary">大号</button>
+                                <button class="kit-btn kit-btn-primary" disabled>禁用</button>
+                                <button class="kit-btn kit-btn-primary is-busy">加载中</button>
+                            </div>
+                        </div>
+
+                        <div class="demo-block">
+                            <h4>按钮组</h4>
+                            <div class="kit-btn-group">
+                                <button class="kit-btn kit-btn-sm is-active">全部</button>
+                                <button class="kit-btn kit-btn-sm">进行中</button>
+                                <button class="kit-btn kit-btn-sm">已完成</button>
+                            </div>
+                        </div>
+
+                        <div class="demo-block">
+                            <h4>块级按钮</h4>
+                            <button class="kit-btn kit-btn-primary kit-btn-block">占满整行</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 徽标与标签 ==================== -->
+            <section class="demo-section" id="badges">
+                <h2>5. 徽标与标签</h2>
+                <div class="kit-card">
+                    <div class="kit-card-body">
+                        <div class="demo-block">
+                            <h4>徽标 .badge（彩色浅底，用于状态）</h4>
+                            <div class="demo-row">
+                                <span class="kit-badge">默认</span>
+                                <span class="kit-badge kit-badge-primary">进行中</span>
+                                <span class="kit-badge kit-badge-success">已完成</span>
+                                <span class="kit-badge kit-badge-warning">待跟进</span>
+                                <span class="kit-badge kit-badge-danger">已失效</span>
+                                <span class="kit-badge kit-badge-violet">已转交</span>
+                                <span class="kit-badge kit-badge-neutral">未分配</span>
+                            </div>
+                        </div>
+                        <div class="demo-block">
+                            <h4>标签 .tag（白底描边，用于中性信息）</h4>
+                            <div class="demo-row">
+                                <span class="kit-tag">普通标签</span>
+                                <span class="kit-tag"><i class="kit-dot" style="background:var(--kit-primary)"></i>带圆点</span>
+                                <span class="kit-tag"><i class="kit-dot" style="background:var(--kit-success)"></i>在线</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 卡片与统计 ==================== -->
+            <section class="demo-section" id="cards">
+                <h2>6. 卡片与统计卡</h2>
+
+                <div class="demo-block">
+                    <h4>统计卡：顶部 3px 彩色条由 <code>::before</code> 产生，无需额外元素</h4>
+                    <div class="kit-row kit-row-gap-3">
+                        <div class="kit-col-6 kit-col-md-3"><div class="kit-stat kit-primary"><div class="kit-label">客资总量</div><div class="kit-value">1,286</div><div class="kit-hint">较上月 +8.4%</div></div></div>
+                        <div class="kit-col-6 kit-col-md-3"><div class="kit-stat kit-success"><div class="kit-label">已成交</div><div class="kit-value">312</div><div class="kit-hint">转化率 24.3%</div></div></div>
+                        <div class="kit-col-6 kit-col-md-3"><div class="kit-stat kit-warning"><div class="kit-label">待跟进</div><div class="kit-value">87</div><div class="kit-hint">其中超期 12 条</div></div></div>
+                        <div class="kit-col-6 kit-col-md-3"><div class="kit-stat kit-danger"><div class="kit-label">已失效</div><div class="kit-value">46</div><div class="kit-hint">占比 3.6%</div></div></div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>卡片：头 / 身 / 脚</h4>
+                    <div class="kit-row">
+                        <div class="kit-col-12 kit-col-md-6">
+                            <div class="kit-card">
+                                <div class="kit-card-head">
+                                    <span>带标题的卡片</span>
+                                    <div class="kit-spacer"></div>
+                                    <span class="kit-tag">右侧说明</span>
+                                </div>
+                                <div class="kit-card-body">
+                                    <p class="kit-mb-0 kit-text-soft">卡片默认 <code>overflow: hidden</code>（用来裁圆角处的表格行背景）。如果有下拉或浮层要向上溢出，给它加上 <code>.card--overflow</code>。</p>
+                                </div>
+                                <div class="kit-card-foot">
+                                    <span class="kit-fs-label kit-text-muted">底部操作区</span>
+                                    <div class="kit-spacer"></div>
+                                    <button class="kit-btn kit-btn-sm">取消</button>
+                                    <button class="kit-btn kit-btn-sm kit-btn-primary">确定</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="kit-col-12 kit-col-md-6">
+                            <div class="kit-card">
+                                <div class="kit-card-head"><span>紧凑卡片</span></div>
+                                <div class="kit-card-body kit-tight">
+                                    <div class="kit-p-4">
+                                        给 <code>.card-body</code> 加 <code>.tight</code> 会去掉内边距，适合放满宽的表格。
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>页面标题条 .page-head</h4>
+                    <div class="kit-page-head">
+                        <h1>列表页标题</h1>
+                        <span class="kit-sub">共 128 条 · 数据范围 全部</span>
+                        <div class="kit-spacer"></div>
+                        <button class="kit-btn kit-btn-sm">导出</button>
+                        <button class="kit-btn kit-btn-sm kit-btn-primary">+ 新建</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 表格 ==================== -->
+            <section class="demo-section" id="tables">
+                <h2>7. 表格</h2>
+                <p class="lead">
+                    表格必须包一层 <code>.table-wrap</code>（负责横向滚动，否则窄屏会撑破布局）。
+                    用 <code>.col-grow</code> 让长文本列吸收余宽，否则短列会被浏览器平均撑宽。
+                </p>
+
+                <div class="kit-card">
+                    <div class="kit-card-head">
+                        <span>基础表格</span>
+                        <div class="kit-spacer"></div>
+                        <span class="kit-tag">共 3 条</span>
+                    </div>
+                    <div class="kit-card-body kit-tight">
+                        <div class="kit-table-wrap">
+                            <table class="kit-table">
+                                <thead>
+                                <tr>
+                                    <th class="kit-col-grow">客户</th>
+                                    <th class="kit-nowrap">状态</th>
+                                    <th class="kit-nowrap">优先级</th>
+                                    <th class="kit-nowrap">金额</th>
+                                    <th class="kit-nowrap">操作</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr>
+                                    <td class="kit-col-grow">
+                                        <div class="kit-cell-main">张明远</div>
+                                        <div class="kit-cell-sub">星辰科技 · 138****8000</div>
+                                    </td>
+                                    <td class="kit-nowrap"><span class="kit-badge kit-badge-success">已成交</span></td>
+                                    <td class="kit-nowrap"><span class="kit-badge kit-badge-danger">紧急</span></td>
+                                    <td class="kit-nowrap kit-tabular">￥12,800</td>
+                                    <td>
+                                        <div class="kit-actions">
+                                            <button class="kit-btn kit-btn-sm">详情</button>
+                                            <button class="kit-btn kit-btn-sm kit-btn-danger">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr class="is-active">
+                                    <td class="kit-col-grow">
+                                        <div class="kit-cell-main">李静怡</div>
+                                        <div class="kit-cell-sub">云图数据 · 139****2345</div>
+                                    </td>
+                                    <td class="kit-nowrap"><span class="kit-badge kit-badge-primary">跟进中</span></td>
+                                    <td class="kit-nowrap"><span class="kit-badge kit-badge-warning">高</span></td>
+                                    <td class="kit-nowrap kit-tabular">￥6,400</td>
+                                    <td>
+                                        <div class="kit-actions">
+                                            <button class="kit-btn kit-btn-sm">详情</button>
+                                            <button class="kit-btn kit-btn-sm kit-btn-danger">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="kit-col-grow">
+                                        <div class="kit-cell-main">王海涛</div>
+                                        <div class="kit-cell-sub">启航物流 · 137****9012</div>
+                                    </td>
+                                    <td class="kit-nowrap"><span class="kit-badge kit-badge-neutral">未分配</span></td>
+                                    <td class="kit-nowrap"><span class="kit-badge kit-badge-neutral">中</span></td>
+                                    <td class="kit-nowrap kit-tabular">—</td>
+                                    <td>
+                                        <div class="kit-actions">
+                                            <button class="kit-btn kit-btn-sm">详情</button>
+                                            <button class="kit-btn kit-btn-sm kit-btn-danger">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                </tbody>
+                                <tfoot>
+                                <tr>
+                                    <th>合计</th>
+                                    <th></th>
+                                    <th></th>
+                                    <th class="kit-tabular">￥19,200</th>
+                                    <th></th>
+                                </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 表单 ==================== -->
+            <section class="demo-section" id="forms">
+                <h2>8. 表单</h2>
+
+                <div class="kit-card">
+                    <div class="kit-card-head"><span>表单控件</span></div>
+                    <div class="kit-card-body">
+                        <div class="kit-form-grid">
+                            <div class="kit-form-group">
+                                <label class="kit-form-label">文本输入 <span class="kit-req">*</span></label>
+                                <input class="kit-form-control" type="text" placeholder="请输入内容">
+                                <div class="kit-form-hint">这是字段说明文字</div>
+                            </div>
+                            <div class="kit-form-group">
+                                <label class="kit-form-label">下拉选择</label>
+                                <select class="kit-form-select">
+                                    <option>请选择</option>
+                                    <option>选项一</option>
+                                    <option>选项二</option>
+                                </select>
+                            </div>
+                            <div class="kit-form-group">
+                                <label class="kit-form-label">校验失败</label>
+                                <input class="kit-form-control is-invalid" type="text" value="格式不正确">
+                                <div class="kit-form-error">手机号格式不正确</div>
+                            </div>
+                            <div class="kit-form-group">
+                                <label class="kit-form-label">禁用</label>
+                                <input class="kit-form-control" type="text" value="不可编辑" disabled>
+                            </div>
+                            <div class="kit-form-group kit-full">
+                                <label class="kit-form-label">多行文本（.full 跨整行）</label>
+                                <textarea class="kit-form-control" placeholder="多行输入…"></textarea>
+                            </div>
+                            <div class="kit-form-group kit-full">
+                                <label class="kit-form-label">勾选</label>
+                                <div class="kit-check-grid">
+                                    <label class="kit-check-line"><input type="checkbox" checked> 查看客资</label>
+                                    <label class="kit-check-line"><input type="checkbox"> 编辑客资</label>
+                                    <label class="kit-check-line"><input type="checkbox"> 删除客资</label>
+                                    <label class="kit-check-line"><input type="checkbox"> 导出数据</label>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="kit-btn kit-btn-primary">保存</button>
+                        <button class="kit-btn">取消</button>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>筛选栏 .filter-bar：条件横排、自动换行，<code>.f-item.grow</code> 占满剩余宽度</h4>
+                    <form class="kit-filter-bar" onsubmit="return false">
+                        <div class="kit-f-item kit-grow">
+                            <label>关键字</label>
+                            <input class="kit-form-control" type="search" placeholder="姓名 / 电话 / 公司">
+                        </div>
+                        <div class="kit-f-item">
+                            <label>状态</label>
+                            <select class="kit-form-select"><option>全部</option></select>
+                        </div>
+                        <div class="kit-f-item">
+                            <label>来源</label>
+                            <select class="kit-form-select"><option>全部</option></select>
+                        </div>
+                        <div class="kit-f-actions">
+                            <span class="kit-live-hint">条件变更后自动刷新</span>
+                            <button class="kit-btn kit-btn-sm" type="reset">重置</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ==================== 扩展组件 ==================== -->
+            <section class="demo-section" id="ext">
+                <h2>9. 下拉 / 选项卡 / 开关 / 分段输入</h2>
+
+                <div class="demo-block">
+                    <h4>面包屑 .kit-breadcrumb</h4>
+                    <nav class="kit-breadcrumb">
+                        <span class="kit-breadcrumb-item"><a href="#ext">工作台</a></span>
+                        <span class="kit-breadcrumb-item"><a href="#ext">客户管理</a></span>
+                        <span class="kit-breadcrumb-item is-active">客户详情</span>
+                    </nav>
+                </div>
+
+                <div class="kit-row kit-row-gap-3">
+                    <div class="kit-col-12 kit-col-md-6">
+                        <div class="kit-card">
+                            <div class="kit-card-head"><span>下拉菜单 .kit-dropdown</span></div>
+                            <div class="kit-card-body">
+                                <div class="kit-dropdown" data-dropdown>
+                                    <button class="kit-btn kit-dropdown-toggle" type="button">更多操作 ▾</button>
+                                    <div class="kit-dropdown-menu">
+                                        <div class="kit-dropdown-head">客户操作</div>
+                                        <button class="kit-dropdown-item" type="button">查看详情</button>
+                                        <button class="kit-dropdown-item is-active" type="button">标记为重点</button>
+                                        <button class="kit-dropdown-item" type="button">转移负责人</button>
+                                        <div class="kit-dropdown-divider"></div>
+                                        <button class="kit-dropdown-item is-danger" type="button">删除客户</button>
+                                    </div>
+                                </div>
+                                <p class="kit-fs-label kit-text-muted kit-mt-3 kit-mb-0">
+                                    开合由 <code>data-dropdown</code> 自动接管，菜单定位只需 <code>.kit-dropdown.is-open</code>；
+                                    脚本没加载时 <code>:focus-within</code> 兜底，键盘依然可用。
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kit-col-12 kit-col-md-6">
+                        <div class="kit-card">
+                            <div class="kit-card-head"><span>开关 .kit-switch</span></div>
+                            <div class="kit-card-body">
+                                <div class="kit-d-flex kit-flex-column kit-gap-3">
+                                    <label class="kit-switch"><input type="checkbox" checked> 接收新客资通知</label>
+                                    <label class="kit-switch"><input type="checkbox"> 跟进超期自动提醒</label>
+                                    <label class="kit-switch"><input type="checkbox"> 每日汇总邮件</label>
+                                    <label class="kit-switch"><input type="checkbox" disabled> 已停用（禁用态）</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kit-card">
+                    <div class="kit-card-head"><span>选项卡 .kit-tabs 与分段控件 .kit-segmented</span></div>
+                    <div class="kit-card-body">
+                        <div class="kit-tabs kit-mb-3">
+                            <div class="kit-tab is-active">全部</div>
+                            <div class="kit-tab">跟进中</div>
+                            <div class="kit-tab">已成交</div>
+                            <div class="kit-tab">已失效</div>
+                        </div>
+                        <p class="kit-text-soft kit-fs-label kit-mb-4">选项卡与分段控件只负责视觉与状态类，切换逻辑由使用方自己接管。</p>
+
+                        <div class="demo-row">
+                            <div class="kit-segmented">
+                                <button class="is-active" type="button">日</button>
+                                <button type="button">周</button>
+                                <button type="button">月</button>
+                            </div>
+                            <div class="kit-segmented">
+                                <button type="button">列表</button>
+                                <button class="is-active" type="button">看板</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kit-card">
+                    <div class="kit-card-head"><span>分段输入 .kit-input-group</span></div>
+                    <div class="kit-card-body">
+                        <div class="kit-form-grid">
+                            <div class="kit-form-group">
+                                <label class="kit-form-label">金额（后缀说明）</label>
+                                <div class="kit-input-group">
+                                    <input class="kit-form-control" type="text" value="12800">
+                                    <span class="kit-input-group-text">元</span>
+                                </div>
+                            </div>
+                            <div class="kit-form-group">
+                                <label class="kit-form-label">手机号（前缀）</label>
+                                <div class="kit-input-group">
+                                    <span class="kit-input-group-text">+86</span>
+                                    <input class="kit-form-control" type="text" value="13800138000">
+                                </div>
+                            </div>
+                            <div class="kit-form-group kit-full">
+                                <label class="kit-form-label">搜索（拼一个按钮）</label>
+                                <div class="kit-input-group">
+                                    <input class="kit-form-control" type="search" placeholder="姓名 / 电话 / 公司">
+                                    <button class="kit-btn kit-btn-primary" type="button">搜索</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 头像 / 状态 / 加载态 ==================== -->
+            <section class="demo-section" id="loading">
+                <h2>10. 头像 / 状态圆点 / 加载态 / 骨架屏</h2>
+
+                <div class="kit-row kit-row-gap-3">
+                    <div class="kit-col-12 kit-col-md-6">
+                        <div class="kit-card">
+                            <div class="kit-card-head"><span>头像 .kit-avatar</span></div>
+                            <div class="kit-card-body">
+                                <div class="kit-d-flex kit-align-center kit-gap-4 kit-mb-4">
+                                    <span class="kit-avatar kit-avatar-sm">小</span>
+                                    <span class="kit-avatar">中</span>
+                                    <span class="kit-avatar kit-avatar-lg">大</span>
+                                    <span class="kit-avatar kit-avatar-lg kit-avatar-soft">浅</span>
+                                </div>
+                                <div class="kit-avatar-group">
+                                    <span class="kit-avatar kit-avatar-sm">张</span>
+                                    <span class="kit-avatar kit-avatar-sm kit-avatar-soft">李</span>
+                                    <span class="kit-avatar kit-avatar-sm">王</span>
+                                    <span class="kit-avatar kit-avatar-sm kit-avatar-soft">+5</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kit-col-12 kit-col-md-6">
+                        <div class="kit-card">
+                            <div class="kit-card-head"><span>状态圆点 .kit-dot 与加载态 .kit-spinner</span></div>
+                            <div class="kit-card-body">
+                                <div class="kit-d-flex kit-gap-4 kit-mb-4">
+                                    <span class="kit-fs-label kit-text-soft"><i class="kit-dot kit-dot-success"></i> 在线</span>
+                                    <span class="kit-fs-label kit-text-soft"><i class="kit-dot kit-dot-warning"></i> 待处理</span>
+                                    <span class="kit-fs-label kit-text-soft"><i class="kit-dot kit-dot-danger"></i> 超期</span>
+                                    <span class="kit-fs-label kit-text-soft"><i class="kit-dot"></i> 离线</span>
+                                </div>
+                                <div class="kit-d-flex kit-align-center kit-gap-4">
+                                    <span class="kit-spinner kit-spinner-sm"></span>
+                                    <span class="kit-spinner"></span>
+                                    <span class="kit-spinner kit-spinner-lg"></span>
+                                    <span class="kit-fs-label kit-text-muted">加载中…</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>骨架屏 .kit-skeleton：内容未就绪时先占位，避免布局跳动</h4>
+                    <div class="kit-card">
+                        <div class="kit-card-body">
+                            <div class="kit-d-flex kit-align-center kit-gap-3 kit-mb-4">
+                                <span class="kit-skeleton kit-skeleton-circle"></span>
+                                <div class="kit-flex-1">
+                                    <span class="kit-skeleton kit-skeleton-title"></span>
+                                    <span class="kit-skeleton kit-skeleton-short"></span>
+                                </div>
+                            </div>
+                            <span class="kit-skeleton kit-skeleton-text"></span>
+                            <span class="kit-skeleton kit-skeleton-text"></span>
+                            <span class="kit-skeleton kit-skeleton-block kit-mt-3"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 表头吸顶 ==================== -->
+            <section class="demo-section" id="sticky">
+                <h2>11. 表头吸顶 .kit-sticky-head</h2>
+                <p class="lead">
+                    给 <code>.kit-table-wrap</code> 设 <code>max-height</code> 与 <code>overflow:auto</code>，表格再加 <code>.kit-sticky-head</code>，
+                    滚动时表头会固定住。下面这个容器限高 200px，滚动看看效果。
+                </p>
+                <div class="kit-card">
+                    <div class="kit-card-head">
+                        <span>客户列表（表头吸顶）</span>
+                        <div class="kit-spacer"></div>
+                        <span class="kit-tag">限高 200px 可滚动</span>
+                    </div>
+                    <div class="kit-card-body kit-tight">
+                        <div class="kit-table-wrap" style="max-height:200px;overflow:auto">
+                            <table class="kit-table kit-sticky-head">
+                                <thead>
+                                <tr>
+                                    <th class="kit-col-grow">客户</th>
+                                    <th class="kit-nowrap">状态</th>
+                                    <th class="kit-nowrap">优先级</th>
+                                    <th class="kit-nowrap">金额</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr><td class="kit-col-grow"><div class="kit-cell-main">张明远</div><div class="kit-cell-sub">星辰科技</div></td><td class="kit-nowrap"><span class="kit-badge kit-badge-success">已成交</span></td><td class="kit-nowrap"><span class="kit-badge kit-badge-danger">紧急</span></td><td class="kit-nowrap kit-tabular">￥12,800</td></tr>
+                                <tr><td class="kit-col-grow"><div class="kit-cell-main">李静怡</div><div class="kit-cell-sub">云图数据</div></td><td class="kit-nowrap"><span class="kit-badge kit-badge-primary">跟进中</span></td><td class="kit-nowrap"><span class="kit-badge kit-badge-warning">高</span></td><td class="kit-nowrap kit-tabular">￥6,400</td></tr>
+                                <tr><td class="kit-col-grow"><div class="kit-cell-main">王海涛</div><div class="kit-cell-sub">启航物流</div></td><td class="kit-nowrap"><span class="kit-badge">未分配</span></td><td class="kit-nowrap"><span class="kit-badge">中</span></td><td class="kit-nowrap kit-tabular">—</td></tr>
+                                <tr><td class="kit-col-grow"><div class="kit-cell-main">赵晓萌</div><div class="kit-cell-sub">南方建材</div></td><td class="kit-nowrap"><span class="kit-badge kit-badge-violet">已转交</span></td><td class="kit-nowrap"><span class="kit-badge kit-badge-warning">高</span></td><td class="kit-nowrap kit-tabular">￥3,900</td></tr>
+                                <tr><td class="kit-col-grow"><div class="kit-cell-main">陈立</div><div class="kit-cell-sub">汇通投资</div></td><td class="kit-nowrap"><span class="kit-badge kit-badge-primary">跟进中</span></td><td class="kit-nowrap"><span class="kit-badge">中</span></td><td class="kit-nowrap kit-tabular">￥21,500</td></tr>
+                                <tr><td class="kit-col-grow"><div class="kit-cell-main">孙倩</div><div class="kit-cell-sub">嘉禾食品</div></td><td class="kit-nowrap"><span class="kit-badge kit-badge-danger">已失效</span></td><td class="kit-nowrap"><span class="kit-badge">低</span></td><td class="kit-nowrap kit-tabular">—</td></tr>
+                                <tr><td class="kit-col-grow"><div class="kit-cell-main">周航</div><div class="kit-cell-sub">恒信建筑</div></td><td class="kit-nowrap"><span class="kit-badge kit-badge-success">已成交</span></td><td class="kit-nowrap"><span class="kit-badge kit-badge-warning">高</span></td><td class="kit-nowrap kit-tabular">￥8,100</td></tr>
+                                <tr><td class="kit-col-grow"><div class="kit-cell-main">吴雨桐</div><div class="kit-cell-sub">远见教育</div></td><td class="kit-nowrap"><span class="kit-badge kit-badge-primary">跟进中</span></td><td class="kit-nowrap"><span class="kit-badge kit-badge-danger">紧急</span></td><td class="kit-nowrap kit-tabular">￥15,000</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 提示条 ==================== -->
+            <section class="demo-section" id="feedback">
+                <h2>12. 提示条</h2>
+                <div class="kit-card">
+                    <div class="kit-card-body">
+                        <div class="kit-alert kit-alert-info">这是一条普通说明。</div>
+                        <div class="kit-alert kit-alert-success">操作已成功完成。</div>
+                        <div class="kit-alert kit-alert-warning">尚未安装数据库，请先完成初始化。</div>
+                        <div class="kit-alert kit-alert-error">表单校验未通过，请检查标记的字段。</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 列表与描述 ==================== -->
+            <section class="demo-section" id="lists">
+                <h2>13. 列表与描述</h2>
+                <div class="kit-row kit-row-gap-3">
+                    <div class="kit-col-12 kit-col-md-6">
+                        <div class="kit-card">
+                            <div class="kit-card-head"><span>键值列表 .kv-list</span></div>
+                            <div class="kit-card-body">
+                                <div class="kit-kv-list">
+                                    <div class="kit-kv"><span class="kit-k">负责人</span><span class="kit-v">李静怡</span></div>
+                                    <div class="kit-kv"><span class="kit-k">所属部门</span><span class="kit-v">销售一部</span></div>
+                                    <div class="kit-kv"><span class="kit-k">跟进次数</span><span class="kit-v">7 次</span></div>
+                                    <div class="kit-kv"><span class="kit-k">最近跟进</span><span class="kit-v">3 小时前</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kit-col-12 kit-col-md-6">
+                        <div class="kit-card">
+                            <div class="kit-card-head"><span>描述列表 .desc</span></div>
+                            <div class="kit-card-body">
+                                <div class="kit-desc">
+                                    <div class="kit-row-item"><span class="kit-k">联系人</span><span class="kit-v">张明远</span></div>
+                                    <div class="kit-row-item"><span class="kit-k">联系电话</span><span class="kit-v">138****8000</span></div>
+                                    <div class="kit-row-item"><span class="kit-k">公司</span><span class="kit-v">星辰科技</span></div>
+                                    <div class="kit-row-item"><span class="kit-k">区域</span><span class="kit-v">华东</span></div>
+                                    <div class="kit-row-item kit-full"><span class="kit-k">备注</span><span class="kit-v">客户希望在本季度内完成签约，需要准备定制方案。</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 进度与时间线 ==================== -->
+            <section class="demo-section" id="progress">
+                <h2>14. 进度与时间线</h2>
+                <div class="kit-row kit-row-gap-3">
+                    <div class="kit-col-12 kit-col-md-6">
+                        <div class="kit-card">
+                            <div class="kit-card-head"><span>进度条</span></div>
+                            <div class="kit-card-body">
+                                <div class="kit-progress kit-mb-3"><i style="width:72%"></i></div>
+                                <div class="kit-progress is-success kit-mb-3"><i style="width:56%"></i></div>
+                                <div class="kit-progress is-warning kit-mb-3"><i style="width:38%"></i></div>
+                                <div class="kit-progress is-danger kit-mb-4"><i style="width:18%"></i></div>
+
+                                <div class="kit-progress-row">
+                                    <span class="kit-name">新客资</span>
+                                    <div class="kit-progress"><i style="width:82%"></i></div>
+                                    <span class="kit-num">128</span>
+                                </div>
+                                <div class="kit-progress-row">
+                                    <span class="kit-name">跟进中</span>
+                                    <div class="kit-progress"><i style="width:54%"></i></div>
+                                    <span class="kit-num">84</span>
+                                </div>
+                                <div class="kit-progress-row">
+                                    <span class="kit-name">已成交</span>
+                                    <div class="kit-progress"><i style="width:24%"></i></div>
+                                    <span class="kit-num">37</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="kit-col-12 kit-col-md-6">
+                        <div class="kit-card">
+                            <div class="kit-card-head"><span>时间线 .timeline</span></div>
+                            <div class="kit-card-body">
+                                <div class="kit-timeline">
+                                    <div class="kit-item kit-success">
+                                        <div class="kit-head"><span class="kit-who">李静怡</span><span class="kit-tag">电话</span><span class="kit-when">今天 10:24</span></div>
+                                        <div class="kit-body">客户确认签约意向，已发送合同。</div>
+                                    </div>
+                                    <div class="kit-item">
+                                        <div class="kit-head"><span class="kit-who">李静怡</span><span class="kit-tag">微信</span><span class="kit-when">昨天 16:40</span></div>
+                                        <div class="kit-body">补充了产品报价单。</div>
+                                    </div>
+                                    <div class="kit-item kit-neutral">
+                                        <div class="kit-head"><span class="kit-who">系统</span><span class="kit-tag">分配</span><span class="kit-when">3 天前</span></div>
+                                        <div class="kit-body">客资由公海池分配至李静怡。</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 分页与空状态 ==================== -->
+            <section class="demo-section" id="pagination">
+                <h2>15. 分页与空状态</h2>
+                <div class="kit-card">
+                    <div class="kit-card-body">
+                        <div class="kit-pagination kit-mb-4">
+                            <a class="is-disabled" href="#pagination">上一页</a>
+                            <a href="#pagination">1</a>
+                            <span class="is-active">2</span>
+                            <a href="#pagination">3</a>
+                            <span class="kit-ellipsis">…</span>
+                            <a href="#pagination">12</a>
+                            <a href="#pagination">下一页</a>
+                        </div>
+                        <div class="kit-empty">
+                            <div class="kit-big">📭</div>
+                            没有符合条件的数据
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 图表 ==================== -->
+            <section class="demo-section" id="charts">
+                <h2>16. 图表</h2>
+                <p class="lead">
+                    柱状图 + 折线都是纯 CSS/SVG。悬停提示用 <code>.kit-chart-hit</code> 包 <code>.kit-chart-tip</code>，
+                    <strong>显隐由 CSS 的 <code>:hover</code> / <code>:focus-visible</code> 负责</strong>，脚本只做边缘收敛，
+                    所以即使脚本没加载，鼠标悬停依然能看到数值。图表容器需要 <code>data-chart</code>（作为收敛边界），
+                    外层卡片需要 <code>.kit-card--overflow</code>（否则浮层会被裁掉）。
+                </p>
+                <p class="lead">
+                    需要交互式图表时，引入 <code>vendor/chart.umd.min.js</code> 与 <code>js/report-charts.js</code>，
+                    用 <code>data-report-chart</code> 声明画布、<code>data-chart-payload</code> 内联 JSON 数据，
+                    按钮加 <code>data-export-chart</code> 即可导出 PNG。画布容器 <code>.kit-chart-canvas-wrap</code>
+                    与导出按钮 <code>.kit-chart-export</code> 默认隐藏，渲染成功后由 <code>.is-chartjs-ready</code> 打开；
+                    脚本或 vendor 加载失败时自动保留纯 CSS/SVG 兜底图。
+                </p>
+
+                <div class="demo-block">
+                    <h4>柱状图 + 趋势线</h4>
+                    <div class="kit-card kit-card--overflow">
+                        <div class="kit-card-head">
+                            <span>每日成交趋势</span>
+                            <div class="kit-spacer"></div>
+                            <span class="kit-badge kit-badge-success">趋势上行</span>
+                        </div>
+                        <div class="kit-card-body">
+                            <div class="kit-chart-summary">
+                                <div class="kit-chart-stat"><span class="kit-k">区间成交</span><span class="kit-v">42 单</span></div>
+                                <div class="kit-chart-stat"><span class="kit-k">日均</span><span class="kit-v">3.5 单</span></div>
+                                <div class="kit-chart-stat"><span class="kit-k">单日峰值</span><span class="kit-v">7 单<span class="kit-sub">03-09</span></span></div>
+                            </div>
+
+                            <div class="kit-trend-plot" data-chart="demo1">
+                                <svg class="kit-trend-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                                    <polyline points="4.17,80 12.5,62 20.83,48 29.17,55 37.5,40 45.83,30 54.17,44 62.5,36 70.83,22 79.17,30 87.5,16 95.83,12" vector-effect="non-scaling-stroke"></polyline>
+                                </svg>
+
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:30%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-01<em>周日</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>2 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-flat">—</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:45%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-02<em>周一</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>3 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-up">+1 ↑</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:60%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-03<em>周二</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>4 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-up">+1 ↑</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:52%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-04<em>周三</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>4 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-flat">持平</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:70%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-05<em>周四</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>5 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-up">+1 ↑</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:82%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-06<em>周五</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>6 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-up">+1 ↑</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:64%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-07<em>周六</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>5 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-down">-1 ↓</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:74%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-08<em>周日</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>5 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-flat">持平</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:88%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-09<em>周一</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>7 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-up">+2 ↑</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:80%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-10<em>周二</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>6 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-down">-1 ↓</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:92%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-11<em>周三</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>7 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-up">+1 ↑</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-trend-col kit-chart-hit" tabindex="0">
+                                    <span class="kit-trend-bar" style="height:100%"></span>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">03-12<em>周四</em></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>8 单</b></span>
+                                        <span class="kit-tip-row"><i>较前一日</i><b class="is-up">+1 ↑</b></span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="kit-trend-axis">
+                                <span>03-01</span>
+                                <span class="kit-legend"><i></i>7 日移动平均</span>
+                                <span>03-12</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>双色堆叠柱状图 .bar-chart</h4>
+                    <div class="kit-card kit-card--overflow">
+                        <div class="kit-card-head">
+                            <span>新增 / 成交</span>
+                            <div class="kit-spacer"></div>
+                            <span class="kit-tag"><i class="kit-dot" style="background:#a8c7fa"></i>新增</span>
+                            <span class="kit-tag"><i class="kit-dot" style="background:var(--kit-primary)"></i>成交</span>
+                        </div>
+                        <div class="kit-card-body">
+                            <div class="kit-bar-chart" data-chart="demo2">
+                                <div class="kit-col kit-chart-hit" tabindex="0">
+                                    <div class="kit-stack"><div class="kit-b2" style="height:20%"></div><div class="kit-b1" style="height:70%"></div></div>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">第 1 周</span>
+                                        <span class="kit-tip-row"><i>新增客资</i><b>32 条</b></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>9 单</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-col kit-chart-hit" tabindex="0">
+                                    <div class="kit-stack"><div class="kit-b2" style="height:34%"></div><div class="kit-b1" style="height:86%"></div></div>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">第 2 周</span>
+                                        <span class="kit-tip-row"><i>新增客资</i><b>41 条</b></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>16 单</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-col kit-chart-hit" tabindex="0">
+                                    <div class="kit-stack"><div class="kit-b2" style="height:28%"></div><div class="kit-b1" style="height:64%"></div></div>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">第 3 周</span>
+                                        <span class="kit-tip-row"><i>新增客资</i><b>29 条</b></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>13 单</b></span>
+                                    </span>
+                                </div>
+                                <div class="kit-col kit-chart-hit" tabindex="0">
+                                    <div class="kit-stack"><div class="kit-b2" style="height:44%"></div><div class="kit-b1" style="height:96%"></div></div>
+                                    <span class="kit-chart-tip" role="tooltip">
+                                        <span class="kit-tip-head">第 4 周</span>
+                                        <span class="kit-tip-row"><i>新增客资</i><b>48 条</b></span>
+                                        <span class="kit-tip-row"><i>成交数量</i><b>22 单</b></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>Chart.js 交互图表（需引入 vendor/chart.umd.min.js + js/report-charts.js）</h4>
+                    <div class="kit-card kit-card--overflow">
+                        <div class="kit-card-head">
+                            <span>新增 / 成交趋势</span>
+                            <div class="kit-spacer"></div>
+                            <span class="kit-tag"><span class="kit-legend-dot kit-legend-dot--created"></span> 新增</span>
+                            <span class="kit-tag"><span class="kit-legend-dot kit-legend-dot--deal"></span> 成交</span>
+                            <button type="button" class="kit-btn kit-btn-sm kit-chart-export" data-export-chart="overview">导出图片</button>
+                        </div>
+                        <div class="kit-card-body">
+                            <div class="kit-chart-canvas-wrap" data-report-chart="overview" data-export-name="组件预览_趋势图">
+                                <canvas aria-label="新增与成交趋势图"></canvas>
+                                <script type="application/json" data-chart-payload>[
+                                    {"date":"03-01","created":12,"deal":2},
+                                    {"date":"03-02","created":18,"deal":3},
+                                    {"date":"03-03","created":15,"deal":4},
+                                    {"date":"03-04","created":22,"deal":5},
+                                    {"date":"03-05","created":19,"deal":6},
+                                    {"date":"03-06","created":26,"deal":7}
+                                ]</script>
+                            </div>
+                            <div class="kit-chart-fallback">
+                                <div class="kit-bar-chart" data-chart="demo3">
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:29%"></div><div class="kit-b1" style="height:46%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-01</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>12 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>2 单</b></span>
+                                        </span>
+                                    </div>
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:43%"></div><div class="kit-b1" style="height:69%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-02</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>18 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>3 单</b></span>
+                                        </span>
+                                    </div>
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:57%"></div><div class="kit-b1" style="height:58%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-03</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>15 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>4 单</b></span>
+                                        </span>
+                                    </div>
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:71%"></div><div class="kit-b1" style="height:85%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-04</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>22 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>5 单</b></span>
+                                        </span>
+                                    </div>
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:86%"></div><div class="kit-b1" style="height:73%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-05</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>19 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>6 单</b></span>
+                                        </span>
+                                    </div>
+                                    <div class="kit-col kit-chart-hit" tabindex="0">
+                                        <div class="kit-stack"><div class="kit-b2" style="height:100%"></div><div class="kit-b1" style="height:100%"></div></div>
+                                        <span class="kit-chart-tip" role="tooltip">
+                                            <span class="kit-tip-head">03-06</span>
+                                            <span class="kit-tip-row"><i>新增客资</i><b>26 条</b></span>
+                                            <span class="kit-tip-row"><i>成交数量</i><b>7 单</b></span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="kit-chart-axis-row">
+                                    <span>03-01</span>
+                                    <span>03-06</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 交互反馈 ==================== -->
+            <section class="demo-section" id="interactive">
+                <h2>17. 交互反馈（由 uikit.js 提供）</h2>
+                <p class="lead">
+                    这几个组件不需要写 HTML，直接调 API 即可。它们完全独立，不依赖任何后端。
+                </p>
+                <div class="kit-card">
+                    <div class="kit-card-body">
+                        <div class="demo-block">
+                            <h4>Toast 轻提示</h4>
+                            <div class="demo-row">
+                                <button class="kit-btn kit-btn-sm" onclick="UIKit.toast('success','保存成功')">成功</button>
+                                <button class="kit-btn kit-btn-sm" onclick="UIKit.toast('error','保存失败，请重试')">错误</button>
+                                <button class="kit-btn kit-btn-sm" onclick="UIKit.toast('warning','有 3 条数据待补充')">警告</button>
+                                <button class="kit-btn kit-btn-sm" onclick="UIKit.toast('info','已复制到剪贴板')">信息</button>
+                            </div>
+                        </div>
+                        <div class="demo-block">
+                            <h4>确认弹窗（替代原生 confirm）</h4>
+                            <div class="demo-row">
+                                <button class="kit-btn kit-btn-sm" onclick="UIKit.confirm('确定要删除这条记录吗？').then(function(ok){ UIKit.toast('info', ok ? '你点了确定' : '你取消了'); })">普通确认</button>
+                                <button class="kit-btn kit-btn-sm kit-btn-danger" onclick="UIKit.confirm('删除后不可恢复，确定继续？',{title:'删除记录',okText:'删除',danger:true}).then(function(ok){ UIKit.toast('info', ok ? '已删除' : '已取消'); })">危险确认</button>
+                            </div>
+                        </div>
+                        <div class="demo-block">
+                            <h4>顶部加载进度条</h4>
+                            <div class="demo-row">
+                                <button class="kit-btn kit-btn-sm" onclick="UIKit.progress.start(); setTimeout(UIKit.progress.done, 1500)">跑一次进度条</button>
+                            </div>
+                        </div>
+                        <div class="demo-block">
+                            <h4>表单提交（需要后端配合）</h4>
+                            <p class="kit-fs-label kit-text-muted kit-mb-2">
+                                给 <code>&lt;form&gt;</code> 加 <code>data-ajax="list"</code> 等属性即可无刷新提交，
+                                服务端按 JSON 契约返回。本页是纯静态的，所以下面这个表单只演示标记写法、提交会走浏览器默认行为。
+                            </p>
+                            <pre><code>&lt;form method="post" action="/customers" data-ajax="list" data-confirm="确定提交？"&gt;
+  &lt;input name="name" required&gt;
+  &lt;button class="kit-btn kit-btn-primary"&gt;保存&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 栅格 ==================== -->
+            <section class="demo-section" id="grid">
+                <h2>18. 栅格系统</h2>
+                <p class="lead">
+                    12 栏弹性栅格。<code>.row</code> 用负外边距抵消列内边距，所以 <code>.col-6 + .col-6</code> 正好一行、不会因间隙溢出。
+                    移动优先：<code>.col-6</code> 全尺寸生效，<code>.col-md-4</code> 只在 ≥768px 覆盖。
+                </p>
+
+                <div class="demo-block">
+                    <h4>基础：.col-1 ~ .col-12</h4>
+                    <div class="kit-row kit-row-gap-3">
+                        <div class="kit-col-12"><div class="box">col-12</div></div>
+                    </div>
+                    <div class="kit-row kit-row-gap-3 kit-mt-3">
+                        <div class="kit-col-6"><div class="box">col-6</div></div>
+                        <div class="kit-col-6"><div class="box">col-6</div></div>
+                    </div>
+                    <div class="kit-row kit-row-gap-3 kit-mt-3">
+                        <div class="kit-col-4"><div class="box">col-4</div></div>
+                        <div class="kit-col-4"><div class="box">col-4</div></div>
+                        <div class="kit-col-4"><div class="box">col-4</div></div>
+                    </div>
+                    <div class="kit-row kit-row-gap-3 kit-mt-3">
+                        <div class="kit-col-3"><div class="box">col-3</div></div>
+                        <div class="kit-col-3"><div class="box">col-3</div></div>
+                        <div class="kit-col-3"><div class="box">col-3</div></div>
+                        <div class="kit-col-3"><div class="box">col-3</div></div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>等分与自适应：.col / .col-auto</h4>
+                    <div class="kit-row kit-row-gap-3">
+                        <div class="kit-col"><div class="box">.col 等分</div></div>
+                        <div class="kit-col"><div class="box">.col 等分</div></div>
+                        <div class="kit-col-auto"><div class="box">.col-auto 按内容</div></div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>响应式：col-12 + col-md-6 + col-lg-3（缩放窗口看效果）</h4>
+                    <div class="kit-row kit-row-gap-3">
+                        <div class="kit-col-12 kit-col-md-6 kit-col-lg-3"><div class="box">自适应 1/1 → 1/2 → 1/4</div></div>
+                        <div class="kit-col-12 kit-col-md-6 kit-col-lg-3"><div class="box">自适应</div></div>
+                        <div class="kit-col-12 kit-col-md-6 kit-col-lg-3"><div class="box">自适应</div></div>
+                        <div class="kit-col-12 kit-col-md-6 kit-col-lg-3"><div class="box">自适应</div></div>
+                    </div>
+                </div>
+
+                <div class="demo-block">
+                    <h4>自适应多列网格 .grid-auto（不写媒体查询）</h4>
+                    <div class="kit-grid-auto">
+                        <div class="box">自动填充</div>
+                        <div class="box">自动填充</div>
+                        <div class="box">自动填充</div>
+                        <div class="box">自动填充</div>
+                        <div class="box">自动填充</div>
+                        <div class="box">自动填充</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== 页面骨架 ==================== -->
+            <section class="demo-section" id="shell">
+                <h2>19. 页面骨架</h2>
+                <p class="lead">
+                    本页左侧栏和顶栏就是 <code>.app</code> / <code>.app-sidebar</code> / <code>.app-main</code> / <code>.app-topbar</code> / <code>.app-content</code> 的实例——
+                    缩窄窗口到 900px 以下，侧栏会自动折成顶部横向导航。
+                </p>
+                <div class="kit-card">
+                    <div class="kit-card-body">
+                        <pre><code>&lt;div class="kit-app"&gt;
+  &lt;aside class="kit-app-sidebar"&gt;
+    &lt;div class="kit-brand"&gt;…&lt;/div&gt;
+    &lt;div class="kit-nav-group"&gt;业务中心&lt;/div&gt;
+    &lt;a class="kit-nav-item is-active" href="/"&gt;&lt;svg class="kit-icon"&gt;…&lt;/svg&gt;&lt;span&gt;工作台&lt;/span&gt;&lt;span class="kit-nav-badge"&gt;3&lt;/span&gt;&lt;/a&gt;
+    &lt;div class="kit-sidebar-foot"&gt;v1.0&lt;/div&gt;
+  &lt;/aside&gt;
+
+  &lt;div class="kit-app-main"&gt;
+    &lt;header class="kit-app-topbar"&gt;
+      &lt;div class="kit-page-title"&gt;页面标题&lt;/div&gt;
+      &lt;div class="kit-spacer"&gt;&lt;/div&gt;
+      &lt;div class="kit-user-chip"&gt;&lt;span class="kit-avatar"&gt;张&lt;/span&gt;&lt;span class="kit-user-chip-text"&gt;张三&lt;/span&gt;&lt;/div&gt;
+    &lt;/header&gt;
+    &lt;main class="kit-app-content"&gt;
+      &lt;div class="kit-page-head"&gt;…&lt;/div&gt;
+      &lt;div class="kit-card"&gt;…&lt;/div&gt;
+    &lt;/main&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<div class="kit-toast-host" aria-live="polite"></div>
+<script src="js/uikit.js" defer></script>
+<!-- Chart.js 交互图表：vendor 必须先于 report-charts.js，两者都带 defer 时按书写顺序执行 -->
+<script src="vendor/chart.umd.min.js" defer></script>
+<script src="js/report-charts.js" defer></script>
+</body>
+</html>
