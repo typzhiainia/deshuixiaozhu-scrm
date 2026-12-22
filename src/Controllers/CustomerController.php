@@ -178,8 +178,14 @@ class CustomerController extends Controller
         }
 
         // 状态调整走流转规则校验
-        $newStatus = $data['status'] ?? null;
+        $newStatus  = $data['status'] ?? null;
+        $dealAmount = $data['deal_amount'] ?? null;
         unset($data['status']);
+
+        // 仅在「已成交」状态下保留成交金额，避免未成交客资写入脏金额
+        if ((string) $customer['status'] !== 'deal') {
+            $data['deal_amount'] = null;
+        }
 
         // 手机号可能被改动，归属地随之重算后再入库
         $data = Customer::attachPhoneArea($data);
@@ -189,7 +195,7 @@ class CustomerController extends Controller
 
         if ($newStatus !== null && $newStatus !== (string) $customer['status']) {
             try {
-                CustomerService::changeStatus($customerId, (string) $newStatus, '编辑客资时调整状态');
+                CustomerService::changeStatus($customerId, (string) $newStatus, '编辑客资时调整状态', $dealAmount);
             } catch (\RuntimeException $e) {
                 flash('error', '资料已保存，但状态调整失败：' . $e->getMessage());
                 redirect('/customers/' . $customerId);
@@ -208,6 +214,7 @@ class CustomerController extends Controller
 
         FollowUp::deleteByCustomer($customerId);
         Database::delete('customer_logs', 'customer_id = ?', [$customerId]);
+        Database::run('UPDATE call_recordings SET customer_id = NULL WHERE customer_id = ?', [$customerId]);
         Customer::deleteById($customerId);
         ActivityLog::operation('客户管理', '删除客资', '删除客资 #' . $customerId . '（' . $customer['name'] . '）', 'customer', $customerId);
 
@@ -626,6 +633,8 @@ class CustomerController extends Controller
         }
         if ($data['next_follow_at'] === '') {
             $data['next_follow_at'] = null;
+        } else {
+            $data['next_follow_at'] = CustomerService::normalizeDateTime($data['next_follow_at']);
         }
         $data['deal_amount'] = $data['deal_amount'] !== '' ? round((float) $data['deal_amount'], 2) : null;
 

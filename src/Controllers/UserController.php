@@ -157,6 +157,9 @@ class UserController extends Controller
         }
 
         User::updateById($userId, $update);
+        if ($data['password'] !== '' || $update['status'] === 0) {
+            Auth::revokeTokens($userId);
+        }
 
         // 同步客户归属部门
         if ($update['department_id'] !== ($target['department_id'] !== null ? (int) $target['department_id'] : null)) {
@@ -188,6 +191,9 @@ class UserController extends Controller
 
         $status = (int) $target['status'] === 1 ? 0 : 1;
         User::updateById($userId, ['status' => $status]);
+        if ($status === 0) {
+            Auth::revokeTokens($userId);
+        }
         ActivityLog::operation('员工管理', $status ? '启用员工' : '停用员工', '员工 ' . $target['username'], 'user', $userId);
 
         flash('success', $status === 1 ? '账号已启用' : '账号已停用');
@@ -240,8 +246,36 @@ class UserController extends Controller
         }
     }
 
+    /**
+     * 校验待授予角色是否超出操作者自身权限范围（防越权提权）
+     */
+    private function canAssignRole(int $roleId): bool
+    {
+        $role = Role::find($roleId);
+        if (!$role) {
+            return false;
+        }
+        if (Acl::isSuperAdmin()) {
+            return true;
+        }
+        $perms = Role::permissionsOf($role);
+        if (in_array('*', $perms, true)) {
+            return false;
+        }
+        if (Acl::scope() !== Acl::SCOPE_ALL && in_array('data.all', $perms, true)) {
+            return false;
+        }
+        foreach ($perms as $perm) {
+            if (!Acl::can((string) $perm)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private function validateUser(array $data, bool $isCreate, ?int $ignoreId = null): array
     {
+        $minPassword = (int) config('security.password_min', 6);
         $validator = Validator::make($data)
             ->required('real_name', '员工姓名')
             ->length('real_name', '员工姓名', 1, 30)
@@ -252,9 +286,9 @@ class UserController extends Controller
             $validator->required('username', '登录账号')
                 ->username('username', '登录账号')
                 ->required('password', '初始密码')
-                ->length('password', '初始密码', (int) config('security.password_min', 6), 50);
-        } else {
-            $validator->length('password', '密码', 0, 50);
+                ->length('password', '初始密码', $minPassword, 50);
+        } elseif ($data['password'] !== '') {
+            $validator->length('password', '密码', $minPassword, 50);
         }
 
         $errors = $validator->errors();
@@ -264,6 +298,8 @@ class UserController extends Controller
         }
         if (empty($data['role_id']) || !isset(Role::options()[(int) $data['role_id']])) {
             $errors['role_id'] = '请选择有效的角色';
+        } elseif (!$this->canAssignRole((int) $data['role_id'])) {
+            $errors['role_id'] = '不能分配超出您自身权限范围的角色';
         }
 
         return $errors;

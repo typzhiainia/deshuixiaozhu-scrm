@@ -51,7 +51,7 @@ class Router
             }
         }
 
-        abort(404, '请求的地址 ' . e($path) . ' 不存在。');
+        abort(404, '请求的地址 ' . $path . ' 不存在。');
     }
 
     private function toRegex(string $pattern): string

@@ -151,7 +151,9 @@ class CustomerImportService
                 $result['failures'][] = "第 {$lineNo} 行（{$name}）：联系电话格式不正确「{$get('phone')}」";
                 continue;
             }
-            if (strncmp($phone, '86', 2) === 0 && strlen($phone) === 13) {
+            if (strncmp($phone, '+86', 3) === 0 && strlen($phone) === 14) {
+                $phone = substr($phone, 3);
+            } elseif (strncmp($phone, '86', 2) === 0 && strlen($phone) === 13) {
                 $phone = substr($phone, 2);
             }
 

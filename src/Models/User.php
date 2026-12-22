@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Acl;
+use App\Support\Auth;
 use App\Support\Database;
 
 class User extends Model
@@ -41,7 +42,7 @@ class User extends Model
         // 非全局权限的管理者，只能看到本部门员工
         if (Acl::scope() === Acl::SCOPE_DEPT) {
             $where[]  = 'u.department_id = ?';
-            $params[] = (int) (Acl::user()['department_id'] ?? 0);
+            $params[] = (int) (Auth::user()['department_id'] ?? 0);
         }
 
         if (!empty($filters['keyword'])) {
@@ -105,10 +106,27 @@ class User extends Model
     }
 
     /**
-     * 员工负载统计（用于分配时参考）
+     * 员工负载统计（按当前用户数据范围过滤，用于分配与工作台参考）
      */
     public static function loadStats(): array
     {
+        $where  = ['u.status = 1'];
+        $params = [];
+        $scope  = Acl::scope();
+        if ($scope === Acl::SCOPE_DEPT) {
+            $dept = (int) (Auth::user()['department_id'] ?? 0);
+            if ($dept > 0) {
+                $where[]  = 'u.department_id = ?';
+                $params[] = $dept;
+            } else {
+                $where[]  = 'u.id = ?';
+                $params[] = (int) Auth::id();
+            }
+        } elseif ($scope === Acl::SCOPE_SELF) {
+            $where[]  = 'u.id = ?';
+            $params[] = (int) Auth::id();
+        }
+
         $rows = Database::all(
             'SELECT u.id, u.real_name, u.department_id, d.name AS department_name,
                     COUNT(c.id) AS total,
@@ -116,9 +134,10 @@ class User extends Model
              FROM users u
              LEFT JOIN customers c ON c.assigned_to = u.id
              LEFT JOIN departments d ON d.id = u.department_id
-             WHERE u.status = 1
+             WHERE ' . implode(' AND ', $where) . '
              GROUP BY u.id, u.real_name, u.department_id, d.name
-             ORDER BY total DESC'
+             ORDER BY total DESC',
+            $params
         );
         foreach ($rows as &$row) {
             $row['total']  = (int) $row['total'];

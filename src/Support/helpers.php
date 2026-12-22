@@ -106,10 +106,17 @@ if (!function_exists('redirect')) {
 if (!function_exists('back')) {
     function back(string $fallback = '/'): void
     {
-        $ref = $_SERVER['HTTP_REFERER'] ?? '';
-        if ($ref !== '' && strpos($ref, '://') !== false) {
-            header('Location: ' . $ref);
-            exit;
+        $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        if ($ref !== '' && !str_contains($ref, "\r") && !str_contains($ref, "\n")) {
+            $parsed = parse_url($ref);
+            $refHost = strtolower((string) ($parsed['host'] ?? ''));
+            $currentHost = strtolower((string) parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST));
+            if ($refHost !== '' && $currentHost !== '' && $refHost === $currentHost) {
+                $path = (string) ($parsed['path'] ?? '/');
+                $query = isset($parsed['query']) && $parsed['query'] !== '' ? '?' . $parsed['query'] : '';
+                header('Location: ' . $path . $query);
+                exit;
+            }
         }
         redirect($fallback);
     }
@@ -172,7 +179,7 @@ if (!function_exists('abort')) {
             json_response(['ok' => false, 'code' => $code, 'message' => $message], $code);
         }
         http_response_code($code);
-        echo render('errors.error', ['code' => $code, 'title' => $title, 'message' => $message], null);
+        echo render('errors.error', ['code' => $code, 'title' => $title, 'message' => $message]);
         exit;
     }
 }
@@ -208,10 +215,13 @@ if (!function_exists('is_post')) {
 
 if (!function_exists('is_ajax')) {
     /**
-     * 是否为前端无刷新（AJAX / fetch）请求
+     * 是否为前端无刷新（AJAX / fetch）或 API 请求
      */
     function is_ajax(): bool
     {
+        if (str_starts_with(current_path(), '/api/')) {
+            return true;
+        }
         if (strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest') {
             return true;
         }
@@ -536,21 +546,42 @@ if (!function_exists('nav_active')) {
     }
 }
 
+if (!function_exists('csv_safe_cell')) {
+    /**
+     * 防止 CSV 公式注入（Excel 中以 =/+/-/@/Tab/CR 开头的文本会被当成公式执行）
+     */
+    function csv_safe_cell($value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+        $str = (string) $value;
+        if ($str === '') {
+            return '';
+        }
+        $first = $str[0];
+        if (in_array($first, ['=', '+', '@', "\t", "\r"], true)
+            || ($first === '-' && !is_numeric($str))) {
+            return "'" . $str;
+        }
+        return $str;
+    }
+}
+
 if (!function_exists('csv_download')) {
     /**
      * 以 CSV 形式输出下载（含 BOM，Excel 可直接打开）
      */
     function csv_download(string $filename, array $headers, array $rows): void
     {
+        $safeName = preg_replace('/[\r\n"\\\\\/]+/', '_', $filename) ?: 'export.csv';
         header('Content-Type: text/csv; charset=UTF-8');
-        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Content-Disposition: attachment; filename="' . $safeName . '"');
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF");
         fputcsv($out, $headers, ',', '"', '');
         foreach ($rows as $row) {
-            fputcsv($out, array_map(static function ($v) {
-                return $v === null ? '' : (string) $v;
-            }, $row), ',', '"', '');
+            fputcsv($out, array_map('csv_safe_cell', $row), ',', '"', '');
         }
         fclose($out);
         exit;

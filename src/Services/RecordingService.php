@@ -245,14 +245,22 @@ class RecordingService
             exit;
         }
 
-        $mime = trim((string) ($recording['mime_type'] ?? ''));
-        if ($mime === '') {
-            $mime = 'application/octet-stream';
-        }
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $mimeMap = [
+            'm4a' => 'audio/mp4',
+            'mp3' => 'audio/mpeg',
+            'wav' => 'audio/wav',
+            'amr' => 'audio/amr',
+            'aac' => 'audio/aac',
+            '3gp' => 'audio/3gpp',
+        ];
+        $mime = $mimeMap[$ext] ?? 'application/octet-stream';
+        $length = $end - $start + 1;
 
         header('Content-Type: ' . $mime);
+        header('X-Content-Type-Options: nosniff');
         header('Accept-Ranges: bytes');
-        header('Content-Length: ' . ($end - $start + 1));
+        header('Content-Length: ' . $length);
         header('Content-Disposition: inline; filename="' . basename($path) . '"');
         if ($isPartial) {
             http_response_code(206);
@@ -264,7 +272,16 @@ class RecordingService
             abort(500, '录音文件读取失败。');
         }
         fseek($fp, $start);
-        fpassthru($fp);
+        $remaining = $length;
+        while ($remaining > 0 && !feof($fp)) {
+            $chunk = fread($fp, min(8192, $remaining));
+            if ($chunk === false || $chunk === '') {
+                break;
+            }
+            echo $chunk;
+            $remaining -= strlen($chunk);
+        }
+        fclose($fp);
         exit;
     }
 
@@ -289,8 +306,8 @@ class RecordingService
         $customerId = (int) ($data['customer_id'] ?? 0);
         if ($customerId > 0) {
             $customer = Customer::find($customerId);
-            if (!$customer) {
-                throw new \RuntimeException('指定的客资不存在');
+            if (!$customer || !Acl::canAccessCustomer($customer)) {
+                throw new \RuntimeException('指定的客资不存在或不在您的数据权限范围内');
             }
             return $customerId;
         }

@@ -118,6 +118,9 @@ class CustomerService
         if (!$customer) {
             throw new \RuntimeException('客资不存在');
         }
+        if (!Acl::canAccessCustomer($customer)) {
+            throw new \RuntimeException('该客资不在您的数据权限范围内');
+        }
         self::assertAssignable($toUserId);
 
         $fromUser = $customer['assigned_to'] !== null ? (int) $customer['assigned_to'] : null;
@@ -163,6 +166,9 @@ class CustomerService
         $customer = Customer::find($customerId);
         if (!$customer) {
             throw new \RuntimeException('客资不存在');
+        }
+        if (!$auto && !Acl::canAccessCustomer($customer)) {
+            throw new \RuntimeException('该客资不在您的数据权限范围内');
         }
         if ($customer['assigned_to'] === null) {
             throw new \RuntimeException('该客资已在公海池中');
@@ -331,17 +337,35 @@ class CustomerService
         if (!$customer) {
             throw new \RuntimeException('客资不存在');
         }
+        if (!Acl::canAccessCustomer($customer)) {
+            throw new \RuntimeException('该客资不在您的数据权限范围内');
+        }
 
         $followAt = !empty($data['follow_at']) ? self::normalizeDateTime($data['follow_at']) : now();
         $statusAfter = !empty($data['status_after']) ? (string) $data['status_after'] : null;
         $nextFollowAt = !empty($data['next_follow_at']) ? self::normalizeDateTime($data['next_follow_at']) : null;
+
+        $applyStatus = null;
+        if ($statusAfter !== null && $statusAfter !== (string) $customer['status']) {
+            $transitions = config('business.transitions', []);
+            $allowed = $transitions[$customer['status']] ?? [];
+            if (in_array($statusAfter, $allowed, true)) {
+                if ($statusAfter === 'deal' && !Acl::canAny(['customer.assign', 'report.view'])) {
+                    throw new \RuntimeException('您没有标记成交的权限');
+                }
+                if ($statusAfter === 'pool' && !Acl::can('customer.recycle')) {
+                    throw new \RuntimeException('您没有回收客资的权限');
+                }
+                $applyStatus = $statusAfter;
+            }
+        }
 
         $followId = FollowUp::insert([
             'customer_id'    => $customerId,
             'user_id'        => (int) Auth::id(),
             'follow_at'      => $followAt,
             'follow_type'    => $data['follow_type'] ?? null,
-            'status_after'   => $statusAfter,
+            'status_after'   => $applyStatus ?? ($statusAfter === (string) $customer['status'] ? $statusAfter : null),
             'intent'         => $data['intent'] ?? null,
             'source'         => $data['source'] ?? null,
             'content'        => $data['content'] ?? null,
@@ -359,11 +383,15 @@ class CustomerService
         if (!empty($data['intent'])) {
             $update['intent'] = $data['intent'];
         }
-        if ($statusAfter !== null && $statusAfter !== (string) $customer['status']) {
-            $transitions = config('business.transitions', []);
-            $allowed = $transitions[$customer['status']] ?? [];
-            if (in_array($statusAfter, $allowed, true)) {
-                $update['status'] = $statusAfter;
+        if ($applyStatus !== null) {
+            $update['status'] = $applyStatus;
+            if ($applyStatus === 'pool') {
+                $update['assigned_to']   = null;
+                $update['assigned_at']   = null;
+                $update['department_id'] = null;
+                $update['deal_amount']   = null;
+            } elseif ($applyStatus !== 'deal' && (string) $customer['status'] === 'deal') {
+                $update['deal_amount'] = null;
             }
         }
 
@@ -372,7 +400,9 @@ class CustomerService
         ActivityLog::customerLog($customerId, 'follow', [
             'from_status' => $customer['status'],
             'to_status'   => $update['status'] ?? $customer['status'],
-            'to_user'     => $customer['assigned_to'] !== null ? (int) $customer['assigned_to'] : null,
+            'to_user'     => array_key_exists('assigned_to', $update)
+                ? $update['assigned_to']
+                : ($customer['assigned_to'] !== null ? (int) $customer['assigned_to'] : null),
             'reason'      => '新增跟进记录（' . ($data['follow_type'] ?? '跟进') . '）',
         ]);
 
@@ -387,7 +417,7 @@ class CustomerService
     public static function autoRecycle(?int $days = null, ?int $limit = 500): array
     {
         $days = $days ?? (int) config('business.auto_recycle_days', 15);
-        $list = Customer::stalledList($days, $limit);
+        $list = Customer::stalledList($days, $limit, false);
         $done = [];
         foreach ($list as $customer) {
             try {

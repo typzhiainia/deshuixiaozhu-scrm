@@ -21,7 +21,7 @@
     <div class="kit-auth-card kit-text-center">
         <div class="kit-error-code"><?= e($code) ?></div>
         <h1 class="kit-error-title"><?= e($title) ?></h1>
-        <p class="kit-text-soft kit-mb-5"><?= $message ?></p>
+        <p class="kit-text-soft kit-mb-5"><?= e($message) ?></p>
         <div class="kit-d-flex kit-align-center kit-gap-2 kit-justify-center">
             <a class="kit-btn" href="javascript:history.back()">返回上一页</a>
             <a class="kit-btn kit-btn-primary" href="<?= e(url('/')) ?>">回到工作台</a>

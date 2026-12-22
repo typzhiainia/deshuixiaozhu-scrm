@@ -8,6 +8,7 @@ storage/recordings/
 
 storage/phones.source.txt
 .DS_Store
+.Trash-0/
 .idea/
 .vscode/
 *.swp

@@ -39,7 +39,7 @@ class ApiController extends Controller
         $username = trim((string) ($body['username'] ?? ''));
         $password = (string) ($body['password'] ?? '');
 
-        $error = Auth::attempt($username, $password, 'api');
+        $error = Auth::attempt($username, $password, 'api', false);
         if ($error !== null) {
             $this->fail($error, 422);
         }
@@ -325,9 +325,14 @@ class ApiController extends Controller
     public function assign(string $id): void
     {
         $this->requireToken();
+        $customerId = (int) $id;
+        $customer = Customer::findDetail($customerId);
+        if (!$customer || !Acl::canAccessCustomer($customer)) {
+            $this->fail('客资不存在或不在您的数据权限范围内', 404);
+        }
         $body = $this->body();
         try {
-            \App\Services\CustomerService::assign((int) $id, (int) ($body['assigned_to'] ?? 0), (string) ($body['reason'] ?? ''));
+            \App\Services\CustomerService::assign($customerId, (int) ($body['assigned_to'] ?? 0), (string) ($body['reason'] ?? ''));
         } catch (\RuntimeException $e) {
             $this->fail($e->getMessage(), 422);
         }
@@ -337,9 +342,14 @@ class ApiController extends Controller
     public function recycle(string $id): void
     {
         $this->requireToken();
+        $customerId = (int) $id;
+        $customer = Customer::findDetail($customerId);
+        if (!$customer || !Acl::canAccessCustomer($customer)) {
+            $this->fail('客资不存在或不在您的数据权限范围内', 404);
+        }
         $body = $this->body();
         try {
-            \App\Services\CustomerService::recycle((int) $id, (string) ($body['reason'] ?? ''));
+            \App\Services\CustomerService::recycle($customerId, (string) ($body['reason'] ?? ''));
         } catch (\RuntimeException $e) {
             $this->fail($e->getMessage(), 422);
         }
@@ -516,7 +526,8 @@ class ApiController extends Controller
             $this->fail('两次输入的新密码不一致', 422);
         }
 
-        Auth::updatePassword((int) $user['id'], $new);
+        $currentToken = trim((string) ($_SERVER['HTTP_X_API_TOKEN'] ?? ($_GET['access_token'] ?? '')));
+        Auth::updatePassword((int) $user['id'], $new, $currentToken !== '' ? $currentToken : null);
         ActivityLog::operation('个人中心', '修改密码', '通过小程序修改登录密码');
         $this->ok(['message' => '密码已更新']);
     }
@@ -572,8 +583,8 @@ class ApiController extends Controller
         if (isset($filters['scope']) && !in_array($filters['scope'], ['default', 'mine', 'pool', 'stalled'], true)) {
             unset($filters['scope']);
         }
-        // 无公海可见权限时，scope=pool 明确拒绝，避免调用方误把越权请求当成正常结果
-        if (($filters['scope'] ?? '') === 'pool' && !Acl::canViewPool()) {
+        // 无公海可见权限时，scope=pool 与 assigned_to=none 均明确拒绝，避免越权浏览公海
+        if ((($filters['scope'] ?? '') === 'pool' || ($filters['assigned_to'] ?? '') === 'none') && !Acl::canViewPool()) {
             $this->fail('您没有查看公海客资的权限', 403);
         }
 
@@ -816,7 +827,7 @@ class ApiController extends Controller
 
         $recording = CallRecording::findDetail((int) $id);
         if (!$recording || !RecordingService::canView($recording)) {
-            abort(404, '录音不存在。');
+            $this->fail('录音不存在或不在您的数据范围内', 404);
         }
 
         RecordingService::stream($recording);
@@ -871,7 +882,7 @@ class ApiController extends Controller
     // ------------------------------------------------------------------
 
     /**
-     * Token 鉴权；通过后将会话绑定到对应员工，后续权限 / 数据范围与 Web 端一致
+     * Token 鉴权；通过后仅在当前进程内绑定到对应员工（不触碰 Web Session Cookie）
      *
      * token 存于 user_tokens 表，支持多设备并存；过期（默认 30 天）后需重新登录。
      */
@@ -884,7 +895,7 @@ class ApiController extends Controller
         }
 
         $row = Database::one(
-            'SELECT u.*, ut.id AS token_id, ut.expires_at
+            'SELECT u.*, ut.id AS token_id, ut.last_used_at, ut.expires_at
              FROM user_tokens ut
              INNER JOIN users u ON u.id = ut.user_id
              WHERE ut.token = ? AND u.status = 1',
@@ -904,11 +915,12 @@ class ApiController extends Controller
             Database::run('UPDATE user_tokens SET last_used_at = ? WHERE id = ?', [date('Y-m-d H:i:s', $now), (int) $row['token_id']]);
         }
 
-        // 绑定会话上下文，Auth::user() / Acl 在后续处理中即可正常工作
-        Auth::login((int) $row['id']);
-
-        $user = Auth::user();
-        return $user ?? $row;
+        // 无状态绑定当前用户上下文，Auth::user() / Acl 在后续处理中即可正常工作
+        $user = Auth::actingAs((int) $row['id']);
+        if (!$user) {
+            $this->fail('令牌无效或账号已停用，请重新登录', 401);
+        }
+        return $user;
     }
 
     /**
