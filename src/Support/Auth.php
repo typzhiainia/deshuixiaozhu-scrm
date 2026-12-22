@@ -91,8 +91,10 @@ class Auth
 
     /**
      * 校验账号密码；成功返回 null，失败返回错误信息
+     *
+     * @param bool $startSession 为 false 时仅绑定进程内用户上下文（用于无状态 API 登录，不改动 Web 会话）
      */
-    public static function attempt(string $username, string $password, string $channel = 'web'): ?string
+    public static function attempt(string $username, string $password, string $channel = 'web', bool $startSession = true): ?string
     {
         if ($username === '' || $password === '') {
             self::logAttempt($username, null, $channel, false, '请输入账号与密码');
@@ -128,7 +130,11 @@ class Auth
             'last_login_at' => now(),
         ], 'id = ?', [(int) $user['id']]);
 
-        self::login((int) $user['id']);
+        if ($startSession) {
+            self::login((int) $user['id']);
+        } else {
+            self::actingAs((int) $user['id']);
+        }
         self::logAttempt($username, (int) $user['id'], $channel, true, null);
 
         return null;
@@ -168,38 +174,95 @@ class Auth
 
     public static function login(int $userId): void
     {
-        session_regenerate_id(true);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
         $_SESSION['uid']  = $userId;
         $_SESSION['__csrf'] = bin2hex(random_bytes(24));
         self::$resolved = false;
         self::$user = null;
     }
 
+    /**
+     * 仅在当前进程内绑定登录用户（不读写 Session Cookie，适用于 API Token 鉴权与测试）
+     */
+    public static function actingAs(int $userId): ?array
+    {
+        self::$resolved = true;
+        self::$user = null;
+
+        try {
+            $row = Database::one(
+                'SELECT u.*, r.name AS role_name, r.code AS role_code, r.permissions AS role_permissions,
+                        d.name AS department_name
+                 FROM users u
+                 LEFT JOIN roles r ON r.id = u.role_id
+                 LEFT JOIN departments d ON d.id = u.department_id
+                 WHERE u.id = ?',
+                [$userId]
+            );
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        if (!$row || (int) $row['status'] !== 1) {
+            return null;
+        }
+
+        $row['permissions'] = self::decodePermissions($row['role_permissions'] ?? '[]');
+        self::$user = $row;
+
+        return self::$user;
+    }
+
     public static function logout(): void
     {
         $_SESSION = [];
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], (bool) $params['secure'], (bool) $params['httponly']);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            if (ini_get('session.use_cookies')) {
+                $params = session_get_cookie_params();
+                setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], (bool) $params['secure'], (bool) $params['httponly']);
+            }
+            session_destroy();
         }
-        session_destroy();
         self::$resolved = false;
         self::$user = null;
     }
 
     /**
-     * 修改当前用户密码
+     * 注销指定员工的 API Token（可保留当前设备 token）
      */
-    public static function updatePassword(int $userId, string $newPassword): void
+    public static function revokeTokens(int $userId, ?string $exceptToken = null): void
+    {
+        try {
+            if ($exceptToken !== null && $exceptToken !== '') {
+                Database::delete('user_tokens', 'user_id = ? AND token <> ?', [$userId, $exceptToken]);
+            } else {
+                Database::delete('user_tokens', 'user_id = ?', [$userId]);
+            }
+        } catch (\Throwable $e) {
+            // user_tokens 表尚未初始化时忽略
+        }
+    }
+
+    /**
+     * 修改当前用户密码并吊销旧 API Token
+     */
+    public static function updatePassword(int $userId, string $newPassword, ?string $keepToken = null): void
     {
         Database::update('users', [
             'password'   => password_hash($newPassword, PASSWORD_DEFAULT),
             'updated_at' => now(),
         ], 'id = ?', [$userId]);
+
+        self::revokeTokens($userId, $keepToken);
     }
 
     public static function expectsJson(): bool
     {
+        if (str_starts_with(current_path(), '/api/')) {
+            return true;
+        }
         $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
         return strpos($accept, 'application/json') !== false;
     }

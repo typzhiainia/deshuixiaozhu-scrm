@@ -104,6 +104,10 @@ class ProfileController extends Controller
                 'redirect' => url('/login'),
             ]);
         }
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+            session_regenerate_id(true);
+        }
         flash('success', '密码修改成功，请重新登录');
         redirect('/login');
     }

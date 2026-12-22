@@ -45,10 +45,16 @@ class Customer extends Model
             $where[]  = 'c.assigned_to = ?';
             $params[] = (int) Auth::id();
         } elseif ($scopeMode === 'stalled') {
-            // 长期未跟进（含从未跟进）
+            // 长期未跟进（含从未跟进），与 stalledList 同口径：排除已成交 / 无效等豁免状态
             $days = (int) ($filters['stalled_days'] ?? config('business.auto_recycle_days', 15));
             $cutoff = date('Y-m-d H:i:s', time() - $days * 86400);
-            $where[]  = 'c.assigned_to IS NOT NULL AND (c.last_follow_at IS NULL AND c.assigned_at <= ? OR c.last_follow_at <= ?)';
+            $skip = (array) config('business.recycle_skip_statuses', []);
+            if ($skip) {
+                $placeholders = implode(', ', array_fill(0, count($skip), '?'));
+                $where[] = 'c.status NOT IN (' . $placeholders . ')';
+                $params  = array_merge($params, $skip);
+            }
+            $where[]  = 'c.assigned_to IS NOT NULL AND ((c.last_follow_at IS NULL AND c.assigned_at <= ?) OR c.last_follow_at <= ?)';
             $params[] = $cutoff;
             $params[] = $cutoff;
         }
@@ -388,12 +394,17 @@ class Customer extends Model
             $paramsCreated
         );
 
-        // 成交趋势（以跟进记录中状态变为成交为准）
+        // 成交趋势（以跟进记录中状态变为成交为准，按当前用户数据范围隔离）
         $dealSql = 'SELECT substr(f.follow_at, 1, 10) AS d, COUNT(DISTINCT f.customer_id) AS total
                     FROM followups f
                     INNER JOIN customers c ON c.id = f.customer_id
                     WHERE f.status_after = ? AND f.follow_at >= ? AND f.follow_at <= ?';
         $dealParams = ['deal', $from . ' 00:00:00', $to . ' 23:59:59'];
+        [$scopeSql, $scopeParams] = Acl::customerScope('c');
+        if ($scopeSql !== '') {
+            $dealSql .= ' AND ' . $scopeSql;
+            $dealParams = array_merge($dealParams, $scopeParams);
+        }
         if (!empty($filters['assigned_to']) && $filters['assigned_to'] !== 'none') {
             $dealSql .= ' AND c.assigned_to = ?';
             $dealParams[] = (int) $filters['assigned_to'];
@@ -436,19 +447,34 @@ class Customer extends Model
 
     /**
      * 需要自动回收的客资
+     *
+     * @param bool $applyScope 默认按当前登录人的数据范围过滤；定时任务（autoRecycle）传 false
      */
-    public static function stalledList(int $days, int $limit = 500): array
+    public static function stalledList(int $days, int $limit = 500, bool $applyScope = true): array
     {
         $cutoff = date('Y-m-d H:i:s', time() - $days * 86400);
         $skip = (array) config('business.recycle_skip_statuses', []);
         $placeholders = implode(', ', array_fill(0, max(1, count($skip)), '?'));
+
+        $where  = [
+            'c.assigned_to IS NOT NULL',
+            'c.status NOT IN (' . ($skip ? $placeholders : "''") . ')',
+            '((c.last_follow_at IS NULL AND c.assigned_at <= ?) OR c.last_follow_at <= ?)',
+        ];
+        $params = array_merge($skip ?: [], [$cutoff, $cutoff]);
+
+        if ($applyScope) {
+            [$scopeSql, $scopeParams] = Acl::customerScope('c');
+            if ($scopeSql !== '') {
+                $where[] = $scopeSql;
+                $params  = array_merge($params, $scopeParams);
+            }
+        }
+
         $sql = 'SELECT c.*, u.real_name AS owner_name ' . self::JOINS . '
-                WHERE c.assigned_to IS NOT NULL
-                  AND c.status NOT IN (' . ($skip ? $placeholders : "''" ) . ')
-                  AND ((c.last_follow_at IS NULL AND c.assigned_at <= ?) OR c.last_follow_at <= ?)
+                WHERE ' . implode(' AND ', $where) . '
                 ORDER BY c.assigned_at ASC
                 LIMIT ' . (int) $limit;
-        $params = array_merge($skip ?: [], [$cutoff, $cutoff]);
         return Database::all($sql, $params);
     }
 }

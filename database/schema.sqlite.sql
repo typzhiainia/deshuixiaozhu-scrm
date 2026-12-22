@@ -150,6 +150,17 @@ CREATE TABLE call_recordings (
     updated_at TEXT
 );
 
+CREATE TABLE user_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    token TEXT NOT NULL UNIQUE,
+    client TEXT,
+    created_at TEXT,
+    last_used_at TEXT,
+    expires_at TEXT
+);
+
+CREATE INDEX idx_user_tokens_user ON user_tokens (user_id);
 CREATE INDEX idx_customers_assigned ON customers (assigned_to);
 CREATE INDEX idx_customers_phone ON customers (phone);
 CREATE INDEX idx_customers_status ON customers (status);

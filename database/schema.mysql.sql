@@ -184,3 +184,16 @@ CREATE TABLE call_recordings (
     KEY idx_call_recordings_call_id (call_id),
     KEY idx_call_recordings_time (call_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE user_tokens (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id INT UNSIGNED NOT NULL,
+    token VARCHAR(64) NOT NULL,
+    client VARCHAR(120) DEFAULT NULL,
+    created_at DATETIME DEFAULT NULL,
+    last_used_at DATETIME DEFAULT NULL,
+    expires_at DATETIME DEFAULT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user_tokens_token (token),
+    KEY idx_user_tokens_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

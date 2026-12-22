@@ -45,8 +45,10 @@ class DashboardController extends Controller
         $stalledDays = (int) config('business.auto_recycle_days', 15);
         $stalled = Customer::stalledList($stalledDays, 10);
 
-        // 公海池数量
-        $poolCount = (int) Database::value('SELECT COUNT(*) FROM customers WHERE assigned_to IS NULL', [], 0);
+        // 公海池数量（受公海可见权限控制）
+        $poolCount = Acl::canViewPool()
+            ? (int) Database::value('SELECT COUNT(*) FROM customers WHERE assigned_to IS NULL', [], 0)
+            : 0;
 
         // 成交金额（含数据范围），展示在「已成交」卡片上
         $dealAmount = (float) Database::value(
