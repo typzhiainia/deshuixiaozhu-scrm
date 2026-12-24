@@ -10,6 +10,13 @@
 - **数据看板**：漏斗、渠道、业绩排行、号码归属地统计
 - **多端**：Web 后台、微信小程序、安卓录音同步 App
 
+## 代码仓库
+
+| 平台 | 地址 |
+| --- | --- |
+| GitHub | <https://github.com/typzhiainia/deshuixiaozhu-scrm> |
+| CNB（云原生构建） | <https://cnb.cool/centosclub/scrm> |
+
 ## 一、功能概览
 
 | 模块 | 能力 |
