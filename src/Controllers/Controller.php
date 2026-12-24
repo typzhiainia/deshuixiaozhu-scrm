@@ -51,6 +51,11 @@ abstract class Controller
             redirect('/login');
         }
 
+        // 上传体积超过 post_max_size 时 PHP 会清空 $_POST，别误报成"页面过期"
+        if (empty($_POST) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            abort(413, '提交内容过大，超过服务器限制（post_max_size），请缩小文件后重试。');
+        }
+
         abort(419, '页面已过期或重复提交，请返回重试。');
     }
 

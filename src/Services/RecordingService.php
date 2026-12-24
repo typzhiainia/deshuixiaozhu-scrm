@@ -152,8 +152,9 @@ class RecordingService
                 'duration'         => (int) $recording['duration'],
             ]);
 
-            $followupId = null;
-            if (config('recordings.ai.auto_followup', true)) {
+            // 重新分析时沿用已生成的跟进记录，避免重复写入并重复累加跟进次数
+            $followupId = !empty($recording['followup_id']) ? (int) $recording['followup_id'] : null;
+            if ($followupId === null && config('recordings.ai.auto_followup', true)) {
                 $followupId = self::createFollowUp($recording, $analysis);
             }
 

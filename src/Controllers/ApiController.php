@@ -742,7 +742,11 @@ class ApiController extends Controller
         }
 
         $file = $_FILES['file'] ?? null;
-        if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        $uploadError = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+        if ($uploadError === UPLOAD_ERR_INI_SIZE || $uploadError === UPLOAD_ERR_FORM_SIZE) {
+            $this->fail('录音文件超过服务器上传大小限制（upload_max_filesize=' . ini_get('upload_max_filesize') . '）', 413);
+        }
+        if (!$file || $uploadError !== UPLOAD_ERR_OK) {
             $this->fail('请上传录音文件（字段名 file）', 422);
         }
 

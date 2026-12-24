@@ -175,7 +175,11 @@
             }
             function onKey(e) {
                 if (e.key === 'Escape') { close(false); }
-                if (e.key === 'Enter') { close(true); }
+                if (e.key === 'Enter') {
+                    var cancelBtn = mask.querySelector('[data-act="cancel"]');
+                    if (doc.activeElement === cancelBtn) { return; }
+                    close(true);
+                }
             }
             mask.querySelector('[data-act="cancel"]').addEventListener('click', function () { close(false); });
             okBtn.addEventListener('click', function () { close(true); });
@@ -213,6 +217,8 @@
      * 列表区域局部刷新（无闪烁、保留滚动位置）
      * ---------------------------------------------------------- */
     var listBusy = false;
+    var pendingList = null;    // 忙碌期间收到的最新请求，完成后补发
+    var currentListUrl = location.pathname + location.search;
 
     function listRegions() {
         return doc.querySelectorAll(LIST_SELECTORS.join(','));
@@ -220,7 +226,10 @@
 
     function refreshList(url, options) {
         options = options || {};
-        if (listBusy) { return Promise.resolve(false); }
+        if (listBusy) {
+            pendingList = { url: url, options: options };
+            return Promise.resolve(false);
+        }
         if (!listRegions().length) {
             location.assign(url);
             return Promise.resolve(false);
@@ -260,6 +269,7 @@
             initCharts(doc);
             initDropdowns(doc);
             syncFilterForm(url);
+            try { var u = new URL(url, location.href); currentListUrl = u.pathname + u.search; } catch (e) { /* ignore */ }
             doc.dispatchEvent(new CustomEvent('uikit:list-refreshed', { detail: { url: url } }));
             // 翻页/切换视图产生新的历史记录；筛选条件变化只覆盖当前记录，
             // 避免边打字边堆叠历史，导致"后退"要按十几次
@@ -276,6 +286,11 @@
         }).then(function (result) {
             listBusy = false;
             progressDone();
+            if (pendingList) {
+                var next = pendingList;
+                pendingList = null;
+                return refreshList(next.url, next.options);
+            }
             return result;
         });
     }
@@ -539,10 +554,8 @@
             }
 
             if (!data) {
-                // 非 JSON 响应（例如调试页 / 500），退回传统整页提交
-                form.removeAttribute('data-ajax');
-                stashFlash('error', '网络异常，正在重新加载…');
-                form.submit();
+                // 非 JSON 响应（例如调试页 / 500）：不能重新提交，服务端可能已写入数据
+                toast('error', '服务器返回异常，请刷新页面确认操作结果后再重试');
                 return;
             }
 
@@ -627,6 +640,8 @@
             } else {
                 form.requestSubmit();
             }
+            // 校验未通过时不会触发 submit，需主动清除标记，避免下次跳过确认
+            form.removeAttribute('data-confirmed');
         });
     }, true);
 
@@ -722,6 +737,8 @@
 
     /* 7. 浏览器前进 / 后退 */
     window.addEventListener('popstate', function () {
+        // 仅 hash 变化（页内锚点）不需要刷新列表
+        if (location.pathname + location.search === currentListUrl) { return; }
         refreshList(location.href, { push: false });
     });
 
@@ -756,6 +773,8 @@
         Array.prototype.forEach.call(root.querySelectorAll('[data-dropdown]'), function (dd) {
             var toggle = dd.querySelector('.kit-dropdown-toggle');
             if (!toggle) { return; }
+            if (dd.getAttribute('data-dd-bound') === '1') { return; }
+            dd.setAttribute('data-dd-bound', '1');
 
             setDropdown(dd, dd.classList.contains('is-open'));
             toggle.addEventListener('click', function (e) {
