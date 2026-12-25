@@ -101,6 +101,7 @@ $errors      = take_errors();
                     <div class="kit-row-item"><span class="kit-k">微信</span><span class="kit-v"><?= e($customer['wechat'] ?: '—') ?></span></div>
                     <div class="kit-row-item"><span class="kit-k">邮箱</span><span class="kit-v"><?= e($customer['email'] ?: '—') ?></span></div>
                     <div class="kit-row-item"><span class="kit-k">公司</span><span class="kit-v"><?= e($customer['company'] ?: '—') ?></span></div>
+                    <div class="kit-row-item"><span class="kit-k">标签</span><span class="kit-v"><?php foreach (\App\Models\Customer::tagList($customer['tags'] ?? '') as $t): ?><a class="kit-badge" href="/customers?tag=<?= e(urlencode($t)) ?>"><?= e($t) ?></a> <?php endforeach; if (!\App\Models\Customer::tagList($customer['tags'] ?? '')) echo '—'; ?></span></div>
                     <div class="kit-row-item"><span class="kit-k">行业</span><span class="kit-v"><?= e($customer['industry'] ?: '—') ?></span></div>
                     <div class="kit-row-item"><span class="kit-k">区域</span><span class="kit-v"><?= e($customer['region'] ?: '—') ?></span></div>
                     <div class="kit-row-item"><span class="kit-k">渠道来源</span><span class="kit-v"><?= e($customer['source'] ?: '—') ?></span></div>

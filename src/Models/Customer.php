@@ -24,6 +24,76 @@ class Customer extends Model
      *
      * @return array{0:string,1:array}
      */
+    /** 单个标签清洗：去空白、逗号与 LIKE 通配符，限长 20 */
+    public static function normalizeTag(string $tag): string
+    {
+        $tag = trim(str_replace([',', '，', '、', ';', '；', '%', '_', "\n", "\r"], ' ', $tag));
+        $tag = preg_replace('/\s+/u', ' ', $tag);
+        return mb_substr($tag, 0, 20);
+    }
+
+    /** 标签串规范化为 ",a,b,"（最多 10 个、去重）；无标签返回 null */
+    public static function normalizeTags(?string $raw): ?string
+    {
+        $parts = preg_split('/[,，、;；\n]+/u', (string) $raw) ?: [];
+        $tags = [];
+        foreach ($parts as $p) {
+            $p = self::normalizeTag($p);
+            if ($p !== '' && !in_array($p, $tags, true)) {
+                $tags[] = $p;
+            }
+        }
+        $tags = array_slice($tags, 0, 10);
+        return $tags ? ',' . implode(',', $tags) . ',' : null;
+    }
+
+    /** @return array<int,string> */
+    public static function tagList(?string $stored): array
+    {
+        return array_values(array_filter(explode(',', (string) $stored), static fn($t) => $t !== ''));
+    }
+
+    /** 当前可见范围内的常用标签（带数量） */
+    public static function popularTags(int $limit = 30): array
+    {
+        [$whereSql, $params] = self::buildWhere([]);
+        $rows = Database::all('SELECT c.tags ' . self::JOINS . ' WHERE ' . $whereSql . " AND c.tags IS NOT NULL AND c.tags <> '' LIMIT 5000", $params);
+        $count = [];
+        foreach ($rows as $r) {
+            foreach (self::tagList($r['tags']) as $t) {
+                $count[$t] = ($count[$t] ?? 0) + 1;
+            }
+        }
+        arsort($count);
+        return array_slice($count, 0, $limit, true);
+    }
+
+    /**
+     * 可见范围内的重复客户分组（同手机号 / 同微信号，各取重复数大于 1 的）
+     *
+     * @return array<int,array{type:string,key:string,items:array}>
+     */
+    public static function duplicateGroups(int $limit = 50): array
+    {
+        [$whereSql, $params] = self::buildWhere([]);
+        $groups = [];
+        foreach (['phone' => '手机号', 'wechat' => '微信号'] as $col => $label) {
+            $keys = Database::all(
+                'SELECT c.' . $col . ' AS k, COUNT(*) AS n ' . self::JOINS . ' WHERE ' . $whereSql
+                . ' AND c.' . $col . " IS NOT NULL AND c.$col <> '' GROUP BY c.$col HAVING COUNT(*) > 1 ORDER BY n DESC LIMIT " . (int) $limit,
+                $params
+            );
+            foreach ($keys as $row) {
+                $items = Database::all(
+                    'SELECT ' . self::JOIN_SELECT . ' ' . self::JOINS . ' WHERE ' . $whereSql . ' AND c.' . $col . ' = ? ORDER BY c.id ASC',
+                    array_merge($params, [$row['k']])
+                );
+                $groups[] = ['type' => $label, 'key' => (string) $row['k'], 'items' => $items];
+            }
+        }
+        return $groups;
+    }
+
     public static function buildWhere(array $filters, bool $applyScope = true): array
     {
         $where  = ['1 = 1'];
@@ -87,6 +157,10 @@ class Customer extends Model
         if (!empty($filters['intent'])) {
             $where[]  = 'c.intent = ?';
             $params[] = $filters['intent'];
+        }
+        if (!empty($filters['tag'])) {
+            $where[]  = 'c.tags LIKE ?';
+            $params[] = '%,' . self::normalizeTag((string) $filters['tag']) . ',%';
         }
         if (!empty($filters['industry'])) {
             $where[]  = 'c.industry = ?';

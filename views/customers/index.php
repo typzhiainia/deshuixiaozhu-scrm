@@ -29,6 +29,9 @@ $summaryTotal = array_sum($statusSummary);
     <?php if ($canExport): ?>
         <a class="kit-btn" href="<?= e(url('/customers/export', $baseQuery)) ?>">导出 CSV</a>
     <?php endif; ?>
+    <?php if (\App\Support\Acl::can('customer.merge')): ?>
+        <a class="kit-btn" href="<?= e(url('/customers/duplicates')) ?>">重复客户</a>
+    <?php endif; ?>
     <?php if ($canImport): ?>
         <a class="kit-btn" href="<?= e(url('/customers/import')) ?>">批量导入</a>
     <?php endif; ?>
@@ -77,6 +80,15 @@ $summaryTotal = array_sum($statusSummary);
                 <option value="<?= e($channel) ?>" <?= ($filters['source'] ?? '') === $channel ? 'selected' : '' ?>><?= e($channel) ?></option>
             <?php endforeach; ?>
         </select>
+    </div>
+    <div class="kit-f-item">
+        <label>标签</label>
+        <input class="kit-form-control" type="text" name="tag" list="tag-filter-list" value="<?= e($filters['tag'] ?? '') ?>" placeholder="按标签筛选">
+        <datalist id="tag-filter-list">
+            <?php foreach (array_keys(\App\Models\Customer::popularTags()) as $t): ?>
+                <option value="<?= e($t) ?>"></option>
+            <?php endforeach; ?>
+        </datalist>
     </div>
     <div class="kit-f-item">
         <label>客户意向</label>
@@ -253,6 +265,7 @@ $summaryTotal = array_sum($statusSummary);
                             <td class="kit-col-grow">
                                 <div class="kit-cell-main"><a href="<?= e(url('/customers/' . $row['id'])) ?>"><?= e($row['name']) ?></a></div>
                                 <div class="kit-cell-sub"><?= e($row['company'] ?: '—') ?> · #<?= (int) $row['id'] ?></div>
+                                <?php foreach (array_slice(\App\Models\Customer::tagList($row['tags'] ?? ''), 0, 3) as $t): ?><span class="kit-badge"><?= e($t) ?></span> <?php endforeach; ?>
                             </td>
                             <td class="kit-nowrap">
                                 <div><?= e($row['phone'] ?: '—') ?></div>

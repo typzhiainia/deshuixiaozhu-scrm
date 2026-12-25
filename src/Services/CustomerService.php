@@ -108,6 +108,58 @@ class CustomerService
     }
 
     /**
+     * 合并重复客户：把 $secondaryId 的跟进 / 日志 / 录音并入 $primaryId 后删除之
+     */
+    public static function merge(int $primaryId, int $secondaryId): void
+    {
+        Acl::authorize('customer.merge', '您没有合并客户的权限');
+        if ($primaryId === $secondaryId) {
+            throw new \RuntimeException('不能把客户合并到自身');
+        }
+        $p = Customer::find($primaryId);
+        $s = Customer::find($secondaryId);
+        if (!$p || !$s) {
+            throw new \RuntimeException('客资不存在');
+        }
+        if (!Acl::canAccessCustomer($p) || !Acl::canAccessCustomer($s)) {
+            throw new \RuntimeException('客资不在您的数据权限范围内');
+        }
+        if (!Acl::canEditCustomer($p) || !Acl::canEditCustomer($s)) {
+            throw new \RuntimeException('您没有编辑所选客资的权限');
+        }
+
+        Database::transaction(function () use ($p, $s, $primaryId, $secondaryId) {
+            Database::run('UPDATE followups SET customer_id = ? WHERE customer_id = ?', [$primaryId, $secondaryId]);
+            Database::run('UPDATE customer_logs SET customer_id = ? WHERE customer_id = ?', [$primaryId, $secondaryId]);
+            Database::run('UPDATE call_recordings SET customer_id = ? WHERE customer_id = ?', [$primaryId, $secondaryId]);
+
+            $upd = [];
+            foreach (['contact', 'phone', 'wechat', 'email', 'company', 'industry', 'region', 'source', 'intent', 'phone_province', 'phone_city'] as $f) {
+                if (($p[$f] === null || $p[$f] === '') && !empty($s[$f])) {
+                    $upd[$f] = $s[$f];
+                }
+            }
+            $tags = Customer::normalizeTags(implode(',', array_merge(Customer::tagList($p['tags'] ?? ''), Customer::tagList($s['tags'] ?? ''))));
+            if ($tags !== ($p['tags'] ?? null)) {
+                $upd['tags'] = $tags;
+            }
+            if (!empty($s['remark'])) {
+                $upd['remark'] = trim(($p['remark'] ?? '') . "\n[合并自 #" . $secondaryId . '] ' . $s['remark']);
+            }
+            $upd['follow_count'] = (int) $p['follow_count'] + (int) $s['follow_count'];
+            $last = array_filter([$p['last_follow_at'], $s['last_follow_at']]);
+            $upd['last_follow_at'] = $last ? max($last) : null;
+            $next = array_filter([$p['next_follow_at'], $s['next_follow_at']]);
+            $upd['next_follow_at'] = $next ? min($next) : null;
+            Customer::updateById($primaryId, $upd);
+
+            Database::delete('customers', 'id = ?', [$secondaryId]);
+            ActivityLog::customerLog($primaryId, 'update', ['reason' => '合并重复客户 #' . $secondaryId . '（' . $s['name'] . '）']);
+            ActivityLog::operation('客户管理', '合并客户', '客资 #' . $secondaryId . ' 合并入 #' . $primaryId, 'customer', $primaryId);
+        });
+    }
+
+    /**
      * 分配 / 转交客资
      */
     public static function assign(int $customerId, int $toUserId, string $reason = ''): void

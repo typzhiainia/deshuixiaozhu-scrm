@@ -19,7 +19,7 @@ use App\Support\Validator;
 class CustomerController extends Controller
 {
     private const FILTER_KEYS = [
-        'keyword', 'status', 'priority', 'source', 'intent', 'industry', 'region',
+        'keyword', 'status', 'priority', 'source', 'intent', 'industry', 'region', 'tag',
         'province', 'city',
         'assigned_to', 'department_id', 'created_from', 'created_to',
         'follow_from', 'follow_to', 'next_from', 'next_to', 'scope', 'sort', 'stalled_days',
@@ -204,6 +204,25 @@ class CustomerController extends Controller
 
         flash('success', '客资信息已更新');
         redirect('/customers/' . $customerId);
+    }
+
+    public function duplicates(): void
+    {
+        Acl::authorize('customer.merge');
+        $this->view('customers.duplicates', $this->commonData() + [
+            'title'  => '重复客户',
+            'groups' => Customer::duplicateGroups(),
+        ]);
+    }
+
+    public function merge(): void
+    {
+        Acl::authorize('customer.merge');
+        $primary   = (int) input('primary_id', 0);
+        $secondary = (int) input('secondary_id', 0);
+        $this->attempt(function () use ($primary, $secondary) {
+            CustomerService::merge($primary, $secondary);
+        }, '已合并，客户 #' . $secondary . ' 的数据并入 #' . $primary, '/customers/duplicates', [], '/customers/duplicates');
     }
 
     public function destroy(string $id): void
@@ -582,6 +601,7 @@ class CustomerController extends Controller
             'deal_amount'    => (string) input('deal_amount', ''),
             'next_follow_at' => (string) input('next_follow_at', ''),
             'remark'         => (string) input('remark', ''),
+            'tags'           => (string) input('tags', ''),
         ];
 
         $validator = Validator::make($data)
@@ -619,6 +639,7 @@ class CustomerController extends Controller
             }
         }
 
+        $data['tags']    = Customer::normalizeTags($data['tags']);
         $data['name']    = trim($data['name']);
         $data['contact'] = $data['contact'] !== '' ? $data['contact'] : $data['name'];
         $data['assigned_to'] = $data['assigned_to'] !== '' ? (int) $data['assigned_to'] : null;

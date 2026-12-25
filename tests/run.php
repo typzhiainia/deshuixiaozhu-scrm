@@ -353,6 +353,44 @@ $test('RecordingService 拦截跨权限绑定客资并支持 Mock AI 分析自�
     $assert(!empty($rec['followup_id']), '应自动生成跟进记录');
 });
 
+$test('标签规范化、去重与按标签筛选', static function () use ($assert, $admin): void {
+    Auth::actingAs((int) $admin['id']);
+    $assert(Customer::normalizeTags(' 高意向，老客户,高意向 ;%x_ ') === ',高意向,老客户,x,', '标签应去重并清除通配符：' . var_export(Customer::normalizeTags(' 高意向，老客户,高意向 ;%x_ '), true));
+    $assert(Customer::normalizeTags('') === null, '空标签应为 null');
+    $now = now();
+    $id = Customer::insert(['name' => '标签客', 'phone' => '13700000001', 'status' => 'new', 'priority' => 'medium',
+        'tags' => Customer::normalizeTags('VIP,试用'), 'follow_count' => 0, 'created_at' => $now, 'updated_at' => $now]);
+    $hit = Customer::paginate(['tag' => 'VIP'], 1, 50);
+    $ids = array_map(static fn($r) => (int) $r['id'], $hit['items']);
+    $assert(in_array($id, $ids, true), '按标签 VIP 应命中');
+    $miss = Customer::paginate(['tag' => 'VI'], 1, 50);
+    $assert(!in_array($id, array_map(static fn($r) => (int) $r['id'], $miss['items']), true), '标签应精确匹配而非前缀');
+});
+
+$test('重复客户检测与合并', static function () use ($assert, $admin, $assertThrows): void {
+    Auth::actingAs((int) $admin['id']);
+    $now = now();
+    $mk = static fn(string $n, string $tags, int $fc) => Customer::insert(['name' => $n, 'phone' => '13700000002', 'status' => 'new',
+        'priority' => 'medium', 'tags' => $tags, 'follow_count' => $fc, 'last_follow_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+    $a = $mk('主客户', ',A,', 1);
+    $b = $mk('重复客户', ',B,', 2);
+    Database::insert('followups', ['customer_id' => $b, 'user_id' => (int) $admin['id'], 'follow_at' => $now, 'content' => 'x', 'created_at' => $now]);
+
+    $found = false;
+    foreach (Customer::duplicateGroups() as $g) {
+        if ($g['key'] === '13700000002' && count($g['items']) === 2) { $found = true; }
+    }
+    $assert($found, '应检测到同手机号重复组');
+
+    $assertThrows(static fn() => CustomerService::merge($a, $a), '自身', '不能合并到自身');
+    CustomerService::merge($a, $b);
+    $assert(Customer::find($b) === null, '被合并客户应删除');
+    $p = Customer::find($a);
+    $assert((int) $p['follow_count'] === 3, '跟进次数应累加');
+    $assert($p['tags'] === ',A,B,', '标签应合并，实际 ' . $p['tags']);
+    $assert((int) Database::value('SELECT COUNT(*) FROM followups WHERE customer_id = ?', [$a], 0) === 1, '跟进记录应迁移到保留客户');
+});
+
 echo "\n=== 5. HTTP 端到端冒烟测试 ===\n";
 
 // 启动独立临时 PHP 内置服务器测试真实 HTTP 路由、鉴权、Range 响应

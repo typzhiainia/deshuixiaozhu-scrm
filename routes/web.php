@@ -65,6 +65,8 @@ $router->get('/customers', [CustomerController::class, 'index']);
 $router->get('/customers/create', [CustomerController::class, 'create']);
 $router->post('/customers', [CustomerController::class, 'store']);
 $router->get('/customers/export', [CustomerController::class, 'export']);
+$router->get('/customers/duplicates', [CustomerController::class, 'duplicates']);
+$router->post('/customers/merge', [CustomerController::class, 'merge']);
 $router->get('/customers/import', [CustomerController::class, 'showImport']);
 $router->post('/customers/import', [CustomerController::class, 'import']);
 $router->get('/customers/import-template', [CustomerController::class, 'importTemplate']);

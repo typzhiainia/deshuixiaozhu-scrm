@@ -14,6 +14,7 @@ return [
         'customer.claim'   => '领取公海客资',
         'customer.export'  => '导出客户数据',
         'customer.import'  => '批量导入客资',
+        'customer.merge'   => '查重与合并客户',
     ],
     '跟进管理' => [
         'followup.view'   => '查看跟进记录',

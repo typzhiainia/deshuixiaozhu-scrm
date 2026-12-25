@@ -75,6 +75,15 @@ $err = static fn(string $field) => $errors[$field] ?? '';
                     </datalist>
                 </div>
                 <div class="kit-form-group">
+                    <label>客户标签 <span class="kit-text-muted">（逗号分隔，最多 10 个）</span></label>
+                    <input class="kit-form-control" type="text" name="tags" list="tag-list" value="<?= e(implode(', ', \App\Models\Customer::tagList($val('tags')))) ?>" maxlength="200" placeholder="如：高意向, 老客户转介绍">
+                    <datalist id="tag-list">
+                        <?php foreach (array_keys(\App\Models\Customer::popularTags()) as $t): ?>
+                            <option value="<?= e($t) ?>"></option>
+                        <?php endforeach; ?>
+                    </datalist>
+                </div>
+                <div class="kit-form-group">
                     <label>所在区域</label>
                     <input class="kit-form-control" type="text" name="region" list="region-list" value="<?= e($val('region')) ?>" maxlength="60">
                     <datalist id="region-list">
