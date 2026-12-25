@@ -188,13 +188,33 @@ $errors      = take_errors();
                             </div>
                             <div class="kit-form-group kit-full">
                                 <label>跟进备注 <span class="kit-req">*</span></label>
-                                <textarea class="kit-form-control" name="content" required minlength="2" placeholder="记录本次沟通要点、客户反馈、下一步计划"></textarea>
+                                <div class="kit-quick-phrases" data-quick-phrases="#followup-content">
+                                    <?php foreach (['电话未接通', '已加微信', '已发产品资料', '客户再考虑', '约下次跟进', '意向明确'] as $phrase): ?>
+                                        <button type="button" class="kit-quick-phrase" data-phrase="<?= e($phrase) ?>"><?= e($phrase) ?></button>
+                                    <?php endforeach; ?>
+                                </div>
+                                <textarea class="kit-form-control" id="followup-content" name="content" required minlength="2" placeholder="记录本次沟通要点、客户反馈、下一步计划"></textarea>
                             </div>
                             <div class="kit-full">
                                 <button type="submit" class="kit-btn kit-btn-primary">保存跟进记录</button>
                             </div>
                         </div>
                     </form>
+                    <script>
+                    (function () {
+                        document.querySelectorAll('[data-quick-phrases]').forEach(function (box) {
+                            var target = document.querySelector(box.getAttribute('data-quick-phrases'));
+                            if (!target) return;
+                            box.addEventListener('click', function (e) {
+                                var btn = e.target.closest('[data-phrase]');
+                                if (!btn) return;
+                                var text = btn.getAttribute('data-phrase') || '';
+                                target.value = target.value.trim() ? target.value.trim() + '；' + text : text;
+                                target.focus();
+                            });
+                        });
+                    })();
+                    </script>
                 </div>
             </div>
         <?php endif; ?>

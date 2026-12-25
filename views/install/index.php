@@ -12,6 +12,7 @@ $done = !empty($logs);
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" href="<?= e(url("favicon.svg")) ?>" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>系统安装 · <?= e(config('app.name')) ?></title>
     <link rel="stylesheet" href="<?= e(url('ui-kit/css/tokens.css', ['v' => @filemtime(BASE_PATH . '/public/ui-kit/css/tokens.css') ?: 1])) ?>">

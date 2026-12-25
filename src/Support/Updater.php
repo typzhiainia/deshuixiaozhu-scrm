@@ -18,6 +18,9 @@ class Updater
 {
     public const DEFAULT_SERVER = 'https://data.centos.club';
     public const DEFAULT_PRODUCT = 'scrm';
+    public const DEFAULT_GITHUB_REPO = 'typzhiainia/deshuixiaozhu-scrm';
+    public const SOURCE_OFFICIAL = 'official';
+    public const SOURCE_GITHUB = 'github';
     public const MAX_PACKAGE_BYTES = 268435456; // 256 MiB
     public const MAX_EXTRACTED_BYTES = 1073741824; // 1 GiB
     public const MAX_ENTRIES = 50000;
@@ -128,8 +131,16 @@ class Updater
      *   checked_at: string
      * }
      */
-    public static function check(int $timeout = 15): array
+    public static function normalizeSource(string $source): string
     {
+        return strtolower(trim($source)) === self::SOURCE_GITHUB ? self::SOURCE_GITHUB : self::SOURCE_OFFICIAL;
+    }
+
+    public static function check(int $timeout = 15, string $source = self::SOURCE_OFFICIAL): array
+    {
+        if (self::normalizeSource($source) === self::SOURCE_GITHUB) {
+            return self::checkGithub($timeout);
+        }
         $server = self::serverUrl();
         $product = self::product();
         $current = self::currentVersion();
@@ -186,6 +197,98 @@ class Updater
             'download_url' => $downloadUrl,
             'server'       => $server,
             'product'      => $product,
+            'source'       => self::SOURCE_OFFICIAL,
+            'checked_at'   => date('Y-m-d H:i:s'),
+        ];
+    }
+
+    /**
+     * 通过 GitHub Release 检查最新版本
+     */
+    public static function checkGithub(int $timeout = 15): array
+    {
+        $repo = trim((string) config('updates.github_repo', self::DEFAULT_GITHUB_REPO));
+        if (!preg_match('/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/D', $repo)) {
+            $repo = self::DEFAULT_GITHUB_REPO;
+        }
+        $current = self::currentVersion();
+        $url = 'https://api.github.com/repos/' . $repo . '/releases/latest';
+
+        $resp = self::httpGetString($url, $timeout, 2097152);
+        if ($resp['status'] === 404) {
+            return [
+                'current'      => $current,
+                'latest'       => '',
+                'has_update'   => false,
+                'no_release'   => true,
+                'notes'        => '',
+                'digest'       => '',
+                'bytes'        => 0,
+                'published_at' => '',
+                'download_url' => '',
+                'server'       => 'https://github.com/' . $repo,
+                'product'      => self::product(),
+                'source'       => self::SOURCE_GITHUB,
+                'checked_at'   => date('Y-m-d H:i:s'),
+            ];
+        }
+        if ($resp['status'] !== 200) {
+            throw new RuntimeException('检查 GitHub Release 失败：HTTP ' . $resp['status'] . '。');
+        }
+
+        $data = json_decode($resp['body'], true);
+        if (!is_array($data)) {
+            throw new RuntimeException('GitHub Release 返回的 JSON 格式无效。');
+        }
+        $tag = ltrim(trim((string) ($data['tag_name'] ?? '')), 'vV');
+        if (!preg_match(self::VERSION_PATTERN, $tag)) {
+            throw new RuntimeException('GitHub Release 的版本号格式无效：' . $tag);
+        }
+
+        $zipUrl = '';
+        $zipBytes = 0;
+        $shaUrl = '';
+        foreach (($data['assets'] ?? []) as $asset) {
+            if (!is_array($asset)) {
+                continue;
+            }
+            $name = (string) ($asset['name'] ?? '');
+            if ($name === 'scrm.zip') {
+                $zipUrl = (string) ($asset['browser_download_url'] ?? '');
+                $zipBytes = max(0, (int) ($asset['size'] ?? 0));
+            } elseif ($name === 'scrm.zip.sha256') {
+                $shaUrl = (string) ($asset['browser_download_url'] ?? '');
+            }
+        }
+        if ($zipUrl === '') {
+            throw new RuntimeException("GitHub Release v{$tag} 中未找到 scrm.zip 资产文件。");
+        }
+
+        $digest = '';
+        if ($shaUrl !== '') {
+            try {
+                $shaResp = self::httpGetString($shaUrl, $timeout, 4096);
+                if ($shaResp['status'] === 200 && preg_match('/([a-fA-F0-9]{64})/', $shaResp['body'], $m)) {
+                    $digest = strtolower($m[1]);
+                }
+            } catch (\Throwable) {
+                $digest = '';
+            }
+        }
+
+        return [
+            'current'      => $current,
+            'latest'       => $tag,
+            'has_update'   => version_compare($tag, $current, '>'),
+            'no_release'   => false,
+            'notes'        => trim((string) ($data['body'] ?? '')),
+            'digest'       => $digest,
+            'bytes'        => $zipBytes,
+            'published_at' => trim((string) ($data['published_at'] ?? '')),
+            'download_url' => $zipUrl,
+            'server'       => 'https://github.com/' . $repo,
+            'product'      => self::product(),
+            'source'       => self::SOURCE_GITHUB,
             'checked_at'   => date('Y-m-d H:i:s'),
         ];
     }
@@ -593,9 +696,9 @@ class Updater
     /**
      * 一站式远程更新：检查 -> 下载校验 -> 备份与替换 -> 升级脚本
      */
-    public static function upgradeFromRemote(): array
+    public static function upgradeFromRemote(string $source = self::SOURCE_OFFICIAL): array
     {
-        $info = self::check();
+        $info = self::check(15, $source);
         if (!$info['has_update']) {
             throw new RuntimeException($info['no_release']
                 ? '更新中心暂无可用发布版本。'

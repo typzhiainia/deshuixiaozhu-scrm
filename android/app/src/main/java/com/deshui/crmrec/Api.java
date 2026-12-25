@@ -87,9 +87,43 @@ final class Api {
         }
     }
 
+    static Result listCustomers(String server, String token, String keyword) {
+        try {
+            String qs = "";
+            if (keyword != null && !keyword.trim().isEmpty()) {
+                qs = "?keyword=" + java.net.URLEncoder.encode(keyword.trim(), "UTF-8");
+            }
+            HttpURLConnection c = openWithMethod(base(server) + "/api/customers" + qs, token, "GET");
+            return read(c);
+        } catch (Exception e) {
+            return new Result(0, null, "网络错误：" + e.getMessage());
+        }
+    }
+
+    static Result addFollowUp(String server, String token, int customerId, String content, String followType) {
+        try {
+            JSONObject body = new JSONObject();
+            body.put("content", content);
+            body.put("follow_type", followType == null || followType.isEmpty() ? "电话" : followType);
+            byte[] data = body.toString().getBytes(StandardCharsets.UTF_8);
+
+            HttpURLConnection c = openWithMethod(base(server) + "/api/customers/" + customerId + "/followups", token, "POST");
+            c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            c.setDoOutput(true);
+            c.getOutputStream().write(data);
+            return read(c);
+        } catch (Exception e) {
+            return new Result(0, null, "网络错误：" + e.getMessage());
+        }
+    }
+
     private static HttpURLConnection open(String url, String token) throws Exception {
+        return openWithMethod(url, token, "POST");
+    }
+
+    private static HttpURLConnection openWithMethod(String url, String token, String method) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setRequestMethod("POST");
+        c.setRequestMethod(method);
         c.setConnectTimeout(15_000);
         c.setReadTimeout(30_000);
         c.setRequestProperty("Accept", "application/json");

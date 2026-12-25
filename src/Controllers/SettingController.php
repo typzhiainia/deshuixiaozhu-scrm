@@ -73,8 +73,9 @@ class SettingController extends Controller
     {
         Acl::authorize('system.setting');
 
+        $source = Updater::normalizeSource((string) ($_POST['source'] ?? Updater::SOURCE_OFFICIAL));
         try {
-            $info = Updater::check();
+            $info = Updater::check(15, $source);
             $_SESSION['__update_check'] = $info;
             if ($info['no_release']) {
                 $message = '更新中心暂无可用发布版本';
@@ -105,9 +106,10 @@ class SettingController extends Controller
         @set_time_limit(300);
         ignore_user_abort(true);
 
+        $source = Updater::normalizeSource((string) ($_POST['source'] ?? ($_SESSION['__update_check']['source'] ?? Updater::SOURCE_OFFICIAL)));
         $doneMessage = '系统已更新';
         try {
-            $res = Updater::upgradeFromRemote();
+            $res = Updater::upgradeFromRemote($source);
             unset($_SESSION['__update_check']);
             ActivityLog::operation(
                 '系统管理',
@@ -128,5 +130,168 @@ class SettingController extends Controller
             flash('error', $msg);
             redirect('/settings');
         }
+    }
+
+    public function clearDemo(): void
+    {
+        Acl::authorize('system.setting');
+
+        $currentUser = \App\Support\Auth::user();
+        $keepId = $currentUser ? (int) $currentUser['id'] : null;
+        $stats = \App\Support\Installer::clearDemoData($keepId);
+
+        $msg = sprintf('已清除演示数据：删除 %d 条演示客资、%d 个演示账号。', $stats['customers'], $stats['users']);
+        ActivityLog::operation('系统管理', '清除演示数据', $msg);
+
+        if (is_ajax()) {
+            json_response(['ok' => true, 'message' => $msg, 'redirect' => url('/settings')]);
+        }
+        flash('success', $msg);
+        redirect('/settings');
+    }
+
+    /**
+     * 手动上传/配置安卓 App APK，自动更新 storage/app/latest.json
+     */
+    public function saveAppRelease(): void
+    {
+        Acl::authorize('system.setting');
+
+        $versionCode = max(1, (int) ($_POST['version_code'] ?? 1));
+        $versionName = trim((string) ($_POST['version_name'] ?? ''));
+        $notes = trim((string) ($_POST['notes'] ?? ''));
+        $apkUrl = trim((string) ($_POST['apk_url'] ?? ''));
+
+        if ($versionName === '') {
+            flash('error', '请填写 App 版本号（如 1.0.1）');
+            redirect('/settings');
+        }
+
+        $appDir = BASE_PATH . '/storage/app';
+        if (!is_dir($appDir) && !@mkdir($appDir, 0755, true) && !is_dir($appDir)) {
+            flash('error', '无法创建 storage/app 目录');
+            redirect('/settings');
+        }
+
+        if (!empty($_FILES['apk_file']['name']) && (int) ($_FILES['apk_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+            $origName = (string) $_FILES['apk_file']['name'];
+            $tmpPath = (string) $_FILES['apk_file']['tmp_name'];
+            $ext = strtolower(pathinfo($origName, PATHINFO_EXTENSION));
+            if ($ext !== 'apk') {
+                flash('error', '仅支持上传 .apk 安装包文件');
+                redirect('/settings');
+            }
+            $dlDir = BASE_PATH . '/public/downloads';
+            if (!is_dir($dlDir) && !@mkdir($dlDir, 0755, true) && !is_dir($dlDir)) {
+                flash('error', '无法创建 public/downloads 目录');
+                redirect('/settings');
+            }
+            $target = $dlDir . '/crm-rec.apk';
+            if (!@move_uploaded_file($tmpPath, $target)) {
+                flash('error', '保存 APK 文件失败，请检查目录写权限');
+                redirect('/settings');
+            }
+            $apkUrl = url('downloads/crm-rec.apk');
+            if (strpos($apkUrl, 'http://') !== 0 && strpos($apkUrl, 'https://') !== 0) {
+                $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+                $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+                $apkUrl = $scheme . '://' . $host . '/' . ltrim($apkUrl, '/');
+            }
+        }
+
+        $meta = [
+            'version_code' => $versionCode,
+            'version_name' => $versionName,
+            'apk_url'      => $apkUrl,
+            'notes'        => $notes,
+            'updated_at'   => date('Y-m-d H:i:s'),
+        ];
+        file_put_contents($appDir . '/latest.json', json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . "\n");
+
+        $msg = "已同步安卓 App 版本 v{$versionName}（code={$versionCode}）";
+        ActivityLog::operation('系统管理', '发布安卓 App 版本', $msg);
+        flash('success', $msg);
+        redirect('/settings');
+    }
+
+    /**
+     * 从 GitHub Release 自动获取最新 .apk 资产并写入 storage/app/latest.json
+     */
+    public function syncAppFromGithub(): void
+    {
+        Acl::authorize('system.setting');
+
+        $reply = static function (bool $ok, string $msg): void {
+            if (is_ajax()) {
+                json_response(['ok' => $ok, 'message' => $msg, 'redirect' => url('/settings')], $ok ? 200 : 422);
+            }
+            flash($ok ? 'success' : 'error', $msg);
+            redirect('/settings');
+        };
+
+        $repo = trim((string) config('updates.github_repo', Updater::DEFAULT_GITHUB_REPO));
+        if (!preg_match('/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/D', $repo)) {
+            $repo = Updater::DEFAULT_GITHUB_REPO;
+        }
+        $url = 'https://api.github.com/repos/' . $repo . '/releases/latest';
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_HTTPHEADER     => ['Accept: application/vnd.github+json', 'User-Agent: deshuixiaozhu-scrm'],
+        ]);
+        $body = curl_exec($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+
+        if ($body === false || $status !== 200) {
+            $reply(false, '获取 GitHub Release 失败：' . ($err !== '' ? $err : "HTTP {$status}"));
+        }
+        $data = json_decode((string) $body, true);
+        if (!is_array($data)) {
+            $reply(false, 'GitHub Release 返回格式无效');
+        }
+        $apkUrl = '';
+        foreach (($data['assets'] ?? []) as $asset) {
+            $name = (string) ($asset['name'] ?? '');
+            if (str_ends_with(strtolower($name), '.apk')) {
+                $apkUrl = (string) ($asset['browser_download_url'] ?? '');
+                break;
+            }
+        }
+        if ($apkUrl === '') {
+            $reply(false, '最新 GitHub Release 中未找到 .apk 安装包资产');
+        }
+
+        $tag = ltrim(trim((string) ($data['tag_name'] ?? '1.0.0')), 'vV');
+        $appDir = BASE_PATH . '/storage/app';
+        if (!is_dir($appDir) && !@mkdir($appDir, 0755, true) && !is_dir($appDir)) {
+            $reply(false, '无法创建 storage/app 目录');
+        }
+        $oldCode = 1;
+        $metaFile = $appDir . '/latest.json';
+        if (is_file($metaFile)) {
+            $old = json_decode((string) file_get_contents($metaFile), true);
+            if (is_array($old)) {
+                $oldCode = max(1, (int) ($old['version_code'] ?? 1));
+                if (($old['version_name'] ?? '') !== $tag) {
+                    $oldCode++;
+                }
+            }
+        }
+        $meta = [
+            'version_code' => $oldCode,
+            'version_name' => $tag,
+            'apk_url'      => $apkUrl,
+            'notes'        => trim((string) ($data['body'] ?? '')),
+            'updated_at'   => date('Y-m-d H:i:s'),
+        ];
+        file_put_contents($metaFile, json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . "\n");
+
+        $msg = "已从 GitHub Release 同步 App 版本 v{$tag}（code={$oldCode}）";
+        ActivityLog::operation('系统管理', '从 GitHub 同步 App 版本', $msg);
+        $reply(true, $msg);
     }
 }

@@ -59,6 +59,7 @@ $navGroups = [
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" href="<?= e(url("favicon.svg")) ?>" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="login-url" content="<?= e(url('/login')) ?>">
     <title><?= e($title) ?> · <?= e(config('app.name')) ?></title>
@@ -70,7 +71,7 @@ $navGroups = [
     <aside class="kit-app-sidebar">
         <div class="kit-brand">
             <span class="kit-logo">
-                <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                <svg viewBox="0 0 32 32" fill="currentColor" width="20" height="20"><path d="M16 4c4.5 5.6 8 9.6 8 13.6a8 8 0 0 1-16 0C8 13.6 11.5 9.6 16 4z"/></svg>
             </span>
             <span class="kit-brand-text"><?= e(config('app.name')) ?></span>
         </div>
@@ -105,7 +106,9 @@ $navGroups = [
                     <span class="kit-avatar"><?= e(mb_substr((string) $user['real_name'], 0, 1, 'UTF-8')) ?></span>
                     <span class="kit-user-chip-text">
                         <?= e($user['real_name']) ?>
-                        <span class="kit-text-muted">· <?= e($user['role_name'] ?? '') ?></span>
+                        <?php if (!empty($user['role_name']) && $user['role_name'] !== $user['real_name']): ?>
+                            <span class="kit-text-muted">· <?= e($user['role_name']) ?></span>
+                        <?php endif; ?>
                     </span>
                 </div>
                 <form method="post" action="<?= e(url('/logout')) ?>" class="kit-m-0" data-ajax="redirect">

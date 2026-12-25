@@ -139,6 +139,12 @@ class CustomerService
                     $upd[$f] = $s[$f];
                 }
             }
+            if (($p['deal_amount'] === null || (float) $p['deal_amount'] <= 0) && !empty($s['deal_amount'])) {
+                $upd['deal_amount'] = $s['deal_amount'];
+                if (($s['status'] ?? '') === 'deal' && ($p['status'] ?? '') !== 'deal') {
+                    $upd['status'] = 'deal';
+                }
+            }
             $tags = Customer::normalizeTags(implode(',', array_merge(Customer::tagList($p['tags'] ?? ''), Customer::tagList($s['tags'] ?? ''))));
             if ($tags !== ($p['tags'] ?? null)) {
                 $upd['tags'] = $tags;

@@ -331,4 +331,65 @@ class Installer
         }
         $log[] = '✔ 生成 80 条演示客资与跟进记录';
     }
+
+    /** 演示账号用户名列表 */
+    public const DEMO_USERNAMES = ['manager01', 'manager02', 'sales01', 'sales02', 'sales03', 'sales04'];
+
+    /**
+     * 当前数据库中是否仍存在演示账号或演示客资
+     */
+    public static function hasDemoData(): bool
+    {
+        if (!self::isInstalled()) {
+            return false;
+        }
+        try {
+            $placeholders = implode(',', array_fill(0, count(self::DEMO_USERNAMES), '?'));
+            $uCnt = (int) Database::fetchValue("SELECT COUNT(*) FROM users WHERE username IN ({$placeholders})", self::DEMO_USERNAMES);
+            if ($uCnt > 0) {
+                return true;
+            }
+            $cCnt = (int) Database::fetchValue("SELECT COUNT(*) FROM customers WHERE remark LIKE '演示数据，来源渠道：%'");
+            return $cCnt > 0;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * 精确清除演示客资（及关联跟进/日志/录音）与演示账号，不影响管理员与正式数据
+     *
+     * @return array{customers:int,users:int}
+     */
+    public static function clearDemoData(?int $keepUserId = null): array
+    {
+        $demoUsers = self::DEMO_USERNAMES;
+        $stats = ['customers' => 0, 'users' => 0];
+
+        Database::transaction(function () use ($demoUsers, $keepUserId, &$stats): void {
+            $rows = Database::fetchAll("SELECT id FROM customers WHERE remark LIKE '演示数据，来源渠道：%'");
+            $cIds = array_map(static fn(array $r) => (int) $r['id'], $rows);
+            if ($cIds) {
+                $in = implode(',', array_fill(0, count($cIds), '?'));
+                Database::run("DELETE FROM followups WHERE customer_id IN ({$in})", $cIds);
+                Database::run("DELETE FROM customer_logs WHERE customer_id IN ({$in})", $cIds);
+                Database::run("DELETE FROM call_recordings WHERE customer_id IN ({$in})", $cIds);
+                Database::run("DELETE FROM customers WHERE id IN ({$in})", $cIds);
+                $stats['customers'] = count($cIds);
+            }
+            Database::run("DELETE FROM customer_logs WHERE reason = '演示数据初始化'");
+
+            $uPlaceholders = implode(',', array_fill(0, count($demoUsers), '?'));
+            $params = $demoUsers;
+            $sql = "DELETE FROM users WHERE username IN ({$uPlaceholders})";
+            if ($keepUserId !== null && $keepUserId > 0) {
+                $sql .= ' AND id != ?';
+                $params[] = $keepUserId;
+            }
+            $stmt = Database::run($sql, $params);
+            $stats['users'] = $stmt->rowCount();
+        });
+
+        return $stats;
+    }
 }

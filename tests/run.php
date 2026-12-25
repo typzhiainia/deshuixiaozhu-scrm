@@ -735,6 +735,15 @@ PHP);
     }
 });
 
+$test('合并客户时保留成交金额', static function () use ($assert, $admin): void {
+    $a = CustomerService::create(['name' => '合并主', 'phone' => '13800120001', 'assigned_to' => (int) $admin['id'], 'status' => 'following']);
+    $b = CustomerService::create(['name' => '合并从', 'phone' => '13800120002', 'assigned_to' => (int) $admin['id'], 'status' => 'deal', 'deal_amount' => 1234]);
+    CustomerService::merge($a, $b);
+    $m = Customer::find($a);
+    $assert((float) $m['deal_amount'] === 1234.0, '成交金额应并入主客户');
+    $assert($m['status'] === 'deal', '状态应随成交金额升为成交');
+});
+
 echo "\n结果：{$passed} 通过，{$failed} 失败\n";
 if ($failed > 0) {
     foreach ($failures as $f) {

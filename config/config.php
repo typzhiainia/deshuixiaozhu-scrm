@@ -5,7 +5,7 @@
 return [
 
     'app' => [
-        'name'     => '客资跟进管理系统',
+        'name'     => '客户管理系统',
         'short'    => 'CRM',
         'timezone' => 'Asia/Shanghai',
         'debug'    => true,

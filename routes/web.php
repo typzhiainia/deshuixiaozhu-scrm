@@ -29,6 +29,7 @@ $router->post('/install', [InstallController::class, 'run']);
 // 小程序 / 外部系统 JSON API（X-Api-Token 鉴权，不走 Cookie 登录态与 CSRF）
 $router->post('/api/login', [ApiController::class, 'login']);
 $router->post('/api/logout', [ApiController::class, 'logout']);
+$router->get('/api/app/version', [ApiController::class, 'appVersion']);
 $router->get('/api/dashboard', [ApiController::class, 'dashboard']);
 $router->get('/api/customers', [ApiController::class, 'customers']);
 $router->get('/api/users/assignable', [ApiController::class, 'assignableUsers']);
@@ -124,6 +125,9 @@ $router->get('/settings', [SettingController::class, 'index']);
 $router->post('/settings', [SettingController::class, 'save']);
 $router->post('/settings/update/check', [SettingController::class, 'checkUpdate']);
 $router->post('/settings/update/apply', [SettingController::class, 'applyUpdate']);
+$router->post('/settings/clear-demo', [SettingController::class, 'clearDemo']);
+$router->post('/settings/app-release', [SettingController::class, 'saveAppRelease']);
+$router->post('/settings/app-release/sync-github', [SettingController::class, 'syncAppFromGithub']);
 
 // 操作日志
 $router->get('/logs/logins', [LogController::class, 'logins']);

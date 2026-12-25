@@ -18,6 +18,9 @@ class InstallController extends Controller
     public function index(): void
     {
         if (Installer::isInstalled()) {
+            if (\App\Support\Auth::check()) {
+                redirect('/');
+            }
             flash('info', '系统已安装，请直接登录');
             redirect('/login');
         }

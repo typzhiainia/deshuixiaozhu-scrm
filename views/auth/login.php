@@ -7,6 +7,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" href="<?= e(url("favicon.svg")) ?>" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="login-url" content="<?= e(url('/login')) ?>">
     <title>登录 · <?= e(config('app.name')) ?></title>
@@ -18,7 +19,7 @@
     <div class="kit-auth-card">
         <div class="kit-auth-logo">
             <span class="kit-auth-logo-mark">
-                <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                <svg viewBox="0 0 32 32" fill="currentColor" width="22" height="22"><path d="M16 4c4.5 5.6 8 9.6 8 13.6a8 8 0 0 1-16 0C8 13.6 11.5 9.6 16 4z"/></svg>
             </span>
             <span class="kit-auth-logo-name"><?= e(config('app.short', 'CRM')) ?></span>
         </div>
@@ -37,11 +38,11 @@
         <form method="post" action="<?= e(url('/login')) ?>" data-ajax="redirect">
             <?= csrf_field() ?>
             <div class="kit-form-grid">
-                <div class="kit-form-group">
+                <div class="kit-form-group kit-full">
                     <label for="username">登录账号</label>
                     <input class="kit-form-control" type="text" id="username" name="username" value="<?= e(old('username')) ?>" autocomplete="username" autofocus required>
                 </div>
-                <div class="kit-form-group">
+                <div class="kit-form-group kit-full">
                     <label for="password">登录密码</label>
                     <input class="kit-form-control" type="password" id="password" name="password" autocomplete="current-password" required>
                 </div>
@@ -51,10 +52,14 @@
             </div>
         </form>
 
-        <div class="kit-hint-panel">
-            演示账号（安装时勾选演示数据后可用）：<br>
-            管理员 <code>admin / admin123</code>；销售主管 <code>manager01 / 123456</code>；销售顾问 <code>sales01 / 123456</code>
-        </div>
+        <?php if (\App\Support\Installer::hasDemoData()): ?>
+            <div class="kit-hint-panel">
+                <div>演示账号（清除演示数据后将自动隐藏）：</div>
+                <div>管理员 <code>admin / admin123</code></div>
+                <div>销售主管 <code>manager01 / 123456</code></div>
+                <div>销售顾问 <code>sales01 / 123456</code></div>
+            </div>
+        <?php endif; ?>
         <div class="kit-auth-foot">
             <?= e(config('app.name')) ?> · <?= date('Y') ?>
         </div>

@@ -27,12 +27,15 @@ $apply = false;
 $fromFile = null;
 $runBackup = true;
 $runUpgrade = true;
+$source = Updater::SOURCE_OFFICIAL;
 
 foreach ($args as $arg) {
     if ($arg === '--check') {
         $apply = false;
     } elseif ($arg === '--apply') {
         $apply = true;
+    } elseif (str_starts_with($arg, '--source=')) {
+        $source = Updater::normalizeSource(substr($arg, 9));
     } elseif (str_starts_with($arg, '--from=')) {
         $fromFile = trim(substr($arg, 7));
         if ($fromFile === '') {
@@ -66,9 +69,10 @@ try {
         exit(0);
     }
 
-    $info = Updater::check();
+    $info = Updater::check(15, $source);
     echo "产品标识：{$info['product']}\n";
-    echo "更新中心：{$info['server']}\n";
+    echo "更新来源：" . ($info['source'] === Updater::SOURCE_GITHUB ? 'GitHub Release' : '官方更新中心') . "\n";
+    echo "更新地址：{$info['server']}\n";
     echo "当前版本：v{$info['current']}\n";
 
     if ($info['no_release']) {

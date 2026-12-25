@@ -930,6 +930,30 @@ class ApiController extends Controller
     /**
      * 请求体：兼容 application/json 与表单（wx.request / wx.uploadFile）
      */
+    /**
+     * GET /api/app/version —— 安卓 App 版本检查接口（优先读取 storage/app/latest.json）
+     */
+    public function appVersion(): void
+    {
+        $meta = [
+            'version_code' => 1,
+            'version_name' => \App\Support\Updater::currentVersion(),
+            'apk_url'      => '',
+            'notes'        => '',
+        ];
+        $file = BASE_PATH . '/storage/app/latest.json';
+        if (is_file($file)) {
+            $raw = json_decode((string) file_get_contents($file), true);
+            if (is_array($raw)) {
+                $meta['version_code'] = max(1, (int) ($raw['version_code'] ?? $meta['version_code']));
+                $meta['version_name'] = trim((string) ($raw['version_name'] ?? $meta['version_name']));
+                $meta['apk_url']      = trim((string) ($raw['apk_url'] ?? ''));
+                $meta['notes']        = trim((string) ($raw['notes'] ?? ''));
+            }
+        }
+        $this->ok($meta);
+    }
+
     private function body(): array
     {
         $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
