@@ -29,6 +29,13 @@ require BASE_PATH . '/src/Support/helpers.php';
 
 // ---- 配置 ----
 $GLOBALS['config'] = require BASE_PATH . '/config/config.php';
+$localConfigFile = BASE_PATH . '/config/config.local.php';
+if (is_file($localConfigFile)) {
+    $localConfig = require $localConfigFile;
+    if (is_array($localConfig)) {
+        $GLOBALS['config'] = array_replace_recursive($GLOBALS['config'], $localConfig);
+    }
+}
 $GLOBALS['permission_groups'] = require BASE_PATH . '/config/permissions.php';
 
 date_default_timezone_set((string) config('app.timezone', 'Asia/Shanghai'));

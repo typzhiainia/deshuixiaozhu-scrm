@@ -119,9 +119,11 @@ $router->post('/roles', [RoleController::class, 'store']);
 $router->post('/roles/{id}/delete', [RoleController::class, 'destroy']);
 $router->post('/roles/{id}', [RoleController::class, 'update']);
 
-// 系统参数
+// 系统参数与在线更新
 $router->get('/settings', [SettingController::class, 'index']);
 $router->post('/settings', [SettingController::class, 'save']);
+$router->post('/settings/update/check', [SettingController::class, 'checkUpdate']);
+$router->post('/settings/update/apply', [SettingController::class, 'applyUpdate']);
 
 // 操作日志
 $router->get('/logs/logins', [LogController::class, 'logins']);

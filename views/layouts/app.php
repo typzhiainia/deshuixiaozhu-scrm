@@ -91,7 +91,7 @@ $navGroups = [
         <?php endforeach; ?>
 
         <div class="kit-sidebar-foot">
-            <?= e(config('app.short', 'CRM')) ?> v1.0 · <?= e(config('database.driver') === 'mysql' ? 'MySQL' : 'SQLite') ?>
+            <?= e(config('app.short', 'CRM')) ?> v<?= e(\App\Support\Updater::currentVersion()) ?> · <?= e(config('database.driver') === 'mysql' ? 'MySQL' : 'SQLite') ?>
         </div>
     </aside>
 

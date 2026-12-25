@@ -542,6 +542,199 @@ try {
     proc_close($proc);
 }
 
+echo "\n=== 6. 在线更新与打包验证 ===\n";
+
+use App\Support\Updater;
+
+$test('bin/release-pack.php 生成合规 scrm.zip 且排除敏感与非 Web 目录', static function () use ($assert, $basePath, $tmpDir): void {
+    $outZip = $tmpDir . '/scrm.zip';
+    $out = [];
+    $code = 0;
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($basePath . '/bin/release-pack.php') . ' --out=' . escapeshellarg($outZip) . ' 2>&1', $out, $code);
+    $assert($code === 0, '打包脚本应返回 0：' . implode("\n", $out));
+    $assert(is_file($outZip), '应生成 scrm.zip');
+
+    $validated = Updater::validateZip($outZip, Updater::currentVersion());
+    $names = array_column($validated['entries'], 'name');
+    $assert(in_array('version.json', $names, true), '更新包应包含 version.json');
+    $assert(in_array('src/bootstrap.php', $names, true), '更新包应包含 src/bootstrap.php');
+    $assert(in_array('public/index.php', $names, true), '更新包应包含 public/index.php');
+    foreach ($names as $n) {
+        $assert(!preg_match('~^(storage|android|miniprogram|tests|docs|\.git|\.github|\.cnb)(/|$)~i', $n), "不应打包 {$n}");
+        $assert($n !== 'config/config.local.php', '不应打包 config/config.local.php');
+    }
+});
+
+$test('Updater::validateZip 拦截穿越、.env、.git、软链接、非 SCRM 包与版本不匹配', static function () use ($assert, $assertThrows, $tmpDir): void {
+    $makeZip = static function (string $path, array $files, array $symlinks = []): string {
+        $z = new \ZipArchive();
+        $z->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        foreach ($files as $name => $content) {
+            $z->addFromString($name, $content);
+        }
+        foreach ($symlinks as $name => $target) {
+            $z->addFromString($name, $target);
+            $z->setExternalAttributesName($name, \ZipArchive::OPSYS_UNIX, (0120777 << 16));
+        }
+        $z->close();
+        return $path;
+    };
+
+    $base = ['version.json' => '{"version":"1.0.1"}', 'src/bootstrap.php' => '<?php', 'public/index.php' => '<?php'];
+    $assertThrows(static fn() => Updater::validateZip($makeZip($tmpDir . '/bad_env.zip', $base + ['.env' => 'X=1'])), '不安全路径', '.env 应被拦截');
+    $assertThrows(static fn() => Updater::validateZip($makeZip($tmpDir . '/bad_git.zip', $base + ['.git/config' => 'x'])), '不安全路径', '.git 应被拦截');
+    $assertThrows(static fn() => Updater::validateZip($makeZip($tmpDir . '/bad_dot.zip', $base + ['../evil.php' => 'x'])), '不安全路径', '../ 应被拦截');
+    $assertThrows(static fn() => Updater::validateZip($makeZip($tmpDir . '/bad_sym.zip', $base, ['link' => '/etc/passwd'])), '非法条目', '软链接应被拦截');
+    $assertThrows(static fn() => Updater::validateZip($makeZip($tmpDir . '/bad_erp.zip', ['version.json' => '{"version":"1.0.1"}', 'artisan' => 'x'])), '不是有效的 SCRM 包', '非 SCRM 包应被拦截');
+    $assertThrows(static fn() => Updater::validateZip($makeZip($tmpDir . '/bad_ver.zip', $base), '1.0.2'), '不一致', '版本不匹配应被拦截');
+});
+
+$test('Updater::apply 保护现场配置与 storage/ 并更新代码与 version.json', static function () use ($assert, $tmpDir): void {
+    $target = $tmpDir . '/target_app';
+    mkdir($target . '/config', 0755, true);
+    mkdir($target . '/storage', 0755, true);
+    mkdir($target . '/src', 0755, true);
+    mkdir($target . '/public', 0755, true);
+
+    file_put_contents($target . '/version.json', '{"version":"1.0.0"}');
+    file_put_contents($target . '/config/config.php', "<?php return ['custom' => 'keep'];\n");
+    file_put_contents($target . '/config/config.local.php', "<?php return ['secret' => 'keep-local'];\n");
+    file_put_contents($target . '/storage/crm.sqlite', 'sqlite-data');
+    file_put_contents($target . '/src/bootstrap.php', '<?php // old');
+    file_put_contents($target . '/public/index.php', '<?php // old');
+
+    $pkg = $tmpDir . '/upd_101.zip';
+    $z = new \ZipArchive();
+    $z->open($pkg, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+    $z->addFromString('version.json', '{"version":"1.0.1"}');
+    $z->addFromString('config/config.php', "<?php return ['custom' => 'overwritten'];\n");
+    $z->addFromString('config/config.local.php', "<?php return ['secret' => 'bad'];\n");
+    $z->addFromString('storage/crm.sqlite', 'wiped');
+    $z->addFromString('src/bootstrap.php', '<?php // new-101');
+    $z->addFromString('public/index.php', '<?php // new-101');
+    $z->addFromString('src/new_file.php', '<?php // added');
+    $z->close();
+
+    $res = Updater::apply($pkg, '1.0.1', false, false, $target);
+    $assert($res['from'] === '1.0.0' && $res['to'] === '1.0.1', '应升级版本号 1.0.0 -> 1.0.1');
+    $assert(str_contains((string) file_get_contents($target . '/src/bootstrap.php'), 'new-101'), '代码文件应被更新');
+    $assert(is_file($target . '/src/new_file.php'), '新增文件应写入');
+    $assert(str_contains((string) file_get_contents($target . '/config/config.php'), 'keep'), '已有 config/config.php 不得被覆盖');
+    $assert(str_contains((string) file_get_contents($target . '/config/config.local.php'), 'keep-local'), 'config.local.php 不得被覆盖');
+    $assert(file_get_contents($target . '/storage/crm.sqlite') === 'sqlite-data', 'storage/ 不得被覆盖');
+    $assert(is_file($res['rollback_zip']), '应生成代码回滚包');
+});
+
+$test('Updater::resolveDownloadUrl 兼容相对、根相对、协议相对与绝对地址', static function () use ($assert): void {
+    $srv = 'https://data.centos.club';
+    $assert(Updater::resolveDownloadUrl($srv, 'api/v1/releases/download?product=scrm&v=1.0.1') === 'https://data.centos.club/api/v1/releases/download?product=scrm&v=1.0.1', '相对路径解析失败');
+    $assert(Updater::resolveDownloadUrl($srv, '/api/v1/releases/download?v=1.0.1') === 'https://data.centos.club/api/v1/releases/download?v=1.0.1', '根相对路径解析失败');
+    $assert(Updater::resolveDownloadUrl($srv, '//cdn.centos.club/scrm.zip') === 'https://cdn.centos.club/scrm.zip', '协议相对路径解析失败');
+    $assert(Updater::resolveDownloadUrl($srv, 'https://dl.example.com/scrm.zip') === 'https://dl.example.com/scrm.zip', '绝对路径解析失败');
+});
+
+$test('Updater 对接模拟更新中心：no_release、版本检查、SHA-256 校验与上报格式', static function () use ($assert, $assertThrows, $tmpDir): void {
+    $mockDir = $tmpDir . '/mock_uc';
+    mkdir($mockDir, 0755, true);
+    $pkg = $mockDir . '/scrm-1.2.0.zip';
+    $z = new \ZipArchive();
+    $z->open($pkg, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+    $z->addFromString('version.json', '{"version":"1.2.0"}');
+    $z->addFromString('src/bootstrap.php', '<?php');
+    $z->addFromString('public/index.php', '<?php');
+    $z->close();
+    $digest = (string) hash_file('sha256', $pkg);
+    $bytes = (int) filesize($pkg);
+
+    $router = $mockDir . '/router.php';
+    file_put_contents($router, <<<PHP
+<?php
+\$path = parse_url(\$_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if (\$path === '/api/v1/releases/latest') {
+    if ((\$_GET['product'] ?? '') === 'empty-test') {
+        http_response_code(404);
+        header('Content-Type: application/json');
+        echo json_encode(['error' => 'no_release']);
+        exit;
+    }
+    header('Content-Type: application/json');
+    echo json_encode([
+        'version' => '1.2.0',
+        'notes' => 'mock release',
+        'digest' => 'sha256:{$digest}',
+        'bytes' => {$bytes},
+        'published_at' => '2026-12-25T09:00:00+00:00',
+        'download' => 'api/v1/releases/download?product=scrm&v=1.2.0',
+    ]);
+    exit;
+}
+if (\$path === '/api/v1/releases/download') {
+    header('Content-Type: application/zip');
+    readfile('{$pkg}');
+    exit;
+}
+if (\$path === '/report.php') {
+    file_put_contents('{$mockDir}/report.json', file_get_contents('php://input'));
+    http_response_code(204);
+    exit;
+}
+http_response_code(404);
+PHP);
+
+    $sock = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+    $addr = (string) stream_socket_get_name($sock, false);
+    fclose($sock);
+    $mockPort = (int) substr(strrchr($addr, ':'), 1);
+
+    $mockProc = proc_open([PHP_BINARY, '-S', "127.0.0.1:{$mockPort}", $router], [['file', '/dev/null', 'r'], ['pipe', 'w'], ['pipe', 'w']], $mPipes);
+    $prevServer = $GLOBALS['config']['updates']['server'] ?? '';
+    $prevProduct = $GLOBALS['config']['updates']['product'] ?? '';
+    try {
+        $mockReady = false;
+        for ($i = 0; $i < 40; $i++) {
+            $fp = @fsockopen('127.0.0.1', $mockPort, $e1, $e2, 0.1);
+            if ($fp) {
+                fclose($fp);
+                $mockReady = true;
+                break;
+            }
+            usleep(100000);
+        }
+        $assert($mockReady, '模拟更新中心未启动');
+
+        $GLOBALS['config']['updates']['server'] = "http://127.0.0.1:{$mockPort}";
+        $GLOBALS['config']['updates']['product'] = 'empty-test';
+        $empty = Updater::check();
+        $assert($empty['no_release'] === true && $empty['has_update'] === false, 'no_release 应正常返回无更新');
+
+        $GLOBALS['config']['updates']['product'] = 'scrm';
+        $info = Updater::check();
+        $assert($info['has_update'] === true && $info['latest'] === '1.2.0', '应检测到新版本 1.2.0');
+
+        $dlPath = $tmpDir . '/dl.zip';
+        $actualDigest = Updater::download($info['download_url'], $dlPath, $info['digest']);
+        $assert($actualDigest === $digest && is_file($dlPath), '下载并校验 SHA-256 应成功');
+
+        $assertThrows(static fn() => Updater::download($info['download_url'], $tmpDir . '/dl_bad.zip', str_repeat('0', 64)), 'SHA-256', '错误摘要应中止下载');
+        $assert(!is_file($tmpDir . '/dl_bad.zip'), '摘要不匹配时不应保留文件');
+
+        $reported = Updater::reportTelemetry('1.2.0', "http://127.0.0.1:{$mockPort}");
+        $assert($reported === true, '上报接口返回 204 应判定成功');
+        $rep = json_decode((string) file_get_contents($mockDir . '/report.json'), true);
+        $assert(($rep['product'] ?? '') === 'scrm' && ($rep['version'] ?? '') === '1.2.0' && preg_match('/^[a-f0-9]{64}$/D', (string) ($rep['id'] ?? '')) === 1, '上报 JSON 字段不符合更新中心规范');
+    } finally {
+        $GLOBALS['config']['updates']['server'] = $prevServer;
+        $GLOBALS['config']['updates']['product'] = $prevProduct;
+        foreach ($mPipes as $p) {
+            if (is_resource($p)) {
+                fclose($p);
+            }
+        }
+        proc_terminate($mockProc);
+        proc_close($mockProc);
+    }
+});
+
 echo "\n结果：{$passed} 通过，{$failed} 失败\n";
 if ($failed > 0) {
     foreach ($failures as $f) {

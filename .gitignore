@@ -13,3 +13,6 @@ storage/phones.source.txt
 .vscode/
 *.swp
 storage/backups/
+storage/updates/
+storage/releases/
+config/config.local.php

@@ -129,4 +129,15 @@ return [
             ],
         ],
     ],
+
+    /**
+     * 在线更新（接入得水小筑多产品更新中心）
+     * 建议把数据库、AI 密钥与自定义更新源写在 config/config.local.php，避免升级时冲突。
+     */
+    'updates' => [
+        'server'    => rtrim((string) (getenv('UPDATE_SERVER') ?: 'https://data.centos.club'), '/'),
+        'product'   => 'scrm',
+        'telemetry' => in_array(strtolower((string) (getenv('UPDATE_TELEMETRY') ?: 'false')), ['1', 'true', 'yes', 'on'], true),
+        'timeout'   => 120,
+    ],
 ];

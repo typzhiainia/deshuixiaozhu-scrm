@@ -409,7 +409,36 @@ php bin/build-phone-data.php phones.txt   # 使用本地数据源
 - 只识别 11 位手机号（兼容 `+86`、空格与横线分隔）；座机、分机、位数不足的号码不识别，界面留空而不猜测。
 - 号段库更新后可用 `php bin/upgrade.php --force` 全量重算历史客资的归属地。
 
-## 十二、版本升级
+## 十二、版本升级与在线更新
+
+项目已接入得水小筑多产品更新中心（`https://data.centos.club`，产品标识 `scrm`），版本号维护在根目录 `version.json`。
+
+### 现场配置保护（强烈建议）
+
+`src/bootstrap.php` 会自动加载可选的 `config/config.local.php` 并递归覆盖 `config/config.php`。请将数据库账号、AI `api_key` 与自定义 `updates.server` 放在 `config/config.local.php`（已加入 `.gitignore`）。执行在线更新时，更新器也会自动跳过 `storage/`、`config/config.local.php` 以及**已存在的** `config/config.php`，防止覆盖现场配置。
+
+### 在线更新（后台 / 命令行）
+
+- **后台界面**：具备 `system.setting` 权限的管理员打开「系统参数 → 版本与在线更新」，点击「检查更新」；发现新版本后点击「立即更新」（会自动备份数据库与代码回滚包、校验 SHA-256、原子替换并执行 `bin/upgrade.php`）。
+- **命令行**：
+  ```bash
+  php bin/update.php --check          # 检查最新版本
+  php bin/update.php --apply          # 下载校验、备份、替换并升级
+  php bin/update.php --from=scrm.zip  # 使用本地 ZIP 离线升级
+  ```
+- **环境变量**（可选，也可在 `config/config.local.php` 的 `updates` 段覆盖）：
+  - `UPDATE_SERVER`：默认 `https://data.centos.club`
+  - `UPDATE_TELEMETRY`：默认 `false`（启用后仅上报 `product=scrm`、随机站点哈希 ID 与版本号）
+
+### 打包发布（维护者）
+
+```bash
+php bin/release-pack.php --out=dist/scrm.zip   # 本地生成并校验 scrm.zip（含 SHA-256）
+```
+
+仓库内置 `.github/workflows/release.yml`：更新 `version.json` 并推送对应 `v*` 标签（如 `v1.0.1`）时，GitHub Actions 会自动执行语法检查、测试套件、打包 `scrm.zip` 并上传至 GitHub Release；之后在更新中心后台切换到「得水小筑 SCRM」点击「拉取最新版」即可发布给全部实例。
+
+### 增量表结构与数据回填
 
 新增字段一律采用「只加列」的增量方式，升级不会改动已有数据：
 
