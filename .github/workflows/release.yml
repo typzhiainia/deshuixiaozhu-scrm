@@ -4,22 +4,32 @@ on:
   push:
     tags:
       - 'v*'
+  release:
+    types:
+      - published
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      TAG_NAME: ${{ github.event.release.tag_name || github.ref_name }}
     steps:
       - uses: actions/checkout@v5
 
-      - name: Setup PHP
+      - name: Setup PHP 8.3
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           extensions: pdo_sqlite, mbstring, zip, curl
+          coverage: none
 
       - name: Lint PHP files
         run: |
@@ -29,9 +39,9 @@ jobs:
         run: php tests/run.php
 
       - name: Check tag matches version.json
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
         run: |
-          TAG_VER="${GITHUB_REF_NAME#v}"
+          TAG_VER="${TAG_NAME#v}"
           PKG_VER="$(php -r '$d=json_decode(file_get_contents("version.json"),true); echo $d["version"]??"";')"
           echo "Tag version: $TAG_VER | version.json: $PKG_VER"
           test -n "$PKG_VER" && test "$TAG_VER" = "$PKG_VER"
@@ -41,6 +51,7 @@ jobs:
           mkdir -p dist
           php bin/release-pack.php --out=dist/scrm.zip
           (cd dist && sha256sum scrm.zip > scrm.zip.sha256)
+          ls -lh dist/scrm.zip
           cat dist/scrm.zip.sha256
 
       - name: Upload artifact
@@ -49,13 +60,13 @@ jobs:
           name: scrm-release-package
           path: dist/
 
-      - name: Create or update GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Upload scrm.zip to GitHub Release
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" dist/scrm.zip dist/scrm.zip.sha256 --clobber
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" dist/scrm.zip dist/scrm.zip.sha256 --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/scrm.zip dist/scrm.zip.sha256 --generate-notes
+            gh release create "$TAG_NAME" dist/scrm.zip dist/scrm.zip.sha256 --generate-notes
           fi
