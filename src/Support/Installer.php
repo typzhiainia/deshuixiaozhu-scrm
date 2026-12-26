@@ -345,11 +345,11 @@ class Installer
         }
         try {
             $placeholders = implode(',', array_fill(0, count(self::DEMO_USERNAMES), '?'));
-            $uCnt = (int) Database::fetchValue("SELECT COUNT(*) FROM users WHERE username IN ({$placeholders})", self::DEMO_USERNAMES);
+            $uCnt = (int) Database::value("SELECT COUNT(*) FROM users WHERE username IN ({$placeholders})", self::DEMO_USERNAMES, 0);
             if ($uCnt > 0) {
                 return true;
             }
-            $cCnt = (int) Database::fetchValue("SELECT COUNT(*) FROM customers WHERE remark LIKE '演示数据，来源渠道：%'");
+            $cCnt = (int) Database::value("SELECT COUNT(*) FROM customers WHERE remark LIKE '演示数据，来源渠道：%'", [], 0);
             return $cCnt > 0;
         } catch (\Throwable) {
             return false;
@@ -357,17 +357,18 @@ class Installer
     }
 
     /**
-     * 精确清除演示客资（及关联跟进/日志/录音）与演示账号，不影响管理员与正式数据
+     * 精确清除演示客资（及关联跟进/日志/录音）与演示账号，不影响管理员与正式数据。
+     * 演示账号名下若还有正式客资，先退回公海池；其上传的正式录音转交操作人，避免产生无主数据。
      *
-     * @return array{customers:int,users:int}
+     * @return array{customers:int,users:int,pooled:int}
      */
     public static function clearDemoData(?int $keepUserId = null): array
     {
         $demoUsers = self::DEMO_USERNAMES;
-        $stats = ['customers' => 0, 'users' => 0];
+        $stats = ['customers' => 0, 'users' => 0, 'pooled' => 0];
 
         Database::transaction(function () use ($demoUsers, $keepUserId, &$stats): void {
-            $rows = Database::fetchAll("SELECT id FROM customers WHERE remark LIKE '演示数据，来源渠道：%'");
+            $rows = Database::all("SELECT id FROM customers WHERE remark LIKE '演示数据，来源渠道：%'");
             $cIds = array_map(static fn(array $r) => (int) $r['id'], $rows);
             if ($cIds) {
                 $in = implode(',', array_fill(0, count($cIds), '?'));
@@ -380,6 +381,50 @@ class Installer
             Database::run("DELETE FROM customer_logs WHERE reason = '演示数据初始化'");
 
             $uPlaceholders = implode(',', array_fill(0, count($demoUsers), '?'));
+            $uRows = Database::all("SELECT id FROM users WHERE username IN ({$uPlaceholders})", $demoUsers);
+            $demoUserIds = array_map(static fn(array $r) => (int) $r['id'], $uRows);
+            if ($keepUserId !== null && $keepUserId > 0) {
+                $demoUserIds = array_values(array_diff($demoUserIds, [$keepUserId]));
+            }
+
+            if ($demoUserIds) {
+                $dIn = implode(',', array_fill(0, count($demoUserIds), '?'));
+                // 演示账号名下的正式客资退回公海池，避免删号后无人可见
+                $ownedRows = Database::all(
+                    "SELECT id, status FROM customers WHERE assigned_to IN ({$dIn})",
+                    $demoUserIds
+                );
+                $ownedIds = array_map(static fn(array $r) => (int) $r['id'], $ownedRows);
+                if ($ownedIds) {
+                    $oIn = implode(',', array_fill(0, count($ownedIds), '?'));
+                    Database::run(
+                        "UPDATE customers SET assigned_to = NULL, assigned_at = NULL, department_id = NULL, status = 'pool', updated_at = ?
+                         WHERE id IN ({$oIn})",
+                        array_merge([now()], $ownedIds)
+                    );
+                    foreach ($ownedRows as $row) {
+                        Database::insert('customer_logs', [
+                            'customer_id'   => (int) $row['id'],
+                            'action'        => 'recycle',
+                            'from_status'   => $row['status'],
+                            'to_status'     => 'pool',
+                            'operator_id'   => $keepUserId,
+                            'operator_name' => '系统',
+                            'reason'        => '清除演示数据：原演示账号已删除，客资退回公海池',
+                            'created_at'    => now(),
+                        ]);
+                    }
+                    $stats['pooled'] = count($ownedIds);
+                }
+                // 演示账号上传的正式录音转交操作人，避免上传人悬空后无人可查
+                if ($keepUserId !== null && $keepUserId > 0) {
+                    Database::run(
+                        "UPDATE call_recordings SET user_id = ? WHERE user_id IN ({$dIn})",
+                        array_merge([$keepUserId], $demoUserIds)
+                    );
+                }
+            }
+
             $params = $demoUsers;
             $sql = "DELETE FROM users WHERE username IN ({$uPlaceholders})";
             if ($keepUserId !== null && $keepUserId > 0) {

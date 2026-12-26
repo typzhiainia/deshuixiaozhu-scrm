@@ -140,7 +140,13 @@ $hasUpdate = $updInfo && !empty($updInfo['has_update']);
 <?php endif; ?>
 
 <?php
-$appMeta = ['version_code' => 1, 'version_name' => \App\Support\Updater::currentVersion(), 'apk_url' => '', 'notes' => '', 'updated_at' => ''];
+$appMeta = [
+    'version_code' => max(1, \App\Support\Updater::versionCode(\App\Support\Updater::currentVersion())),
+    'version_name' => \App\Support\Updater::currentVersion(),
+    'apk_url'      => '',
+    'notes'        => '',
+    'updated_at'   => '',
+];
 $appMetaFile = BASE_PATH . '/storage/app/latest.json';
 if (is_file($appMetaFile)) {
     $decodedApp = json_decode((string) file_get_contents($appMetaFile), true);
@@ -159,7 +165,7 @@ if (is_file($appMetaFile)) {
             <?= csrf_field() ?>
             <div class="kit-form-grid">
                 <div class="kit-form-group">
-                    <label>版本序号（version_code）</label>
+                    <label>版本序号（version_code，须大于手机已装版本；建议按 主*10000+次*100+修订 计算，如 1.0.1 → 10001）</label>
                     <input class="kit-form-control" type="number" min="1" name="version_code" value="<?= (int) $appMeta['version_code'] ?>" required>
                 </div>
                 <div class="kit-form-group">

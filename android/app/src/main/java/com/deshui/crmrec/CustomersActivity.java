@@ -36,6 +36,10 @@ public class CustomersActivity extends Activity {
     private EditText etKeyword;
     private TextView tvCount;
     private LinearLayout listContainer;
+    private int page = 1;
+    private int pages = 1;
+    private boolean loadingMore = false;
+    private Button loadMoreBtn;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -105,19 +109,43 @@ public class CustomersActivity extends Activity {
     }
 
     private void loadCustomers() {
+        loadPage(1, false);
+    }
+
+    private void loadMore() {
+        if (loadingMore || page >= pages) {
+            return;
+        }
+        loadPage(page + 1, true);
+    }
+
+    private void loadPage(final int targetPage, final boolean append) {
         String server = store.server();
         String token = store.token();
         if (server.isEmpty() || token.isEmpty()) {
             toast("请先在首页登录");
             return;
         }
-        String kw = etKeyword.getText().toString().trim();
-        tvCount.setText("加载中…");
+        final String kw = etKeyword.getText().toString().trim();
+        if (append) {
+            loadingMore = true;
+        } else {
+            tvCount.setText("加载中…");
+        }
         new Thread(() -> {
-            Api.Result r = Api.listCustomers(server, token, kw);
+            Api.Result r = Api.listCustomers(server, token, kw, targetPage);
             runOnUiThread(() -> {
-                listContainer.removeAllViews();
+                loadingMore = false;
+                if (loadMoreBtn != null) {
+                    listContainer.removeView(loadMoreBtn);
+                    loadMoreBtn = null;
+                }
                 if (!r.ok()) {
+                    if (append) {
+                        toast("加载失败：" + r.message);
+                        return;
+                    }
+                    listContainer.removeAllViews();
                     tvCount.setText("");
                     TextView err = new TextView(this);
                     err.setText("加载失败：" + r.message);
@@ -131,8 +159,13 @@ public class CustomersActivity extends Activity {
                     items = r.json.optJSONArray("customers");
                 }
                 int total = r.json.optInt("total", items == null ? 0 : items.length());
+                page = Math.max(1, r.json.optInt("page", targetPage));
+                pages = Math.max(1, r.json.optInt("pages", 1));
+                if (!append) {
+                    listContainer.removeAllViews();
+                }
                 tvCount.setText("共 " + total + " 条");
-                if (items == null || items.length() == 0) {
+                if (!append && (items == null || items.length() == 0)) {
                     TextView empty = new TextView(this);
                     empty.setText("暂无符合条件的客户");
                     empty.setTextColor(TEXT_SUB);
@@ -141,11 +174,17 @@ public class CustomersActivity extends Activity {
                     listContainer.addView(empty);
                     return;
                 }
-                for (int i = 0; i < items.length(); i++) {
-                    JSONObject obj = items.optJSONObject(i);
-                    if (obj != null) {
-                        listContainer.addView(buildItemCard(obj), cardLp());
+                if (items != null) {
+                    for (int i = 0; i < items.length(); i++) {
+                        JSONObject obj = items.optJSONObject(i);
+                        if (obj != null) {
+                            listContainer.addView(buildItemCard(obj), cardLp());
+                        }
                     }
+                }
+                if (page < pages) {
+                    loadMoreBtn = outlineBtn("加载更多", v -> loadMore());
+                    listContainer.addView(loadMoreBtn, cardLp());
                 }
             });
         }).start();

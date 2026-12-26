@@ -66,7 +66,7 @@ $shouldExclude = static function (string $relPath): bool {
     if (strcasecmp($base, '.env') === 0 || (str_starts_with(strtolower($base), '.env.') && strcasecmp($base, '.env.example') !== 0)) {
         return true;
     }
-    if ($relPath === 'config/config.local.php') {
+    if ($relPath === 'config/config.local.php' || str_starts_with($relPath, 'public/downloads/')) {
         return true;
     }
     if (preg_match('~\.sqlite(?:-(?:wal|shm|journal))?$~i', $relPath)) {

@@ -15,4 +15,6 @@ storage/phones.source.txt
 storage/backups/
 storage/updates/
 storage/releases/
+storage/app/
+public/downloads/
 config/config.local.php

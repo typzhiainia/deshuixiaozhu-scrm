@@ -27,7 +27,7 @@ final class Api {
 
     private static String base(String server) {
         String s = server.trim();
-        if (!s.startsWith("http://") && !s.startsWith("https://")) { s = "http://" + s; }
+        if (!s.startsWith("http://") && !s.startsWith("https://")) { s = "https://" + s; }
         while (s.endsWith("/")) { s = s.substring(0, s.length() - 1); }
         return s;
     }
@@ -87,11 +87,11 @@ final class Api {
         }
     }
 
-    static Result listCustomers(String server, String token, String keyword) {
+    static Result listCustomers(String server, String token, String keyword, int page) {
         try {
-            String qs = "";
+            StringBuilder qs = new StringBuilder("?page=").append(Math.max(1, page)).append("&per_page=20");
             if (keyword != null && !keyword.trim().isEmpty()) {
-                qs = "?keyword=" + java.net.URLEncoder.encode(keyword.trim(), "UTF-8");
+                qs.append("&keyword=").append(java.net.URLEncoder.encode(keyword.trim(), "UTF-8"));
             }
             HttpURLConnection c = openWithMethod(base(server) + "/api/customers" + qs, token, "GET");
             return read(c);

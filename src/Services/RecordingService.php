@@ -319,11 +319,12 @@ class RecordingService
                 [$phone]
             );
             if ($customer) {
-                return (int) $customer['id'];
+                // 号码命中其他员工 / 其他部门的客资时不得自动关联，避免绕过数据范围写入跟进
+                return Acl::canAccessCustomer($customer) ? (int) $customer['id'] : null;
             }
         }
 
-        if (config('recordings.auto_create_customer', true) && $phone !== '' && Acl::can('customer.create')) {
+        if (config('recordings.auto_create_customer', true) && self::isMobilePhone($phone) && Acl::can('customer.create')) {
             $name = trim((string) ($data['customer_name'] ?? ($data['name'] ?? '')));
             if ($name === '') {
                 $name = '电话客户 ' . substr($phone, -4);
@@ -432,8 +433,10 @@ class RecordingService
             'next_follow_at' => $nextFollowAt,
         ]);
 
+        // 旧录音自动生成跟进时，最近跟进时间只能前进不能倒退
+        $prevLast = $customer['last_follow_at'] ?? null;
         $update = [
-            'last_follow_at' => $followAt,
+            'last_follow_at' => ($prevLast !== null && strcmp((string) $prevLast, $followAt) > 0) ? (string) $prevLast : $followAt,
             'follow_count'   => (int) $customer['follow_count'] + 1,
         ];
         if ($nextFollowAt !== null) {
@@ -474,7 +477,17 @@ class RecordingService
 
     private static function cleanPhone(string $phone): string
     {
-        $phone = preg_replace('/[\s\-–—]/', '', $phone) ?? '';
-        return trim($phone);
+        $phone = preg_replace('/[\s\-–—()]/', '', $phone) ?? '';
+        $phone = trim($phone);
+        // 与 Web / 导入保持一致：+86 / 86 前缀手机号规范为 11 位，避免匹配不到已有客资而重复建档
+        if (preg_match('/^\+?86(1[3-9]\d{9})$/', $phone, $m)) {
+            return $m[1];
+        }
+        return $phone;
+    }
+
+    private static function isMobilePhone(string $phone): bool
+    {
+        return (bool) preg_match('/^1[3-9]\d{9}$/', $phone);
     }
 }

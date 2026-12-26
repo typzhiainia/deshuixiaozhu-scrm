@@ -43,7 +43,7 @@ Page({
         wx.reLaunch({ url: '/pages/dashboard/dashboard' });
       })
       .catch((err) => {
-        this.setData({ error: err.message || '登录失败，请稍后再试' });
+        this.setData({ error: err.message || '登录失败，请稍后再试', loading: false });
       })
       .then(() => this.syncCanSubmit());
   },

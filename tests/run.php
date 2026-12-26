@@ -236,6 +236,25 @@ $test('Customer::dailyTrend 成交趋势按当前用户数据范围隔离', stat
     $assert($allDeals > $selfDeals, '管理员应看到比销售1更多的成交数，销售1不应泄露他人成交');
 });
 
+$test('Customer::dailyTrend 成交趋势与新增趋势共用渠道等筛选口径', static function () use ($assert, $admin): void {
+    Auth::actingAs((int) $admin['id']);
+    $today = today();
+    $c = CustomerService::create([
+        'name' => '渠道口径客', 'phone' => '13800110011', 'assigned_to' => (int) $admin['id'],
+        'status' => 'following', 'source' => '测试渠道A',
+    ]);
+    FollowUp::insert([
+        'customer_id' => $c, 'user_id' => (int) $admin['id'],
+        'follow_at' => $today . ' 13:00:00', 'follow_type' => '电话',
+        'status_after' => 'deal', 'content' => '测试渠道成交', 'created_at' => now(),
+    ]);
+
+    $hit = Customer::dailyTrend(['source' => '测试渠道A'], $today, $today);
+    $miss = Customer::dailyTrend(['source' => '测试渠道B'], $today, $today);
+    $assert((int) ($hit[0]['deal'] ?? 0) >= 1, '匹配渠道应统计到成交趋势');
+    $assert((int) ($miss[0]['deal'] ?? 0) === 0, '不匹配渠道不应统计到成交趋势');
+});
+
 $test('跨部门 assign/recycle 越权拦截 + addFollowUp 防 deal/pool 绕过', static function () use ($assert, $assertThrows, $admin, $manager01, $sales01, $sales02): void {
     Auth::actingAs((int) $admin['id']);
     // 给销售2（假设与 manager01 不同部门；若同部门则找一个不同部门的员工）
@@ -351,6 +370,48 @@ $test('RecordingService 拦截跨权限绑定客资并支持 Mock AI 分析自�
     ]);
     $assert($rec['status'] === 'completed', 'Mock LLM 分析后状态应为 completed');
     $assert(!empty($rec['followup_id']), '应自动生成跟进记录');
+});
+
+$test('RecordingService 按手机号上传时不得关联数据范围外的客资', static function () use ($assert, $admin, $sales01, $sales02, $tmpDir): void {
+    Auth::actingAs((int) $admin['id']);
+    $cOther = CustomerService::create(['name' => '他人手机号客资', 'phone' => '13800110033', 'assigned_to' => (int) $sales02['id'], 'status' => 'following']);
+    $cOwn = CustomerService::create(['name' => '本人手机号客资', 'phone' => '13800110034', 'assigned_to' => (int) $sales01['id'], 'status' => 'following']);
+    $followBefore = (int) Database::value('SELECT COUNT(*) FROM followups WHERE customer_id = ?', [$cOther], 0);
+
+    Auth::actingAs((int) $sales01['id']);
+    $tmpOther = $tmpDir . '/scope_other.mp3';
+    file_put_contents($tmpOther, '0123456789ABCDEF');
+    $recOther = RecordingService::upload([
+        'name' => 'call.mp3', 'tmp_name' => $tmpOther, 'size' => 16, 'error' => UPLOAD_ERR_OK, 'type' => 'audio/mpeg',
+    ], ['phone' => '13800110033']);
+    $assert(empty($recOther['customer_id']), '不应自动关联数据范围外客户的手机号');
+
+    $tmpOwn = $tmpDir . '/scope_own.mp3';
+    file_put_contents($tmpOwn, '0123456789ABCDEF');
+    $recOwn = RecordingService::upload([
+        'name' => 'call.mp3', 'tmp_name' => $tmpOwn, 'size' => 16, 'error' => UPLOAD_ERR_OK, 'type' => 'audio/mpeg',
+    ], ['phone' => '13800110034']);
+    $assert((int) $recOwn['customer_id'] === $cOwn, '数据范围内的手机号应自动关联客资');
+
+    // +86 前缀应规范为 11 位后匹配到已有客资，而不是重复建档
+    $tmpPlus = $tmpDir . '/scope_plus86.mp3';
+    file_put_contents($tmpPlus, '0123456789ABCDEF');
+    $recPlus = RecordingService::upload([
+        'name' => 'call.mp3', 'tmp_name' => $tmpPlus, 'size' => 16, 'error' => UPLOAD_ERR_OK, 'type' => 'audio/mpeg',
+    ], ['phone' => '+86 138-0011-0034']);
+    $assert((int) $recPlus['customer_id'] === $cOwn, '+86 手机号应规范化并关联到已有客资');
+
+    // 非手机号格式不应自动新建客户
+    $tmpBad = $tmpDir . '/scope_badphone.mp3';
+    file_put_contents($tmpBad, '0123456789ABCDEF');
+    $recBad = RecordingService::upload([
+        'name' => 'call.mp3', 'tmp_name' => $tmpBad, 'size' => 16, 'error' => UPLOAD_ERR_OK, 'type' => 'audio/mpeg',
+    ], ['phone' => 'abc12345']);
+    $assert(empty($recBad['customer_id']), '非法号码不应自动关联或建档');
+    $assert((int) Database::value('SELECT COUNT(*) FROM customers WHERE phone = ?', ['abc12345'], 0) === 0, '非法号码不应自动创建客户');
+
+    $followAfter = (int) Database::value('SELECT COUNT(*) FROM followups WHERE customer_id = ?', [$cOther], 0);
+    $assert($followAfter === $followBefore, '不应向他人的客资写入跟进');
 });
 
 $test('标签规范化、去重与按标签筛选', static function () use ($assert, $admin): void {
@@ -532,6 +593,80 @@ try {
         $assert($r['status'] === 404, '不存在路由应返回 404');
         $assert(!str_contains($r['body'], '<script>alert(1)</script>'), '404 页面不应输出未转义的 script 标签');
     });
+
+    $test('角色管理禁止非超管授予超出自身权限的权限（防越权提权）', static function () use ($assert, $http, $admin): void {
+        Auth::actingAs((int) $admin['id']);
+        $roleId = \App\Models\Role::insert([
+            'name'        => '角色管理员',
+            'code'        => 'role_mgr_test',
+            'permissions' => json_encode(['role.manage']),
+            'is_system'   => 0,
+        ]);
+        User::insert([
+            'username'      => 'role_mgr_test',
+            'password'      => password_hash('123456', PASSWORD_DEFAULT),
+            'real_name'     => '角色管理员',
+            'role_id'       => $roleId,
+            'department_id' => null,
+            'status'        => 1,
+        ]);
+
+        $loginPage = $http('GET', '/login');
+        $csrf = '';
+        if (preg_match('/name="_token" value="([^"]+)"/', $loginPage['body'], $m)) {
+            $csrf = $m[1];
+        }
+        $assert($csrf !== '', '登录页应包含 CSRF 令牌');
+        $cookie = '';
+        foreach ((array) ($loginPage['headers']['set-cookie'] ?? []) as $c) {
+            $cookie = explode(';', $c)[0];
+            break;
+        }
+        $login = $http('POST', '/login', [
+            'Content-Type' => 'application/x-www-form-urlencoded',
+            'Cookie'       => $cookie,
+        ], http_build_query(['_token' => $csrf, 'username' => 'role_mgr_test', 'password' => '123456']));
+        $assert(in_array($login['status'], [301, 302, 303], true), '登录应重定向，实际 ' . $login['status']);
+        foreach ((array) ($login['headers']['set-cookie'] ?? []) as $c) {
+            if (str_starts_with($c, 'crm_session=')) {
+                $cookie = explode(';', $c)[0];
+                break;
+            }
+        }
+
+        $rolesPage = $http('GET', '/roles', ['Cookie' => $cookie]);
+        $assert($rolesPage['status'] === 200, '角色管理员应能打开角色页，实际 ' . $rolesPage['status']);
+        $pageToken = '';
+        if (preg_match('/name="_token" value="([^"]+)"/', $rolesPage['body'], $m)) {
+            $pageToken = $m[1];
+        }
+        $assert($pageToken !== '', '角色页应包含 CSRF 令牌');
+
+        $escalate = $http('POST', '/roles/' . $roleId, [
+            'Content-Type' => 'application/x-www-form-urlencoded',
+            'Cookie'       => $cookie,
+        ], http_build_query([
+            '_token'      => $pageToken,
+            'name'        => '角色管理员',
+            'permissions' => ['data.all', 'system.setting'],
+        ]));
+        $assert($escalate['status'] === 403, '越权提权应返回 403，实际 ' . $escalate['status']);
+        $role = \App\Models\Role::find($roleId);
+        $perms = \App\Models\Role::permissionsOf($role);
+        $assert(!in_array('data.all', $perms, true) && !in_array('system.setting', $perms, true), '越权权限不应写入角色');
+
+        $create = $http('POST', '/roles', [
+            'Content-Type' => 'application/x-www-form-urlencoded',
+            'Cookie'       => $cookie,
+        ], http_build_query([
+            '_token'      => $pageToken,
+            'name'        => '越权角色',
+            'code'        => 'evil_role',
+            'permissions' => ['data.all'],
+        ]));
+        $assert(in_array($create['status'], [302, 303], true), '越权创建角色应被驳回重定向，实际 ' . $create['status']);
+        $assert(Database::one('SELECT id FROM roles WHERE code = ?', ['evil_role']) === null, '越权角色不应被创建');
+    });
 } finally {
     foreach ($pipes as $p) {
         if (is_resource($p)) {
@@ -548,9 +683,21 @@ use App\Support\Updater;
 
 $test('bin/release-pack.php 生成合规 scrm.zip 且排除敏感与非 Web 目录', static function () use ($assert, $basePath, $tmpDir): void {
     $outZip = $tmpDir . '/scrm.zip';
+    // 后台可上传 APK 到 public/downloads/，打包时必须排除，避免把安装包打进 Web 更新包
+    $dlDir = $basePath . '/public/downloads';
+    $createdDir = !is_dir($dlDir);
+    if ($createdDir) {
+        @mkdir($dlDir, 0755, true);
+    }
+    $sentinel = $dlDir . '/_test_sentinel.apk';
+    file_put_contents($sentinel, 'apk');
     $out = [];
     $code = 0;
     exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($basePath . '/bin/release-pack.php') . ' --out=' . escapeshellarg($outZip) . ' 2>&1', $out, $code);
+    @unlink($sentinel);
+    if ($createdDir) {
+        @rmdir($dlDir);
+    }
     $assert($code === 0, '打包脚本应返回 0：' . implode("\n", $out));
     $assert(is_file($outZip), '应生成 scrm.zip');
 
@@ -561,6 +708,7 @@ $test('bin/release-pack.php 生成合规 scrm.zip 且排除敏感与非 Web 目�
     $assert(in_array('public/index.php', $names, true), '更新包应包含 public/index.php');
     foreach ($names as $n) {
         $assert(!preg_match('~^(storage|android|miniprogram|tests|docs|\.git|\.github|\.cnb)(/|$)~i', $n), "不应打包 {$n}");
+        $assert(!str_starts_with($n, 'public/downloads/'), "不应打包后台上传目录 public/downloads：{$n}");
         $assert($n !== 'config/config.local.php', '不应打包 config/config.local.php');
     }
 });
@@ -631,6 +779,15 @@ $test('Updater::resolveDownloadUrl 兼容相对、根相对、协议相对与绝
     $assert(Updater::resolveDownloadUrl($srv, '/api/v1/releases/download?v=1.0.1') === 'https://data.centos.club/api/v1/releases/download?v=1.0.1', '根相对路径解析失败');
     $assert(Updater::resolveDownloadUrl($srv, '//cdn.centos.club/scrm.zip') === 'https://cdn.centos.club/scrm.zip', '协议相对路径解析失败');
     $assert(Updater::resolveDownloadUrl($srv, 'https://dl.example.com/scrm.zip') === 'https://dl.example.com/scrm.zip', '绝对路径解析失败');
+});
+
+$test('Updater::versionCode 统一换算，下载与更新地址强制 HTTPS 与摘要', static function () use ($assert, $assertThrows, $tmpDir): void {
+    $assert(Updater::versionCode('1.0.1') === 10001, '1.0.1 应换算为 10001');
+    $assert(Updater::versionCode('v2.3.4-beta') === 20304, '带 v 与预发布后缀也应正确换算');
+    $assert(Updater::versionCode('abc') === 0, '非法版本应返回 0');
+    $assert(Updater::resolveDownloadUrl('http://127.0.0.1:8000', '/x.zip') === 'http://127.0.0.1:8000/x.zip', '本机调试应允许 HTTP');
+    $assertThrows(static fn() => Updater::resolveDownloadUrl('https://data.centos.club', 'http://evil.example/scrm.zip'), 'HTTPS', '公网下载地址应强制 HTTPS');
+    $assertThrows(static fn() => Updater::download('https://example.com/scrm.zip', $tmpDir . '/nodigest.zip', ''), 'SHA-256', '缺少摘要应拒绝下载');
 });
 
 $test('Updater 对接模拟更新中心：no_release、版本检查、SHA-256 校验与上报格式', static function () use ($assert, $assertThrows, $tmpDir): void {
@@ -742,6 +899,94 @@ $test('合并客户时保留成交金额', static function () use ($assert, $adm
     $m = Customer::find($a);
     $assert((float) $m['deal_amount'] === 1234.0, '成交金额应并入主客户');
     $assert($m['status'] === 'deal', '状态应随成交金额升为成交');
+});
+
+$test('回收客资清空成交金额、补录旧跟进不倒退最近跟进时间', static function () use ($assert, $admin, $tmpDir): void {
+    Auth::actingAs((int) $admin['id']);
+
+    // 回收已成交客资应清空金额
+    $deal = CustomerService::create([
+        'name' => '回收成交客', 'phone' => '13800110051', 'assigned_to' => (int) $admin['id'],
+        'status' => 'deal', 'deal_amount' => 1234,
+    ]);
+    CustomerService::recycle($deal, '测试回收');
+    $afterRecycle = Customer::find($deal);
+    $assert($afterRecycle['status'] === 'pool' && $afterRecycle['assigned_to'] === null, '回收后应回到公海池');
+    $assert($afterRecycle['deal_amount'] === null, '回收后应清空成交金额');
+
+    // 补录历史跟进不能把 last_follow_at 往回改
+    $c = CustomerService::create([
+        'name' => '跟进时间客', 'phone' => '13800110052', 'assigned_to' => (int) $admin['id'], 'status' => 'following',
+    ]);
+    Database::run('UPDATE customers SET last_follow_at = ? WHERE id = ?', ['2026-12-20 10:00:00', $c]);
+    CustomerService::addFollowUp($c, [
+        'content' => '补录 2025 年历史跟进', 'follow_at' => '2025-01-01 09:00:00', 'follow_type' => '电话',
+    ]);
+    $latest = Database::value('SELECT last_follow_at FROM customers WHERE id = ?', [$c]);
+    $assert($latest === '2026-12-20 10:00:00', '补录旧跟进不应让最近跟进时间倒退，实际 ' . $latest);
+    CustomerService::addFollowUp($c, [
+        'content' => '更新的跟进', 'follow_at' => '2026-12-21 09:00:00', 'follow_type' => '电话',
+    ]);
+    $latest2 = Database::value('SELECT last_follow_at FROM customers WHERE id = ?', [$c]);
+    $assert($latest2 === '2026-12-21 09:00:00', '较新的跟进应推进最近跟进时间');
+
+    // 旧录音自动生成跟进同样不能倒退 last_follow_at
+    $cRec = CustomerService::create([
+        'name' => '旧录音客', 'phone' => '13800110053', 'assigned_to' => (int) $admin['id'], 'status' => 'following',
+    ]);
+    Database::run('UPDATE customers SET last_follow_at = ? WHERE id = ?', ['2026-12-22 10:00:00', $cRec]);
+    $audio = $tmpDir . '/old_call.mp3';
+    file_put_contents($audio, '0123456789ABCDEF');
+    RecordingService::upload([
+        'name' => 'call.mp3', 'tmp_name' => $audio, 'size' => 16, 'error' => UPLOAD_ERR_OK, 'type' => 'audio/mpeg',
+    ], [
+        'customer_id' => $cRec, 'phone' => '13800110053',
+        'call_time'   => '2025-02-02 10:00:00',
+        'transcript'  => '客户对年度套餐很感兴趣，希望下周发报价单确认预算。',
+    ]);
+    $latestRec = Database::value('SELECT last_follow_at FROM customers WHERE id = ?', [$cRec]);
+    $assert($latestRec === '2026-12-22 10:00:00', '旧录音生成跟进不应让最近跟进时间倒退，实际 ' . $latestRec);
+});
+
+$test('合并重复客户时保留从客户的差异手机号', static function () use ($assert, $admin): void {
+    Auth::actingAs((int) $admin['id']);
+    $a = CustomerService::create(['name' => '微信重复主', 'phone' => '13800110061', 'wechat' => 'same_wx_merge', 'assigned_to' => (int) $admin['id'], 'status' => 'following']);
+    $b = CustomerService::create(['name' => '微信重复从', 'phone' => '13800110062', 'wechat' => 'same_wx_merge', 'assigned_to' => (int) $admin['id'], 'status' => 'following', 'remark' => '从客户备注']);
+    CustomerService::merge($a, $b);
+    $p = Customer::find($a);
+    $assert(Customer::find($b) === null, '被合并客户应删除');
+    $assert(str_contains((string) $p['remark'], '13800110062'), '从客户的差异手机号应保留在备注中');
+    $assert(str_contains((string) $p['remark'], '从客户备注'), '从客户备注应保留');
+});
+
+$test('清除演示数据：退回演示账号名下正式客资并删除演示账号/客资', static function () use ($assert, $admin): void {
+    Auth::actingAs((int) $admin['id']);
+    $assert(Installer::hasDemoData() === true, '演示数据存在时 hasDemoData 应为 true');
+    $sales = User::findByUsername('sales01');
+    $assert($sales !== null, '演示账号 sales01 应存在');
+    $real = CustomerService::create([
+        'name' => '演示账号名下正式客资', 'phone' => '13800110044',
+        'assigned_to' => (int) $sales['id'], 'status' => 'following',
+    ]);
+    $now = now();
+    Database::insert('call_recordings', [
+        'customer_id' => null, 'user_id' => (int) $sales['id'], 'phone' => '13800110044',
+        'direction' => 'outbound', 'call_time' => $now, 'duration' => 12,
+        'file_path' => 'test/demo_caller.mp3', 'file_size' => 10, 'mime_type' => 'audio/mpeg',
+        'status' => 'pending', 'created_at' => $now, 'updated_at' => $now,
+    ]);
+    $recId = (int) Database::value('SELECT MAX(id) FROM call_recordings', [], 0);
+
+    $stats = Installer::clearDemoData((int) $admin['id']);
+    $assert($stats['users'] >= 6, '应删除 6 个演示账号，实际 ' . $stats['users']);
+    $assert($stats['pooled'] >= 1, '应退回演示账号名下的正式客资');
+    $assert(User::findByUsername('sales01') === null, '演示账号应已删除');
+    $assert(Installer::hasDemoData() === false, '清理后 hasDemoData 应为 false');
+    $assert((int) Database::value("SELECT COUNT(*) FROM customers WHERE remark LIKE '演示数据，来源渠道：%'", [], 0) === 0, '演示客资应已清空');
+    $after = Customer::find($real);
+    $assert($after !== null && $after['assigned_to'] === null && $after['status'] === 'pool', '正式客资应保留并退回公海池');
+    $rec = Database::one('SELECT * FROM call_recordings WHERE id = ?', [$recId]);
+    $assert($rec !== null && (int) $rec['user_id'] === (int) $admin['id'], '演示账号上传的录音应转交操作人');
 });
 
 echo "\n结果：{$passed} 通过，{$failed} 失败\n";

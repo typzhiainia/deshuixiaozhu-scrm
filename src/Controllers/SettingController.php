@@ -140,7 +140,8 @@ class SettingController extends Controller
         $keepId = $currentUser ? (int) $currentUser['id'] : null;
         $stats = \App\Support\Installer::clearDemoData($keepId);
 
-        $msg = sprintf('已清除演示数据：删除 %d 条演示客资、%d 个演示账号。', $stats['customers'], $stats['users']);
+        $extra = !empty($stats['pooled']) ? sprintf('，退回公海池 %d 条原演示账号名下的客资', (int) $stats['pooled']) : '';
+        $msg = sprintf('已清除演示数据：删除 %d 条演示客资、%d 个演示账号%s。', $stats['customers'], $stats['users'], $extra);
         ActivityLog::operation('系统管理', '清除演示数据', $msg);
 
         if (is_ajax()) {
@@ -157,15 +158,19 @@ class SettingController extends Controller
     {
         Acl::authorize('system.setting');
 
-        $versionCode = max(1, (int) ($_POST['version_code'] ?? 1));
         $versionName = trim((string) ($_POST['version_name'] ?? ''));
         $notes = trim((string) ($_POST['notes'] ?? ''));
         $apkUrl = trim((string) ($_POST['apk_url'] ?? ''));
 
-        if ($versionName === '') {
-            flash('error', '请填写 App 版本号（如 1.0.1）');
+        if ($versionName === '' || !preg_match('/^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$/D', $versionName)) {
+            flash('error', '请填写合法的 App 版本号（如 1.0.1，仅允许字母、数字、点、横线与下划线）');
             redirect('/settings');
         }
+        $versionCode = (int) ($_POST['version_code'] ?? 0);
+        if ($versionCode <= 0) {
+            $versionCode = Updater::versionCode($versionName);
+        }
+        $versionCode = max(1, $versionCode);
 
         $appDir = BASE_PATH . '/storage/app';
         if (!is_dir($appDir) && !@mkdir($appDir, 0755, true) && !is_dir($appDir)) {
@@ -196,6 +201,14 @@ class SettingController extends Controller
                 $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
                 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
                 $apkUrl = $scheme . '://' . $host . '/' . ltrim($apkUrl, '/');
+            }
+        }
+
+        if ($apkUrl !== '') {
+            $urlScheme = strtolower((string) parse_url($apkUrl, PHP_URL_SCHEME));
+            if (!in_array($urlScheme, ['http', 'https'], true) || !filter_var($apkUrl, FILTER_VALIDATE_URL)) {
+                flash('error', 'APK 下载地址必须是合法的 http(s) 链接');
+                redirect('/settings');
             }
         }
 
@@ -238,7 +251,12 @@ class SettingController extends Controller
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_TIMEOUT        => 15,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_PROTOCOLS      => CURLPROTO_HTTPS,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_HTTPHEADER     => ['Accept: application/vnd.github+json', 'User-Agent: deshuixiaozhu-scrm'],
         ]);
         $body = curl_exec($ch);
@@ -261,28 +279,22 @@ class SettingController extends Controller
                 break;
             }
         }
-        if ($apkUrl === '') {
-            $reply(false, '最新 GitHub Release 中未找到 .apk 安装包资产');
+        if ($apkUrl === '' || !preg_match('~^https://~i', $apkUrl)) {
+            $reply(false, '最新 GitHub Release 中未找到有效的 .apk 安装包资产');
         }
 
-        $tag = ltrim(trim((string) ($data['tag_name'] ?? '1.0.0')), 'vV');
+        $tag = ltrim(trim((string) ($data['tag_name'] ?? '')), 'vV');
+        if (!preg_match(Updater::VERSION_PATTERN, $tag)) {
+            $reply(false, 'GitHub Release 的版本号格式无效：' . $tag);
+        }
         $appDir = BASE_PATH . '/storage/app';
         if (!is_dir($appDir) && !@mkdir($appDir, 0755, true) && !is_dir($appDir)) {
             $reply(false, '无法创建 storage/app 目录');
         }
-        $oldCode = 1;
         $metaFile = $appDir . '/latest.json';
-        if (is_file($metaFile)) {
-            $old = json_decode((string) file_get_contents($metaFile), true);
-            if (is_array($old)) {
-                $oldCode = max(1, (int) ($old['version_code'] ?? 1));
-                if (($old['version_name'] ?? '') !== $tag) {
-                    $oldCode++;
-                }
-            }
-        }
+        $versionCode = max(1, Updater::versionCode($tag));
         $meta = [
-            'version_code' => $oldCode,
+            'version_code' => $versionCode,
             'version_name' => $tag,
             'apk_url'      => $apkUrl,
             'notes'        => trim((string) ($data['body'] ?? '')),
@@ -290,7 +302,7 @@ class SettingController extends Controller
         ];
         file_put_contents($metaFile, json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . "\n");
 
-        $msg = "已从 GitHub Release 同步 App 版本 v{$tag}（code={$oldCode}）";
+        $msg = "已从 GitHub Release 同步 App 版本 v{$tag}（code={$versionCode}）";
         ActivityLog::operation('系统管理', '从 GitHub 同步 App 版本', $msg);
         $reply(true, $msg);
     }

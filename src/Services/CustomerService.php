@@ -149,8 +149,18 @@ class CustomerService
             if ($tags !== ($p['tags'] ?? null)) {
                 $upd['tags'] = $tags;
             }
+            $mergeNotes = [];
+            $primaryPhone = trim((string) ($p['phone'] ?? ''));
+            $secondaryPhone = trim((string) ($s['phone'] ?? ''));
+            if ($primaryPhone !== '' && $secondaryPhone !== '' && $primaryPhone !== $secondaryPhone) {
+                // 主客户已有手机号时，把从客户手机号记入备注，避免合并后丢失
+                $mergeNotes[] = '原手机号：' . $secondaryPhone;
+            }
             if (!empty($s['remark'])) {
-                $upd['remark'] = trim(($p['remark'] ?? '') . "\n[合并自 #" . $secondaryId . '] ' . $s['remark']);
+                $mergeNotes[] = (string) $s['remark'];
+            }
+            if ($mergeNotes) {
+                $upd['remark'] = trim(($p['remark'] ?? '') . "\n[合并自 #" . $secondaryId . '] ' . implode('；', $mergeNotes));
             }
             $upd['follow_count'] = (int) $p['follow_count'] + (int) $s['follow_count'];
             $last = array_filter([$p['last_follow_at'], $s['last_follow_at']]);
@@ -238,6 +248,7 @@ class CustomerService
             'assigned_at'   => null,
             'department_id' => null,
             'status'        => 'pool',
+            'deal_amount'   => null,
         ]);
 
         $ownerName = User::find($fromUser)['real_name'] ?? '';
@@ -431,8 +442,10 @@ class CustomerService
             'created_at'     => now(),
         ]);
 
+        // 补录历史跟进时不能让最近跟进时间倒退，否则会误触发超期回收
+        $prevLast = $customer['last_follow_at'] ?? null;
         $update = [
-            'last_follow_at' => $followAt,
+            'last_follow_at' => ($prevLast !== null && strcmp((string) $prevLast, $followAt) > 0) ? (string) $prevLast : $followAt,
             'follow_count'   => (int) $customer['follow_count'] + 1,
         ];
         if ($nextFollowAt !== null) {

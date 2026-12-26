@@ -2,6 +2,15 @@ plugins {
     id 'com.android.application'
 }
 
+// 版本号由 version.json / 构建参数统一提供：versionName 形如 1.0.1，versionCode = 主*10000 + 次*100 + 修订
+def appVersionName = (project.findProperty('appVersionName') ?: '1.0.0').toString()
+def appVersionParts = appVersionName.tokenize('-')[0].tokenize('.')
+def appVersionCode = (project.findProperty('appVersionCode') ?: (
+    appVersionParts.size() >= 3
+        ? appVersionParts[0].toInteger() * 10000 + appVersionParts[1].toInteger() * 100 + appVersionParts[2].toInteger()
+        : 1
+)).toInteger()
+
 android {
     namespace 'com.deshui.crmrec'
     compileSdk 34
@@ -10,8 +19,8 @@ android {
         applicationId 'com.deshui.crmrec'
         minSdk 24
         targetSdk 33
-        versionCode 1
-        versionName '1.0.0'
+        versionCode appVersionCode
+        versionName appVersionName
     }
 
     buildTypes {

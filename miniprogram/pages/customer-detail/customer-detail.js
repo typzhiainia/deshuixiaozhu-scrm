@@ -59,6 +59,7 @@ Page({
           options: res.options,
           intentLabels,
           statusLabels,
+          acting: false,
         });
         if (res.permissions.assign || res.permissions.claim) {
           this.loadUsers();
@@ -111,7 +112,10 @@ Page({
     if (submitting || content.trim().length < 2) return;
 
     const data = { content: content.trim(), follow_type: followType };
-    if (followIntentIndex > 0) data.intent = options.intents[followIntentIndex].key;
+    if (followIntentIndex > 0) {
+      const intent = options.intents[followIntentIndex - 1];
+      if (intent) data.intent = intent.key;
+    }
     if (followStatusIndex > 0) data.status_after = nextStatuses[followStatusIndex - 1].key;
     if (nextFollowDate) data.next_follow_at = nextFollowDate + ' 18:00:00';
 

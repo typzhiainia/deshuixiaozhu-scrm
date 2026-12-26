@@ -468,26 +468,17 @@ class Customer extends Model
             $paramsCreated
         );
 
-        // 成交趋势（以跟进记录中状态变为成交为准，按当前用户数据范围隔离）
+        // 成交趋势（以跟进记录中状态变为成交为准）：与新增趋势共用同一套筛选与数据范围，
+        // 渠道 / 地区 / 意向等条件同样生效，避免两图口径不一致
+        $filtersDeal = $filters;
+        unset($filtersDeal['status'], $filtersDeal['follow_from'], $filtersDeal['follow_to']);
+        [$whereDeal, $paramsDeal] = self::buildWhere($filtersDeal);
         $dealSql = 'SELECT substr(f.follow_at, 1, 10) AS d, COUNT(DISTINCT f.customer_id) AS total
                     FROM followups f
                     INNER JOIN customers c ON c.id = f.customer_id
-                    WHERE f.status_after = ? AND f.follow_at >= ? AND f.follow_at <= ?';
-        $dealParams = ['deal', $from . ' 00:00:00', $to . ' 23:59:59'];
-        [$scopeSql, $scopeParams] = Acl::customerScope('c');
-        if ($scopeSql !== '') {
-            $dealSql .= ' AND ' . $scopeSql;
-            $dealParams = array_merge($dealParams, $scopeParams);
-        }
-        if (!empty($filters['assigned_to']) && $filters['assigned_to'] !== 'none') {
-            $dealSql .= ' AND c.assigned_to = ?';
-            $dealParams[] = (int) $filters['assigned_to'];
-        }
-        if (!empty($filters['department_id'])) {
-            $dealSql .= ' AND c.department_id = ?';
-            $dealParams[] = (int) $filters['department_id'];
-        }
-        $dealSql .= ' GROUP BY substr(f.follow_at, 1, 10)';
+                    WHERE f.status_after = ? AND f.follow_at >= ? AND f.follow_at <= ? AND ' . $whereDeal . '
+                    GROUP BY substr(f.follow_at, 1, 10)';
+        $dealParams = array_merge(['deal', $from . ' 00:00:00', $to . ' 23:59:59'], $paramsDeal);
         $dealRows = Database::all($dealSql, $dealParams);
 
         $createdMap = [];

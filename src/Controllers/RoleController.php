@@ -53,6 +53,9 @@ class RoleController extends Controller
             array_map('strval', (array) ($_POST['permissions'] ?? [])),
             array_keys(Acl::allPermissions())
         ));
+        if (!$this->canGrantPermissions($permissions)) {
+            $this->redirectWithErrors('/roles', ['permissions' => '不能授予超出您自身权限范围的权限'], $data);
+        }
 
         $roleId = Role::insert([
             'name'        => $data['name'],
@@ -77,7 +80,11 @@ class RoleController extends Controller
             abort(404, '角色不存在。');
         }
 
-        $isSuperRole = in_array('*', Role::permissionsOf($role), true);
+        $currentPermissions = Role::permissionsOf($role);
+        $isSuperRole = in_array('*', $currentPermissions, true);
+        if (!$this->canGrantPermissions($currentPermissions)) {
+            abort(403, '不能修改超出自身权限范围的角色。');
+        }
         $name = (string) input('name', $role['name']);
         $description = (string) input('description', '');
 
@@ -89,6 +96,8 @@ class RoleController extends Controller
         // 超级管理员角色保持全权限，避免误操作导致系统失去管理员
         if ($isSuperRole) {
             $permissions = ['*'];
+        } elseif (!$this->canGrantPermissions($permissions)) {
+            abort(403, '不能授予超出您自身权限范围的权限。');
         }
 
         Role::updateById($roleId, [
@@ -111,6 +120,9 @@ class RoleController extends Controller
         if (!$role) {
             abort(404, '角色不存在。');
         }
+        if (!$this->canGrantPermissions(Role::permissionsOf($role))) {
+            abort(403, '不能删除超出自身权限范围的角色。');
+        }
         if ((int) $role['is_system'] === 1) {
             flash('error', '内置角色不允许删除');
             redirect('/roles');
@@ -124,5 +136,23 @@ class RoleController extends Controller
         ActivityLog::operation('角色管理', '删除角色', '删除角色 ' . $role['name'], 'role', $roleId);
         flash('success', '角色已删除');
         redirect('/roles');
+    }
+
+    /**
+     * 非超级管理员只能授予 / 维护自己拥有的权限，防止通过角色管理越权提权
+     *
+     * @param array<int,string> $permissions
+     */
+    private function canGrantPermissions(array $permissions): bool
+    {
+        if (Acl::isSuperAdmin()) {
+            return true;
+        }
+        foreach ($permissions as $permission) {
+            if ($permission === '*' || !Acl::can((string) $permission)) {
+                return false;
+            }
+        }
+        return true;
     }
 }

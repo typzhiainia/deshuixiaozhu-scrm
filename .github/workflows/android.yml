@@ -18,6 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Read version.json
+        id: appver
+        run: echo "name=$(jq -r '.version' version.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -30,7 +33,7 @@ jobs:
           gradle-version: '8.9'
       - name: Build release APK
         working-directory: android
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleRelease --no-daemon -PappVersionName=${{ steps.appver.outputs.name }}
       - uses: actions/upload-artifact@v7
         with:
           name: crm-recorder-apk

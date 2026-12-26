@@ -48,6 +48,24 @@ class Updater
         self::$versionCache = null;
     }
 
+    /**
+     * 版本号换算为安卓 versionCode：主*10000 + 次*100 + 修订（如 1.0.1 → 10001）
+     */
+    public static function versionCode(string $version): int
+    {
+        $version = ltrim(trim($version), 'vV');
+        if (!preg_match('/^(\d+)\.(\d+)\.(\d+)/', $version, $m)) {
+            return 0;
+        }
+        return ((int) $m[1]) * 10000 + ((int) $m[2]) * 100 + (int) $m[3];
+    }
+
+    private static function isLoopbackHost(string $host): bool
+    {
+        $host = strtolower(trim($host, '[]'));
+        return $host === 'localhost' || $host === '::1' || str_starts_with($host, '127.');
+    }
+
     public static function serverUrl(): string
     {
         $raw = trim((string) config('updates.server', self::DEFAULT_SERVER));
@@ -56,6 +74,9 @@ class Updater
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         if (!in_array($scheme, ['https', 'http'], true) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
             throw new RuntimeException('更新服务器地址无效，须为不含账号密码的 http/https 链接。');
+        }
+        if ($scheme !== 'https' && !self::isLoopbackHost((string) $parts['host'])) {
+            throw new RuntimeException('更新服务器地址必须使用 HTTPS（本机调试除外）。');
         }
         return $server;
     }
@@ -109,6 +130,9 @@ class Updater
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         if (!in_array($scheme, ['https', 'http'], true) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
             throw new RuntimeException('上游返回的下载地址无效。');
+        }
+        if ($scheme !== 'https' && !self::isLoopbackHost((string) $parts['host'])) {
+            throw new RuntimeException('上游返回的下载地址必须使用 HTTPS。');
         }
         return $url;
     }
@@ -183,6 +207,9 @@ class Updater
             throw new RuntimeException('更新中心返回的版本号格式无效。');
         }
         $digest = self::normalizeDigest((string) ($data['digest'] ?? ''));
+        if ($digest === '') {
+            throw new RuntimeException('更新中心未提供更新包 SHA-256 校验值，已中止。');
+        }
         $downloadUrl = self::resolveDownloadUrl($server, (string) ($data['download'] ?? ''));
 
         return [
@@ -260,21 +287,18 @@ class Updater
                 $shaUrl = (string) ($asset['browser_download_url'] ?? '');
             }
         }
-        if ($zipUrl === '') {
-            throw new RuntimeException("GitHub Release v{$tag} 中未找到 scrm.zip 资产文件。");
+        if ($zipUrl === '' || !preg_match('~^https://~i', $zipUrl)) {
+            throw new RuntimeException("GitHub Release v{$tag} 中未找到有效的 scrm.zip 资产文件。");
+        }
+        if ($shaUrl === '' || !preg_match('~^https://~i', $shaUrl)) {
+            throw new RuntimeException("GitHub Release v{$tag} 缺少 scrm.zip.sha256 校验资产，已中止。");
         }
 
-        $digest = '';
-        if ($shaUrl !== '') {
-            try {
-                $shaResp = self::httpGetString($shaUrl, $timeout, 4096);
-                if ($shaResp['status'] === 200 && preg_match('/([a-fA-F0-9]{64})/', $shaResp['body'], $m)) {
-                    $digest = strtolower($m[1]);
-                }
-            } catch (\Throwable) {
-                $digest = '';
-            }
+        $shaResp = self::httpGetString($shaUrl, $timeout, 4096);
+        if ($shaResp['status'] !== 200 || !preg_match('/([a-fA-F0-9]{64})/', $shaResp['body'], $m)) {
+            throw new RuntimeException('无法获取 GitHub Release 的 SHA-256 校验值，已中止。');
         }
+        $digest = strtolower($m[1]);
 
         return [
             'current'      => $current,
@@ -306,8 +330,15 @@ class Updater
         if (!in_array($scheme, ['https', 'http'], true) || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
             throw new RuntimeException('下载地址无效。');
         }
+        $isLoopback = self::isLoopbackHost((string) $parts['host']);
+        if ($scheme !== 'https' && !$isLoopback) {
+            throw new RuntimeException('下载地址必须使用 HTTPS（本机调试除外）。');
+        }
 
         $expected = self::normalizeDigest($expectedDigest);
+        if ($expected === '') {
+            throw new RuntimeException('缺少更新包 SHA-256 校验值，已中止下载。');
+        }
         $dir = dirname($destPath);
         if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
             throw new RuntimeException('无法创建更新临时目录：' . $dir);
@@ -327,8 +358,8 @@ class Updater
             CURLOPT_TIMEOUT        => $timeout,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_MAXREDIRS      => 5,
-            CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
-            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_PROTOCOLS      => $isLoopback ? (CURLPROTO_HTTP | CURLPROTO_HTTPS) : CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => $isLoopback ? (CURLPROTO_HTTP | CURLPROTO_HTTPS) : CURLPROTO_HTTPS,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_USERAGENT      => 'Deshuixiaozhu-SCRM/' . self::currentVersion(),
@@ -372,7 +403,7 @@ class Updater
         }
 
         $actual = (string) hash_file('sha256', $tmp);
-        if ($expected !== '' && !hash_equals($expected, $actual)) {
+        if (!hash_equals($expected, $actual)) {
             @unlink($tmp);
             throw new RuntimeException('更新包 SHA-256 校验失败，已中止更新。');
         }
@@ -664,7 +695,13 @@ class Updater
             }
 
             if ($runUpgrade && $isDefaultRoot && Installer::isInstalled() && is_file($root . '/bin/upgrade.php')) {
-                $upgradeOutput = self::runCliScript($root . '/bin/upgrade.php');
+                try {
+                    $upgradeOutput = self::runCliScript($root . '/bin/upgrade.php');
+                } catch (\Throwable $e) {
+                    // 代码已替换但升级脚本失败：回滚代码，避免现场留下新旧混杂的文件
+                    self::rollback($root, $rollbackZipPath, $overwritten, $added);
+                    throw new RuntimeException('升级脚本执行失败，代码已回滚：' . $e->getMessage());
+                }
             }
 
             // 仅保留最近 5 份回滚包

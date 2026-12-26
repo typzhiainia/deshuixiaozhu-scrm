@@ -8,7 +8,7 @@ return [
         'name'     => '客户管理系统',
         'short'    => 'CRM',
         'timezone' => 'Asia/Shanghai',
-        'debug'    => true,
+        'debug'    => false,
         'per_page' => 15,
     ],
 

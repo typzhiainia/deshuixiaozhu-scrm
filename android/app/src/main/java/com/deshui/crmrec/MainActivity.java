@@ -204,7 +204,11 @@ public class MainActivity extends Activity {
             toast("请先填写服务器地址");
             return;
         }
-        final String base = server.endsWith("/") ? server.substring(0, server.length() - 1) : server;
+        String baseUrl = server.endsWith("/") ? server.substring(0, server.length() - 1) : server;
+        if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://")) {
+            baseUrl = "https://" + baseUrl;
+        }
+        final String base = baseUrl;
         toast("正在检查更新…");
         new Thread(() -> {
             HttpURLConnection conn = null;
