@@ -11,8 +11,8 @@ def appVersionCode = (project.findProperty('appVersionCode') ?: (
         : 1
 )).toInteger()
 
-// 打包时锁定服务器地址：gradle assembleRelease -PserverUrl=https://crm.example.com
-def lockedServerUrl = (project.findProperty('serverUrl') ?: '').toString().trim().replaceAll('/+$', '')
+// 打包时锁定服务器地址（默认 https://scrm.centos.club，可通过 -PserverUrl=... 覆盖）
+def lockedServerUrl = (project.findProperty('serverUrl') ?: 'https://scrm.centos.club').toString().trim().replaceAll('/+$', '')
 
 android {
     namespace 'com.deshui.crmrec'
