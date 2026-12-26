@@ -32,11 +32,28 @@ android {
         buildConfigField 'boolean', 'LOCK_SERVER', (lockedServerUrl ? 'true' : 'false')
     }
 
+    // 正式签名：通过环境变量注入（CI 自动从 GitHub Secrets 读取），未配置时退回 debug 签名
+    def ksFile = System.getenv('KEYSTORE_FILE')
+    def ksPass = System.getenv('KEYSTORE_PASSWORD')
+    def ksAlias = System.getenv('KEY_ALIAS')
+    def ksKeyPass = System.getenv('KEY_PASSWORD')
+    def hasReleaseSigning = ksFile && file(ksFile).exists() && ksPass && ksAlias && ksKeyPass
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile file(ksFile)
+                storePassword ksPass
+                keyAlias ksAlias
+                keyPassword ksKeyPass
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            // 未配置正式签名时用 debug 签名，保证 APK 可直接安装
-            signingConfig signingConfigs.debug
+            signingConfig hasReleaseSigning ? signingConfigs.release : signingConfigs.debug
         }
     }
     compileOptions {

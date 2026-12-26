@@ -36,10 +36,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
+      - name: Decode release keystore (if configured)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "已加载正式签名 keystore"
+          else
+            echo "未配置 ANDROID_KEYSTORE_BASE64，将使用 debug 签名（仅建议测试使用）"
+          fi
       - name: Build release APK
         working-directory: android
         env:
           SERVER_URL: ${{ github.event.inputs.server_url || vars.SCRM_SERVER_URL }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           EXTRA=""
           if [ -n "$SERVER_URL" ]; then
