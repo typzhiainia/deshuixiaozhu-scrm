@@ -11,9 +11,16 @@ def appVersionCode = (project.findProperty('appVersionCode') ?: (
         : 1
 )).toInteger()
 
+// 打包时锁定服务器地址：gradle assembleRelease -PserverUrl=https://crm.example.com
+def lockedServerUrl = (project.findProperty('serverUrl') ?: '').toString().trim().replaceAll('/+$', '')
+
 android {
     namespace 'com.deshui.crmrec'
     compileSdk 34
+
+    buildFeatures {
+        buildConfig true
+    }
 
     defaultConfig {
         applicationId 'com.deshui.crmrec'
@@ -21,6 +28,8 @@ android {
         targetSdk 33
         versionCode appVersionCode
         versionName appVersionName
+        buildConfigField 'String', 'SERVER_URL', '"' + lockedServerUrl.replace('\\', '\\\\').replace('"', '\\"') + '"'
+        buildConfigField 'boolean', 'LOCK_SERVER', (lockedServerUrl ? 'true' : 'false')
     }
 
     buildTypes {

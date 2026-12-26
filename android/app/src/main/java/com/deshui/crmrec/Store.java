@@ -28,7 +28,14 @@ final class Store {
     }
 
     // ---- 服务器与配置 ----
-    String server() { return sp.getString("server", ""); }
+    static boolean isServerLocked() {
+        return BuildConfig.LOCK_SERVER && BuildConfig.SERVER_URL != null && !BuildConfig.SERVER_URL.isEmpty();
+    }
+
+    String server() {
+        if (isServerLocked()) return BuildConfig.SERVER_URL;
+        return sp.getString("server", "");
+    }
     String dir() { return sp.getString("dir", DEFAULT_DIR); }
     boolean enabled() { return sp.getBoolean("enabled", false); }
     long since() { return sp.getLong("since", 0L); }
@@ -37,10 +44,12 @@ final class Store {
     String lastSyncAt() { return sp.getString("last_sync_at", ""); }
 
     void saveServer(String server, String dir) {
-        sp.edit()
-                .putString("server", server == null ? "" : server.trim())
-                .putString("dir", (dir == null || dir.trim().isEmpty()) ? DEFAULT_DIR : dir.trim())
-                .apply();
+        SharedPreferences.Editor e = sp.edit()
+                .putString("dir", (dir == null || dir.trim().isEmpty()) ? DEFAULT_DIR : dir.trim());
+        if (!isServerLocked()) {
+            e.putString("server", server == null ? "" : server.trim());
+        }
+        e.apply();
     }
 
     void setCallEndPrompt(boolean on) {
