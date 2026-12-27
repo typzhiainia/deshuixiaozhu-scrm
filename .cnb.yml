@@ -37,17 +37,19 @@ $:
             - php tests/run.php
         - name: 校验 Tag 与 version.json 一致
           script:
-            - TAG_VER="${CNB_BRANCH#v}"
-            - PKG_VER="$(php -r '$d=json_decode(file_get_contents("version.json"),true); echo $d["version"]??"";')"
-            - echo "Tag version: $TAG_VER | version.json: $PKG_VER"
-            - test -n "$PKG_VER" && test "$TAG_VER" = "$PKG_VER"
+            - |
+              TAG_VER="${CNB_BRANCH#v}"
+              PKG_VER="$(php -r '$d=json_decode(file_get_contents("version.json"),true); echo $d["version"]??"";')"
+              echo "Tag version: $TAG_VER | version.json: $PKG_VER"
+              test -n "$PKG_VER" && test "$TAG_VER" = "$PKG_VER"
         - name: 打包 scrm.zip
           script:
-            - mkdir -p dist
-            - php bin/release-pack.php --out=dist/scrm.zip
-            - (cd dist && sha256sum scrm.zip > scrm.zip.sha256)
-            - ls -lh dist/scrm.zip
-            - cat dist/scrm.zip.sha256
+            - |
+              mkdir -p dist
+              php bin/release-pack.php --out=dist/scrm.zip
+              (cd dist && sha256sum scrm.zip > scrm.zip.sha256)
+              ls -lh dist/scrm.zip
+              cat dist/scrm.zip.sha256
         - name: 创建/更新 CNB Release
           type: git:release
           options:
