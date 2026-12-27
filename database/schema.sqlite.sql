@@ -226,3 +226,31 @@ CREATE INDEX idx_contracts_owner ON contracts (owner_id);
 CREATE INDEX idx_contracts_status ON contracts (status);
 CREATE INDEX idx_contracts_end_date ON contracts (end_date);
 CREATE INDEX idx_contract_items_contract ON contract_items (contract_id);
+
+CREATE TABLE custom_fields (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    field_key TEXT NOT NULL UNIQUE,
+    label TEXT NOT NULL,
+    field_type TEXT NOT NULL DEFAULT 'text',
+    options TEXT,
+    placeholder TEXT,
+    is_required INTEGER NOT NULL DEFAULT 0,
+    show_in_list INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    status INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT,
+    updated_at TEXT
+);
+
+CREATE TABLE customer_custom_values (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_id INTEGER NOT NULL,
+    field_id INTEGER NOT NULL,
+    value TEXT,
+    updated_at TEXT,
+    UNIQUE (customer_id, field_id)
+);
+
+CREATE INDEX idx_custom_fields_status ON custom_fields (status, sort_order);
+CREATE INDEX idx_customer_custom_values_customer ON customer_custom_values (customer_id);
+CREATE INDEX idx_customer_custom_values_field ON customer_custom_values (field_id);

@@ -186,6 +186,89 @@ $err = static fn(string $field) => $errors[$field] ?? '';
         </div>
     </div>
 
+    <?php if (!empty($customFields)): ?>
+        <?php
+        $oldCf = old('custom_fields', null);
+        $cfValues = is_array($oldCf) ? $oldCf : ($customValues ?? []);
+        ?>
+        <div class="kit-card">
+            <div class="kit-card-head">
+                <span>自定义字段</span>
+                <?php if (\App\Support\Acl::can('system.setting')): ?>
+                    <div class="kit-spacer"></div>
+                    <a class="kit-btn kit-btn-xs" href="<?= e(url('/custom-fields')) ?>">管理字段</a>
+                <?php endif; ?>
+            </div>
+            <div class="kit-card-body">
+                <div class="kit-form-grid">
+                    <?php foreach ($customFields as $cf): ?>
+                        <?php
+                        $fid = (int) $cf['id'];
+                        $type = (string) $cf['field_type'];
+                        $nameAttr = 'custom_fields[' . $fid . ']';
+                        $required = !empty($cf['is_required']);
+                        $errKey = 'cf_' . $fid;
+                        $cfErr = $errors[$errKey] ?? '';
+                        $rawVal = $cfValues[$fid] ?? ($cfValues[(string) $fid] ?? '');
+                        $opts = \App\Models\CustomField::parseOptions($cf);
+                        $ph = (string) ($cf['placeholder'] ?? '');
+                        ?>
+                        <div class="kit-form-group <?= $type === 'textarea' || $type === 'multiselect' ? 'kit-full' : '' ?>">
+                            <label>
+                                <?= e($cf['label']) ?>
+                                <?php if ($required): ?><span class="kit-req">*</span><?php endif; ?>
+                            </label>
+                            <?php if ($type === 'textarea'): ?>
+                                <textarea class="kit-form-control <?= $cfErr ? 'is-invalid' : '' ?>" name="<?= e($nameAttr) ?>" maxlength="2000" placeholder="<?= e($ph) ?>" <?= $required ? 'required' : '' ?>><?= e(is_scalar($rawVal) ? (string) $rawVal : '') ?></textarea>
+                            <?php elseif ($type === 'number'): ?>
+                                <input class="kit-form-control <?= $cfErr ? 'is-invalid' : '' ?>" type="number" step="any" name="<?= e($nameAttr) ?>" value="<?= e(is_scalar($rawVal) ? (string) $rawVal : '') ?>" placeholder="<?= e($ph) ?>" <?= $required ? 'required' : '' ?>>
+                            <?php elseif ($type === 'date'): ?>
+                                <input class="kit-form-control <?= $cfErr ? 'is-invalid' : '' ?>" type="date" name="<?= e($nameAttr) ?>" value="<?= e(is_scalar($rawVal) ? (string) $rawVal : '') ?>" <?= $required ? 'required' : '' ?>>
+                            <?php elseif ($type === 'datetime'): ?>
+                                <?php $dtVal = is_scalar($rawVal) && $rawVal !== '' ? str_replace(' ', 'T', substr((string) $rawVal, 0, 16)) : ''; ?>
+                                <input class="kit-form-control <?= $cfErr ? 'is-invalid' : '' ?>" type="datetime-local" name="<?= e($nameAttr) ?>" value="<?= e($dtVal) ?>" <?= $required ? 'required' : '' ?>>
+                            <?php elseif ($type === 'select'): ?>
+                                <select class="kit-form-select <?= $cfErr ? 'is-invalid' : '' ?>" name="<?= e($nameAttr) ?>" <?= $required ? 'required' : '' ?>>
+                                    <option value="">请选择</option>
+                                    <?php foreach ($opts as $opt): ?>
+                                        <option value="<?= e($opt) ?>" <?= (string) $rawVal === $opt ? 'selected' : '' ?>><?= e($opt) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            <?php elseif ($type === 'radio'): ?>
+                                <div class="kit-d-flex kit-flex-wrap kit-gap-3" style="padding-top:6px;">
+                                    <?php foreach ($opts as $opt): ?>
+                                        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:normal;cursor:pointer;">
+                                            <input type="radio" name="<?= e($nameAttr) ?>" value="<?= e($opt) ?>" <?= (string) $rawVal === $opt ? 'checked' : '' ?>>
+                                            <span><?= e($opt) ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php elseif ($type === 'multiselect'): ?>
+                                <?php $selectedArr = is_array($rawVal) ? array_map('strval', $rawVal) : \App\Models\CustomField::decodeMulti((string) $rawVal); ?>
+                                <div class="kit-d-flex kit-flex-wrap kit-gap-3" style="padding-top:6px;">
+                                    <?php foreach ($opts as $opt): ?>
+                                        <label style="display:inline-flex;align-items:center;gap:6px;font-weight:normal;cursor:pointer;">
+                                            <input type="checkbox" name="<?= e($nameAttr) ?>[]" value="<?= e($opt) ?>" <?= in_array($opt, $selectedArr, true) ? 'checked' : '' ?>>
+                                            <span><?= e($opt) ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                            <?php elseif ($type === 'checkbox'): ?>
+                                <label style="display:inline-flex;align-items:center;gap:8px;font-weight:normal;cursor:pointer;padding-top:6px;">
+                                    <input type="checkbox" name="<?= e($nameAttr) ?>" value="1" <?= !empty($rawVal) && $rawVal !== '0' ? 'checked' : '' ?>>
+                                    <span><?= e($ph !== '' ? $ph : '是') ?></span>
+                                </label>
+                            <?php else: ?>
+                                <input class="kit-form-control <?= $cfErr ? 'is-invalid' : '' ?>" type="text" name="<?= e($nameAttr) ?>" value="<?= e(is_scalar($rawVal) ? (string) $rawVal : '') ?>" maxlength="500" placeholder="<?= e($ph) ?>" <?= $required ? 'required' : '' ?>>
+                            <?php endif; ?>
+                            <?php if ($cfErr): ?><div class="kit-form-error"><?= e($cfErr) ?></div><?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <div class="kit-d-flex kit-align-center kit-gap-2">
         <button type="submit" class="kit-btn kit-btn-primary"><?= $isEdit ? '保存修改' : '提交录入' ?></button>
         <a class="kit-btn" href="<?= e($isEdit ? url('/customers/' . $customer['id']) : url('/customers')) ?>">取消</a>

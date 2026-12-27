@@ -522,6 +522,84 @@ class Schema
         }
     }
 
+    /**
+     * 自定义字段定义表与客户自定义字段值表（全行业通用）
+     */
+    public static function ensureCustomFieldsTables(): void
+    {
+        if (!self::columns('users')) {
+            return;
+        }
+
+        $sqls = self::driver() === 'mysql' ? [
+            'CREATE TABLE IF NOT EXISTS custom_fields (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                field_key VARCHAR(64) NOT NULL,
+                label VARCHAR(80) NOT NULL,
+                field_type VARCHAR(20) NOT NULL DEFAULT \'text\',
+                options TEXT,
+                placeholder VARCHAR(160) DEFAULT NULL,
+                is_required TINYINT NOT NULL DEFAULT 0,
+                show_in_list TINYINT NOT NULL DEFAULT 0,
+                sort_order INT NOT NULL DEFAULT 0,
+                status TINYINT NOT NULL DEFAULT 1,
+                created_at DATETIME DEFAULT NULL,
+                updated_at DATETIME DEFAULT NULL,
+                PRIMARY KEY (id),
+                UNIQUE KEY uk_custom_fields_key (field_key),
+                KEY idx_custom_fields_status (status, sort_order)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+            'CREATE TABLE IF NOT EXISTS customer_custom_values (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                customer_id INT UNSIGNED NOT NULL,
+                field_id INT UNSIGNED NOT NULL,
+                value TEXT,
+                updated_at DATETIME DEFAULT NULL,
+                PRIMARY KEY (id),
+                UNIQUE KEY uk_customer_field (customer_id, field_id),
+                KEY idx_customer_custom_values_customer (customer_id),
+                KEY idx_customer_custom_values_field (field_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+        ] : [
+            'CREATE TABLE IF NOT EXISTS custom_fields (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                field_key TEXT NOT NULL UNIQUE,
+                label TEXT NOT NULL,
+                field_type TEXT NOT NULL DEFAULT \'text\',
+                options TEXT,
+                placeholder TEXT,
+                is_required INTEGER NOT NULL DEFAULT 0,
+                show_in_list INTEGER NOT NULL DEFAULT 0,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                status INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT,
+                updated_at TEXT
+            )',
+            'CREATE TABLE IF NOT EXISTS customer_custom_values (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer_id INTEGER NOT NULL,
+                field_id INTEGER NOT NULL,
+                value TEXT,
+                updated_at TEXT,
+                UNIQUE (customer_id, field_id)
+            )',
+        ];
+
+        try {
+            $pdo = Database::pdo();
+            foreach ($sqls as $sql) {
+                $pdo->exec($sql);
+            }
+            self::ensureIndexes('custom_fields', ['idx_custom_fields_status' => 'status, sort_order']);
+            self::ensureIndexes('customer_custom_values', [
+                'idx_customer_custom_values_customer' => 'customer_id',
+                'idx_customer_custom_values_field'    => 'field_id',
+            ]);
+        } catch (\Throwable $e) {
+            // 并发建表等场景忽略
+        }
+    }
+
     private static function driver(): string
     {
         return (string) config('database.driver', 'sqlite');

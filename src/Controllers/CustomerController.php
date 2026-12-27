@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\ActivityLog;
 use App\Models\CallRecording;
 use App\Models\Customer;
+use App\Models\CustomField;
 use App\Models\Department;
 use App\Models\FollowUp;
 use App\Models\Role;
@@ -77,18 +78,25 @@ class CustomerController extends Controller
         }
         arsort($provinceStats, SORT_NUMERIC);
 
+        $listCustomFields = CustomField::listFields();
+        $listCustomValues = $listCustomFields
+            ? CustomField::valuesForCustomers(array_column($result['items'], 'id'))
+            : [];
+
         $this->view('customers.index', $this->commonData() + [
-            'title'         => '客资管理',
-            'items'         => $result['items'],
-            'total'         => $result['total'],
-            'page'          => $result['page'],
-            'pages'         => $result['pages'],
-            'filters'       => $filters,
-            'statusSummary' => $statusSummary,
-            'perPage'       => $this->perPage(),
-            'provinceStats' => $provinceStats,
-            'cityStats'     => $cityStats,
-            'areaIdentified' => array_sum($provinceStats),
+            'title'            => '客资管理',
+            'items'            => $result['items'],
+            'total'            => $result['total'],
+            'page'             => $result['page'],
+            'pages'            => $result['pages'],
+            'filters'          => $filters,
+            'statusSummary'    => $statusSummary,
+            'perPage'          => $this->perPage(),
+            'provinceStats'    => $provinceStats,
+            'cityStats'        => $cityStats,
+            'areaIdentified'   => array_sum($provinceStats),
+            'listCustomFields' => $listCustomFields,
+            'listCustomValues' => $listCustomValues,
         ]);
     }
 
@@ -97,9 +105,11 @@ class CustomerController extends Controller
         Acl::authorize('customer.create');
 
         $this->view('customers.form', $this->commonData() + [
-            'title'    => '录入客资',
-            'customer' => null,
-            'errors'   => take_errors(),
+            'title'        => '录入客资',
+            'customer'     => null,
+            'customFields' => CustomField::active(),
+            'customValues' => [],
+            'errors'       => take_errors(),
         ]);
     }
 
@@ -108,8 +118,14 @@ class CustomerController extends Controller
         Acl::authorize('customer.create');
 
         [$data, $errors] = $this->validateCustomer();
+        $rawCustom = isset($_POST['custom_fields']) && is_array($_POST['custom_fields']) ? $_POST['custom_fields'] : [];
+        [$customValues, $customErrors] = CustomField::validateAndNormalize($rawCustom);
+        if ($customErrors) {
+            $errors = $errors + $customErrors;
+        }
 
         if ($errors) {
+            $data['custom_fields'] = $rawCustom;
             $this->redirectWithErrors('/customers/create', $errors, $data);
         }
 
@@ -118,6 +134,7 @@ class CustomerController extends Controller
         }
 
         $id = CustomerService::create($data);
+        CustomField::saveValues($id, $customValues);
         flash('success', '客资录入成功' . ($data['assigned_to'] ? '，已分配给指定员工' : '，已进入公海池'));
 
         redirect('/customers/' . $id);
@@ -129,9 +146,11 @@ class CustomerController extends Controller
         $customer = $this->findOrFail((int) $id);
 
         $this->view('customers.show', $this->commonData() + [
-            'title'       => '客资详情 · ' . $customer['name'],
-            'customer'    => $customer,
-            'followups'   => FollowUp::listByCustomer((int) $customer['id'], 200),
+            'title'        => '客资详情 · ' . $customer['name'],
+            'customer'     => $customer,
+            'customFields' => CustomField::active(),
+            'customValues' => CustomField::valuesForCustomer((int) $customer['id']),
+            'followups'    => FollowUp::listByCustomer((int) $customer['id'], 200),
             'recordings'   => CallRecording::listByCustomer((int) $customer['id'], 100),
             'contracts'    => Acl::can('contract.view') ? \App\Models\Contract::listByCustomer((int) $customer['id']) : [],
             'logs'         => ActivityLog::customerLogs((int) $customer['id'], 100),
@@ -147,9 +166,11 @@ class CustomerController extends Controller
         }
 
         $this->view('customers.form', $this->commonData() + [
-            'title'    => '编辑客资 · ' . $customer['name'],
-            'customer' => $customer,
-            'errors'   => take_errors(),
+            'title'        => '编辑客资 · ' . $customer['name'],
+            'customer'     => $customer,
+            'customFields' => CustomField::active(),
+            'customValues' => CustomField::valuesForCustomer((int) $customer['id']),
+            'errors'       => take_errors(),
         ]);
     }
 
@@ -162,7 +183,13 @@ class CustomerController extends Controller
         }
 
         [$data, $errors] = $this->validateCustomer($customerId);
+        $rawCustom = isset($_POST['custom_fields']) && is_array($_POST['custom_fields']) ? $_POST['custom_fields'] : [];
+        [$customValues, $customErrors] = CustomField::validateAndNormalize($rawCustom);
+        if ($customErrors) {
+            $errors = $errors + $customErrors;
+        }
         if ($errors) {
+            $data['custom_fields'] = $rawCustom;
             $this->redirectWithErrors('/customers/' . $customerId . '/edit', $errors, $data);
         }
 
@@ -191,6 +218,7 @@ class CustomerController extends Controller
         // 手机号可能被改动，归属地随之重算后再入库
         $data = Customer::attachPhoneArea($data);
         Customer::updateById($customerId, $data);
+        CustomField::saveValues($customerId, $customValues);
         ActivityLog::customerLog($customerId, 'update', ['reason' => '编辑客户资料']);
         ActivityLog::operation('客户管理', '编辑客资', '编辑客资 #' . $customerId, 'customer', $customerId);
 
@@ -233,6 +261,7 @@ class CustomerController extends Controller
         $customer = $this->findOrFail($customerId);
 
         FollowUp::deleteByCustomer($customerId);
+        CustomField::deleteByCustomer($customerId);
         Database::delete('customer_logs', 'customer_id = ?', [$customerId]);
         Database::run('UPDATE call_recordings SET customer_id = NULL WHERE customer_id = ?', [$customerId]);
         Customer::deleteById($customerId);
@@ -501,6 +530,10 @@ class CustomerController extends Controller
         $statuses = config('business.statuses', []);
         $priorities = config('business.priorities', []);
         $intents = config('business.intents', []);
+        $exportCustomFields = CustomField::listFields();
+        $exportCustomValues = $exportCustomFields
+            ? CustomField::valuesForCustomers(array_column($rows, 'id'))
+            : [];
 
         $data = [];
         foreach ($rows as $row) {
@@ -508,7 +541,7 @@ class CustomerController extends Controller
                 $row['phone_province'] ?? null,
                 $row['phone_city'] ?? null
             );
-            $data[] = [
+            $line = [
                 $row['id'],
                 $row['name'],
                 $row['phone'],
@@ -528,15 +561,25 @@ class CustomerController extends Controller
                 $row['created_at'],
                 $row['remark'],
             ];
+            $cid = (int) $row['id'];
+            foreach ($exportCustomFields as $cf) {
+                $fid = (int) $cf['id'];
+                $line[] = CustomField::formatValue($cf, $exportCustomValues[$cid][$fid] ?? '');
+            }
+            $data[] = $line;
         }
 
         ActivityLog::operation('客户管理', '导出客资', '导出 ' . count($data) . ' 条客资数据');
 
-        csv_download('客资数据_' . date('YmdHis') . '.csv', [
+        $headers = [
             'ID', '客户姓名', '联系电话', '号码归属地', '运营商', '公司', '渠道来源', '客户状态',
             '优先级', '客户意向', '成交金额', '跟进人', '所属部门', '跟进次数', '最近跟进', '下次跟进',
             '录入时间', '备注',
-        ], $data);
+        ];
+        foreach ($exportCustomFields as $cf) {
+            $headers[] = (string) $cf['label'];
+        }
+        csv_download('客资数据_' . date('YmdHis') . '.csv', $headers, $data);
     }
 
     // ------------------------------------------------------------------

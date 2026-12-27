@@ -251,3 +251,33 @@ CREATE TABLE contract_items (
     PRIMARY KEY (id),
     KEY idx_contract_items_contract (contract_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE custom_fields (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    field_key VARCHAR(64) NOT NULL,
+    label VARCHAR(80) NOT NULL,
+    field_type VARCHAR(20) NOT NULL DEFAULT 'text',
+    options TEXT,
+    placeholder VARCHAR(160) DEFAULT NULL,
+    is_required TINYINT NOT NULL DEFAULT 0,
+    show_in_list TINYINT NOT NULL DEFAULT 0,
+    sort_order INT NOT NULL DEFAULT 0,
+    status TINYINT NOT NULL DEFAULT 1,
+    created_at DATETIME DEFAULT NULL,
+    updated_at DATETIME DEFAULT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_custom_fields_key (field_key),
+    KEY idx_custom_fields_status (status, sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE customer_custom_values (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    customer_id INT UNSIGNED NOT NULL,
+    field_id INT UNSIGNED NOT NULL,
+    value TEXT,
+    updated_at DATETIME DEFAULT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_customer_field (customer_id, field_id),
+    KEY idx_customer_custom_values_customer (customer_id),
+    KEY idx_customer_custom_values_field (field_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

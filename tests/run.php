@@ -1146,6 +1146,65 @@ $test('广告平台适配器：巨量 / 百度 / 腾讯 / 快手 回调解析、
     $assert($badConv['ok'] === false && $badConv['status'] === 422, '缺少百度 bd_vid/token 应返回 422');
 });
 
+$test('CustomField 行业模板、校验、读写、合并与 API 返回', static function () use ($assert, $admin): void {
+    Auth::actingAs((int) $admin['id']);
+    App\Support\Schema::ensureCustomFieldsTables();
+
+    $added = \App\Models\CustomField::applyPreset('b2b');
+    $assert($added === 4, 'B2B 行业模板应新增 4 个字段，实际：' . $added);
+    $addedAgain = \App\Models\CustomField::applyPreset('b2b');
+    $assert($addedAgain === 0, '重复导入行业模板应幂等跳过');
+
+    $reqId = \App\Models\CustomField::insert([
+        'field_key'    => 'test_budget_num',
+        'label'        => '预算数字',
+        'field_type'   => 'number',
+        'is_required'  => 1,
+        'show_in_list' => 1,
+        'sort_order'   => 99,
+        'status'       => 1,
+        'created_at'   => now(),
+        'updated_at'   => now(),
+    ]);
+
+    [$normBad, $errsBad] = \App\Models\CustomField::validateAndNormalize([$reqId => 'abc']);
+    $assert(isset($errsBad['cf_' . $reqId]), '数字字段传入非数字应校验失败');
+
+    [$normEmpty, $errsEmpty] = \App\Models\CustomField::validateAndNormalize([]);
+    $assert(isset($errsEmpty['cf_' . $reqId]), '必填字段留空应校验失败');
+
+    $needsField = \App\Models\CustomField::findByKey('b2b_needs');
+    $assert($needsField !== null, '应存在 b2b_needs 多选字段');
+    $needsId = (int) $needsField['id'];
+
+    [$normOk, $errsOk] = \App\Models\CustomField::validateAndNormalize([
+        $reqId   => '50000',
+        $needsId => ['降本增效', '线索获客', '非法选项'],
+    ]);
+    $assert(!$errsOk, '合法自定义字段应校验通过：' . json_encode($errsOk, JSON_UNESCAPED_UNICODE));
+
+    $c1 = CustomerService::create(['name' => '自定义主客户', 'phone' => '13900880001', 'assigned_to' => (int) $admin['id']]);
+    $c2 = CustomerService::create(['name' => '自定义从客户', 'phone' => '13900880002', 'assigned_to' => (int) $admin['id']]);
+
+    \App\Models\CustomField::saveValues($c1, [$reqId => '50000']);
+    \App\Models\CustomField::saveValues($c2, $normOk);
+
+    $pVals = \App\Models\CustomField::valuesForCustomer($c1);
+    $assert(($pVals[$reqId] ?? '') === '50000', '保存后的数值应可读取');
+    $assert(!isset($pVals[$needsId]), '合并前主客户不应有 b2b_needs');
+
+    \App\Models\CustomField::mergeValues($c1, $c2);
+    $after = \App\Models\CustomField::valuesForCustomer($c1);
+    $assert(\App\Models\CustomField::formatValue($needsField, $after[$needsId] ?? '') === '降本增效、线索获客', '合并后应补全多选值并过滤非法选项');
+    $assert(empty(\App\Models\CustomField::valuesForCustomer($c2)), '合并后从客户自定义值应被清理');
+
+    $api = \App\Models\CustomField::apiPayloadForCustomer($c1);
+    $assert(is_array($api) && count($api) >= 5, 'API payload 应包含所有启用自定义字段');
+
+    \App\Models\CustomField::deleteField($reqId);
+    $assert(\App\Models\CustomField::find($reqId) === null, '删除字段后定义应不存在');
+});
+
 echo "\n结果：{$passed} 通过，{$failed} 失败\n";
 if ($failed > 0) {
     foreach ($failures as $f) {

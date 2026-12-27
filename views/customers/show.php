@@ -132,6 +132,24 @@ $errors      = take_errors();
                         </span>
                     </div>
                     <div class="kit-row-item kit-full"><span class="kit-k">备注</span><span class="kit-v"><?= nl2br(e($customer['remark'] ?: '—')) ?></span></div>
+                    <?php if (!empty($customFields)): ?>
+                        <?php foreach ($customFields as $cf): ?>
+                            <?php
+                            $fid = (int) $cf['id'];
+                            $display = \App\Models\CustomField::formatValue($cf, $customValues[$fid] ?? '');
+                            ?>
+                            <div class="kit-row-item <?= ($cf['field_type'] ?? '') === 'textarea' ? 'kit-full' : '' ?>">
+                                <span class="kit-k"><?= e($cf['label']) ?></span>
+                                <span class="kit-v">
+                                    <?php if ($display !== ''): ?>
+                                        <?= ($cf['field_type'] ?? '') === 'textarea' ? nl2br(e($display)) : e($display) ?>
+                                    <?php else: ?>
+                                        <span class="kit-text-muted">—</span>
+                                    <?php endif; ?>
+                                </span>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

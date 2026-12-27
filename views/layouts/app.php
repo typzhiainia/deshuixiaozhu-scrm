@@ -50,6 +50,7 @@ $navGroups = [
     '系统管理' => [
         ['label' => '员工管理', 'path' => '/users', 'icon' => 'users', 'show' => Acl::can('user.manage')],
         ['label' => '角色权限', 'path' => '/roles', 'icon' => 'roles', 'show' => Acl::can('role.manage')],
+        ['label' => '自定义字段', 'path' => '/custom-fields', 'icon' => 'settings', 'show' => Acl::can('system.setting')],
         ['label' => '系统参数', 'path' => '/settings', 'icon' => 'settings', 'show' => Acl::can('system.setting')],
         ['label' => '操作日志', 'path' => '/logs', 'icon' => 'logs', 'show' => Acl::can('log.view')],
         ['label' => '登录日志', 'path' => '/logs/logins', 'icon' => 'logs', 'show' => Acl::can('log.view')],

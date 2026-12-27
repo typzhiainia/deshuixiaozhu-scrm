@@ -299,6 +299,11 @@ $hasMoreFilters = !empty($filters['tag'])
                         <th class="kit-nowrap">状态 / 优先级</th>
                         <th class="kit-nowrap">跟进人</th>
                         <th class="kit-nowrap">跟进时间</th>
+                        <?php if (!empty($listCustomFields)): ?>
+                            <?php foreach ($listCustomFields as $cf): ?>
+                                <th class="kit-nowrap"><?= e($cf['label']) ?></th>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                         <th class="kit-nowrap">操作</th>
                     </tr>
                     </thead>
@@ -349,6 +354,13 @@ $hasMoreFilters = !empty($filters['tag'])
                                 </div>
                                 <div class="kit-cell-sub">最近：<?= e(human_time($row['last_follow_at'])) ?></div>
                             </td>
+                            <?php if (!empty($listCustomFields)): ?>
+                                <?php $cid = (int) $row['id']; ?>
+                                <?php foreach ($listCustomFields as $cf): ?>
+                                    <?php $cfDisplay = \App\Models\CustomField::formatValue($cf, $listCustomValues[$cid][(int) $cf['id']] ?? ''); ?>
+                                    <td class="kit-nowrap"><?= $cfDisplay !== '' ? e($cfDisplay) : '<span class="kit-text-muted">—</span>' ?></td>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
                             <td class="kit-nowrap">
                                 <div class="kit-actions">
                                     <a class="kit-btn kit-btn-sm" href="<?= e(url('/customers/' . $row['id'])) ?>">详情</a>

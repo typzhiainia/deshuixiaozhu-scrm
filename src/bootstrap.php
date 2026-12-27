@@ -54,6 +54,7 @@ App\Support\Schema::ensureSettingsTable();
 App\Support\Schema::ensureCallRecordingsTable();
 App\Support\Schema::ensureLoginLogsTable();
 App\Support\Schema::ensureProductsAndContractsTables();
+App\Support\Schema::ensureCustomFieldsTables();
 
 // 管理员在「系统参数」页保存的业务规则覆盖配置文件默认值
 App\Support\Setting::applyToConfig();

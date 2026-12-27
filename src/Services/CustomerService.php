@@ -138,6 +138,7 @@ class CustomerService
             Database::run('UPDATE followups SET customer_id = ? WHERE customer_id = ?', [$primaryId, $secondaryId]);
             Database::run('UPDATE customer_logs SET customer_id = ? WHERE customer_id = ?', [$primaryId, $secondaryId]);
             Database::run('UPDATE call_recordings SET customer_id = ? WHERE customer_id = ?', [$primaryId, $secondaryId]);
+            \App\Models\CustomField::mergeValues($primaryId, $secondaryId);
 
             $upd = [];
             foreach (['contact', 'phone', 'wechat', 'email', 'company', 'industry', 'region', 'source', 'intent', 'phone_province', 'phone_city'] as $f) {

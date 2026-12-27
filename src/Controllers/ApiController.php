@@ -210,6 +210,7 @@ class ApiController extends Controller
                 'priority_label' => $priorities[$customer['priority']]['label'] ?? $customer['priority'],
                 'deal_amount'    => $customer['deal_amount'] !== null ? (float) $customer['deal_amount'] : null,
                 'tags'           => Customer::tagList($customer['tags'] ?? null),
+                'custom_fields'  => \App\Models\CustomField::apiPayloadForCustomer((int) $customer['id']),
                 'owner_name'     => $customer['owner_name'],
                 'department_name' => $customer['department_name'],
                 'creator_name'   => $customer['creator_name'],

@@ -7,6 +7,7 @@
 use App\Controllers\ApiController;
 use App\Controllers\AuthController;
 use App\Controllers\ContractController;
+use App\Controllers\CustomFieldController;
 use App\Controllers\CustomerController;
 use App\Controllers\DashboardController;
 use App\Controllers\FollowUpController;
@@ -134,6 +135,16 @@ $router->post('/settings/update/apply', [SettingController::class, 'applyUpdate'
 $router->post('/settings/clear-demo', [SettingController::class, 'clearDemo']);
 $router->post('/settings/app-release', [SettingController::class, 'saveAppRelease']);
 $router->post('/settings/app-release/sync-github', [SettingController::class, 'syncAppFromGithub']);
+
+// 自定义字段（全行业通用）
+$router->get('/custom-fields', [CustomFieldController::class, 'index']);
+$router->get('/custom-fields/create', [CustomFieldController::class, 'create']);
+$router->post('/custom-fields/preset', [CustomFieldController::class, 'applyPreset']);
+$router->post('/custom-fields', [CustomFieldController::class, 'store']);
+$router->get('/custom-fields/{id}/edit', [CustomFieldController::class, 'edit']);
+$router->post('/custom-fields/{id}/toggle', [CustomFieldController::class, 'toggle']);
+$router->post('/custom-fields/{id}/delete', [CustomFieldController::class, 'destroy']);
+$router->post('/custom-fields/{id}', [CustomFieldController::class, 'update']);
 
 // 操作日志
 $router->get('/logs/logins', [LogController::class, 'logins']);
