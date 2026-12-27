@@ -232,23 +232,32 @@ final class Api {
 
     // ---- 底层 HTTP ----
     private static Result get(String url, String token) {
+        HttpURLConnection c = null;
         try {
-            return read(openWithMethod(url, token, "GET"));
+            c = openWithMethod(url, token, "GET");
+            return read(c);
         } catch (Exception e) {
             return new Result(0, null, "网络错误：" + e.getMessage());
+        } finally {
+            if (c != null) c.disconnect();
         }
     }
 
     private static Result postJson(String url, String token, JSONObject body) {
+        HttpURLConnection c = null;
         try {
             byte[] data = body.toString().getBytes(StandardCharsets.UTF_8);
-            HttpURLConnection c = openWithMethod(url, token, "POST");
+            c = openWithMethod(url, token, "POST");
             c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
             c.setDoOutput(true);
-            c.getOutputStream().write(data);
+            try (java.io.OutputStream os = c.getOutputStream()) {
+                os.write(data);
+            }
             return read(c);
         } catch (Exception e) {
             return new Result(0, null, "网络错误：" + e.getMessage());
+        } finally {
+            if (c != null) c.disconnect();
         }
     }
 
@@ -275,10 +284,11 @@ final class Api {
 
     private static String readText(InputStream in) throws Exception {
         if (in == null) return "";
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        byte[] buf = new byte[4096];
-        int n;
-        while ((n = in.read(buf)) > 0) { bos.write(buf, 0, n); }
-        return bos.toString("UTF-8");
+        try (InputStream stream = in; ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = stream.read(buf)) > 0) { bos.write(buf, 0, n); }
+            return bos.toString("UTF-8");
+        }
     }
 }

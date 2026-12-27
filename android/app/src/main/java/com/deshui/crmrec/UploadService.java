@@ -9,7 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.MediaMetadataRetriever;
 import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.IBinder;
 
@@ -20,18 +21,21 @@ import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 前台常驻同步服务：
- * - 多品牌手机录音目录与文件名解析（小米/华为/荣耀/OPPO/vivo/三星/通用）
- * - 自动识别呼入 / 呼出方向
- * - 持久化失败重试队列 + 网络状态检测 + 退避冷却
- * - 实时通知栏展示「已传 / 待重试」状态
+ * 前台常驻同步服务（线程安全版本）：
+ * - 单工作线程 + AtomicBoolean 唤醒，避免快速启停并发扫描
+ * - 多品牌手机录音目录与文件名解析，自动识别呼入 / 呼出
+ * - 持久化失败重试队列 + NetworkCapabilities 检测 + 指数退避
+ * - 401 登录失效后保留错误通知并停止空转
  */
 public class UploadService extends Service {
     public static final String ACTION_SCAN_NOW = "com.deshui.crmrec.SCAN_NOW";
@@ -49,15 +53,18 @@ public class UploadService extends Service {
     private static final Pattern NAME_AT = Pattern.compile("@([^()_\\d][^()_]*?)(?:\\(|_)");
     private static final Pattern TIME = Pattern.compile("(\\d{8})[_-]?(\\d{6})");
 
-    private volatile boolean running;
-    private volatile boolean wakeUp;
+    private final Object workerLock = new Object();
+    private final AtomicBoolean running = new AtomicBoolean(false);
+    private final AtomicBoolean wakeUp = new AtomicBoolean(false);
     private Thread worker;
     private Store store;
     private final Map<String, Long> lastSize = new HashMap<>();
 
     static void start(Context ctx) {
         Intent i = new Intent(ctx, UploadService.class);
-        if (Build.VERSION.SDK_INT >= 26) { ctx.startForegroundService(i); } else { ctx.startService(i); }
+        try {
+            if (Build.VERSION.SDK_INT >= 26) { ctx.startForegroundService(i); } else { ctx.startService(i); }
+        } catch (Exception ignored) { /* Android 12+ 后台限制 */ }
     }
 
     static void stop(Context ctx) { ctx.stopService(new Intent(ctx, UploadService.class)); }
@@ -65,19 +72,34 @@ public class UploadService extends Service {
     static void triggerScan(Context ctx) {
         Intent i = new Intent(ctx, UploadService.class);
         i.setAction(ACTION_SCAN_NOW);
-        if (Build.VERSION.SDK_INT >= 26) { ctx.startForegroundService(i); } else { ctx.startService(i); }
+        try {
+            if (Build.VERSION.SDK_INT >= 26) { ctx.startForegroundService(i); } else { ctx.startService(i); }
+        } catch (Exception ignored) { /* ignore */ }
     }
 
     static void triggerRetry(Context ctx) {
         Intent i = new Intent(ctx, UploadService.class);
         i.setAction(ACTION_RETRY_NOW);
-        if (Build.VERSION.SDK_INT >= 26) { ctx.startForegroundService(i); } else { ctx.startService(i); }
+        try {
+            if (Build.VERSION.SDK_INT >= 26) { ctx.startForegroundService(i); } else { ctx.startService(i); }
+        } catch (Exception ignored) { /* ignore */ }
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
-    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+    @Override public void onCreate() {
+        super.onCreate();
         store = new Store(this);
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) {
+                nm.createNotificationChannel(new NotificationChannel(CHANNEL, "录音同步", NotificationManager.IMPORTANCE_LOW));
+            }
+        }
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (store == null) store = new Store(this);
         String action = intent == null ? null : intent.getAction();
         startForeground(NOTIF_ID, buildNotification(statusSummary()));
 
@@ -85,33 +107,45 @@ public class UploadService extends Service {
             for (JSONObject item : store.pendingList()) {
                 store.resetPendingRetry(item.optString("key"));
             }
-            wakeUp = true;
+            wakeUp.set(true);
             store.log("已触发失败队列立即重试");
         } else if (ACTION_SCAN_NOW.equals(action)) {
-            wakeUp = true;
+            wakeUp.set(true);
             store.log("已触发立即扫描");
         }
 
-        if (!running) {
-            running = true;
-            worker = new Thread(this::loop, "crmrec-scan");
-            worker.start();
-            store.log("同步服务已启动，监听：" + store.dir());
-        } else if (wakeUp && worker != null) {
-            worker.interrupt();
+        synchronized (workerLock) {
+            if (running.compareAndSet(false, true) || worker == null || !worker.isAlive()) {
+                final Thread prev = worker;
+                worker = new Thread(() -> {
+                    if (prev != null && prev != Thread.currentThread()) {
+                        try { prev.join(2000L); } catch (InterruptedException ignored) { /* ignore */ }
+                    }
+                    loop();
+                }, "crmrec-scan");
+                worker.start();
+                store.log("同步服务已启动，监听：" + store.dir());
+            } else if (wakeUp.get()) {
+                workerLock.notifyAll();
+            }
         }
         return START_STICKY;
     }
 
     @Override public void onDestroy() {
-        running = false;
-        if (worker != null) { worker.interrupt(); }
+        running.set(false);
+        synchronized (workerLock) {
+            workerLock.notifyAll();
+            if (worker != null) { worker.interrupt(); }
+        }
         super.onDestroy();
     }
 
     private String statusSummary() {
-        int pending = store == null ? 0 : store.pendingCount();
-        int total = store == null ? 0 : store.totalUploaded();
+        if (store == null) return "录音同步运行中";
+        if (store.token().isEmpty()) return "登录已失效，请重新登录";
+        int pending = store.pendingCount();
+        int total = store.totalUploaded();
         if (pending > 0) {
             return "已传 " + total + " · 待重试 " + pending + " 条";
         }
@@ -126,12 +160,6 @@ public class UploadService extends Service {
     }
 
     private Notification buildNotification(String text) {
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            if (nm != null) {
-                nm.createNotificationChannel(new NotificationChannel(CHANNEL, "录音同步", NotificationManager.IMPORTANCE_LOW));
-            }
-        }
         Intent openApp = new Intent(this, MainActivity.class);
         int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent pi = PendingIntent.getActivity(this, 0, openApp, piFlags);
@@ -147,19 +175,32 @@ public class UploadService extends Service {
     }
 
     private void loop() {
-        while (running) {
-            wakeUp = false;
+        while (running.get()) {
+            wakeUp.set(false);
+            boolean authOk = true;
             try {
                 if (isNetworkOnline()) {
-                    processRetryQueue();
-                    scan();
+                    authOk = processRetryQueue();
+                    if (authOk) {
+                        authOk = scan();
+                    }
+                }
+                if (!authOk || store.token().isEmpty()) {
+                    updateNotification("登录已失效，请重新登录");
+                    running.set(false);
+                    stopSelf();
+                    return;
                 }
                 updateNotification(statusSummary());
             } catch (Throwable t) {
                 store.log("扫描异常：" + t.getMessage());
             }
-            if (!wakeUp) {
-                try { Thread.sleep(SCAN_MS); } catch (InterruptedException ignored) { /* 立即唤醒或退出 */ }
+            if (!wakeUp.compareAndSet(true, false) && running.get()) {
+                synchronized (workerLock) {
+                    if (!wakeUp.get() && running.get()) {
+                        try { workerLock.wait(SCAN_MS); } catch (InterruptedException ignored) { /* 唤醒或退出 */ }
+                    }
+                }
             }
         }
     }
@@ -168,19 +209,22 @@ public class UploadService extends Service {
         try {
             ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm == null) return true;
-            NetworkInfo info = cm.getActiveNetworkInfo();
-            return info != null && info.isConnected();
+            Network net = cm.getActiveNetwork();
+            if (net == null) return false;
+            NetworkCapabilities caps = cm.getNetworkCapabilities(net);
+            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
         } catch (Exception e) {
             return true;
         }
     }
 
-    private void processRetryQueue() {
-        if (store.server().isEmpty() || store.token().isEmpty()) return;
+    /** @return false 表示登录失效，应停止服务 */
+    private boolean processRetryQueue() {
+        if (store.server().isEmpty() || store.token().isEmpty()) return false;
         List<JSONObject> queue = store.pendingList();
         long now = System.currentTimeMillis();
         for (JSONObject item : queue) {
-            if (!running) return;
+            if (!running.get()) return true;
             String key = item.optString("key", "");
             String path = item.optString("path", "");
             int fails = item.optInt("fails", 0);
@@ -189,7 +233,6 @@ public class UploadService extends Service {
             if (key.isEmpty() || path.isEmpty()) continue;
             if (store.isDone(key)) { store.removePending(key); continue; }
             if (fails >= MAX_FAIL) continue;
-            // 指数退避：至少等待 RETRY_COOLDOWN_MS * max(1, fails)
             if (updatedAt > 0 && now - updatedAt < RETRY_COOLDOWN_MS * Math.max(1, fails)) continue;
 
             File f = new File(path);
@@ -198,28 +241,31 @@ public class UploadService extends Service {
                 store.log("待传文件已不存在，移出队列：" + item.optString("name", path));
                 continue;
             }
-            if (!uploadOne(f, key, fails)) return;
+            if (!uploadOne(f, key, fails)) return false;
         }
+        return true;
     }
 
-    private void scan() {
-        if (store.server().isEmpty() || store.token().isEmpty()) { return; }
+    /** @return false 表示登录失效，应停止服务 */
+    private boolean scan() {
+        if (store.server().isEmpty() || store.token().isEmpty()) { return false; }
         File dir = new File(store.dir());
         File[] files = dir.listFiles();
         if (files == null) {
             store.log("无法读取目录（请确认已授予「所有文件访问」权限且路径正确）");
             updateNotification("目录不可读，请检查权限与路径");
-            return;
+            return true;
         }
+        Set<String> seenKeys = new HashSet<>();
         for (File f : files) {
-            if (!running) { return; }
+            if (!running.get()) { return true; }
             if (!f.isFile() || !isAudio(f.getName())) { continue; }
             if (f.lastModified() < store.since()) { continue; }
 
             String key = f.getName() + "|" + f.length();
+            seenKeys.add(key);
             if (store.isDone(key)) { continue; }
 
-            // 已在重试队列中的文件交给 processRetryQueue 控制退避
             boolean inQueue = false;
             for (JSONObject q : store.pendingList()) {
                 if (key.equals(q.optString("key"))) { inQueue = true; break; }
@@ -230,11 +276,14 @@ public class UploadService extends Service {
             Long prev = lastSize.put(key, f.length());
             if (prev == null || prev != f.length() || System.currentTimeMillis() - f.lastModified() < 8_000L) { continue; }
 
-            if (!uploadOne(f, key, 0)) { return; }
+            if (!uploadOne(f, key, 0)) { return false; }
         }
+        // 清理已消失或已完成的历史键，避免内存无限增长
+        lastSize.keySet().retainAll(seenKeys);
+        return true;
     }
 
-    /** @return false 表示应中止本轮（如登录失效） */
+    /** @return false 表示登录失效 */
     private boolean uploadOne(File f, String key, int prevFails) {
         String name = f.getName();
         Map<String, String> fields = new HashMap<>();
@@ -253,18 +302,18 @@ public class UploadService extends Service {
         Api.Result r = Api.upload(store.server(), store.token(), f, fields);
         if (r.ok()) {
             store.markDone(key);
+            lastSize.remove(key);
             store.log("上传成功：" + name + (phone.isEmpty() ? "" : " (" + phone + ")"));
             return true;
         }
         if (r.status == 401) {
             store.clearSession();
             store.log("登录已失效，请打开 App 重新登录");
-            updateNotification("登录已失效，请重新登录");
             return false;
         }
-        // 相同 call_id 已存在 = 之前已传过，视为成功
-        if (r.message.contains("已存在")) {
+        if (r.status == 409 || r.message.contains("已存在")) {
             store.markDone(key);
+            lastSize.remove(key);
             store.log("服务器已有该录音，跳过：" + name);
             return true;
         }

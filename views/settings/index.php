@@ -7,8 +7,18 @@ $err = static function (string $key) use ($errors): ?string {
     return $errors[$key] ?? null;
 };
 
-$days  = (int) old('auto_recycle_days', config('business.auto_recycle_days', 15));
-$limit = (int) old('claim_limit_per_day', config('business.claim_limit_per_day', 5));
+$days          = (int) old('auto_recycle_days', config('business.auto_recycle_days', 15));
+$limit         = (int) old('claim_limit_per_day', config('business.claim_limit_per_day', 5));
+$firstFollow   = (int) old('first_follow_minutes', config('business.first_follow_minutes', 0));
+$validCallSec  = (int) old('valid_call_seconds', config('business.valid_call_seconds', 30));
+$maskPhone     = (int) old('mask_phone', config('business.mask_phone', 0));
+$qcSensitive   = (string) old('qc_sensitive_words', config('business.qc_sensitive_words', ''));
+$qcIntent      = (string) old('qc_intent_words', config('business.qc_intent_words', ''));
+$assignMode    = (string) old('auto_assign_mode', config('business.auto_assign_mode', 'off'));
+$assignUsers   = (string) old('auto_assign_users', config('business.auto_assign_users', ''));
+$webhookSecret = (string) old('webhook_secret', config('business.webhook_secret', ''));
+$notifyUrl     = (string) old('notify_webhook_url', config('business.notify_webhook_url', ''));
+$notifyType    = (string) old('notify_webhook_type', config('business.notify_webhook_type', 'auto'));
 ?>
 <div class="kit-page-head">
     <h1>系统参数</h1>
@@ -16,7 +26,7 @@ $limit = (int) old('claim_limit_per_day', config('business.claim_limit_per_day',
 </div>
 
 <div class="kit-card kit-max-w-640">
-    <div class="kit-card-head">公海池规则</div>
+    <div class="kit-card-head">公海池与电销规则</div>
     <div class="kit-card-body">
         <form method="post" action="<?= e(url('/settings')) ?>" data-ajax="redirect">
             <?= csrf_field() ?>
@@ -34,6 +44,70 @@ $limit = (int) old('claim_limit_per_day', config('business.claim_limit_per_day',
                            type="number" name="claim_limit_per_day" min="1" max="99"
                            value="<?= (int) $limit ?>" required>
                     <div class="kit-chart-tip">全公司默认值，员工管理中可按员工单独设置覆盖</div>
+                </div>
+                <div class="kit-form-group">
+                    <label>新线索超时未首呼回收（分钟）</label>
+                    <input class="kit-form-control" type="number" name="first_follow_minutes" min="0" max="10080"
+                           value="<?= (int) $firstFollow ?>">
+                    <div class="kit-chart-tip">0 表示关闭；如填 30，则分配后 30 分钟内无跟进自动回公海重派</div>
+                </div>
+                <div class="kit-form-group">
+                    <label>有效通话时长阈值（秒）</label>
+                    <input class="kit-form-control" type="number" name="valid_call_seconds" min="10" max="600"
+                           value="<?= (int) $validCallSec ?>">
+                    <div class="kit-chart-tip">用于统计报表中的「有效通话数」与「有效率」</div>
+                </div>
+                <div class="kit-form-group kit-full">
+                    <label>防飞单：手机号脱敏显示</label>
+                    <select class="kit-form-select" name="mask_phone">
+                        <option value="0" <?= $maskPhone === 0 ? 'selected' : '' ?>>关闭（显示完整手机号）</option>
+                        <option value="1" <?= $maskPhone === 1 ? 'selected' : '' ?>>开启（普通销售在列表看到 138****8001）</option>
+                    </select>
+                </div>
+                <div class="kit-form-group kit-full">
+                    <label>录音质检敏感词（逗号分隔）</label>
+                    <input class="kit-form-control" type="text" name="qc_sensitive_words"
+                           value="<?= e($qcSensitive) ?>" placeholder="例如：退费,投诉,加个人微信,私单">
+                    <div class="kit-chart-tip">命中后记录日志并推送群机器人预警（无需 LLM）</div>
+                </div>
+                <div class="kit-form-group kit-full">
+                    <label>录音意向关键词（逗号分隔）</label>
+                    <input class="kit-form-control" type="text" name="qc_intent_words"
+                           value="<?= e($qcIntent) ?>" placeholder="例如：报价,预算,合同,签约">
+                    <div class="kit-chart-tip">命中后自动给关联客户打上对应标签</div>
+                </div>
+                <div class="kit-form-group">
+                    <label>线索自动分配规则</label>
+                    <select class="kit-form-select" name="auto_assign_mode">
+                        <option value="off" <?= $assignMode === 'off' ? 'selected' : '' ?>>关闭（进公海池）</option>
+                        <option value="round_robin" <?= $assignMode === 'round_robin' ? 'selected' : '' ?>>轮询分配</option>
+                        <option value="least_load" <?= $assignMode === 'least_load' ? 'selected' : '' ?>>最少负载优先</option>
+                        <option value="region" <?= $assignMode === 'region' ? 'selected' : '' ?>>按归属地匹配部门（未命中则轮询）</option>
+                    </select>
+                </div>
+                <div class="kit-form-group">
+                    <label>参与自动分配的员工 ID（选填）</label>
+                    <input class="kit-form-control" type="text" name="auto_assign_users"
+                           value="<?= e($assignUsers) ?>" placeholder="逗号分隔，留空=全部在职员工">
+                </div>
+                <div class="kit-form-group kit-full">
+                    <label>外部线索 Webhook 密钥（<code>POST /api/webhooks/leads</code>）</label>
+                    <input class="kit-form-control" type="text" name="webhook_secret"
+                           value="<?= e($webhookSecret) ?>" placeholder="留空表示关闭；调用时传 X-Webhook-Secret 请求头">
+                </div>
+                <div class="kit-form-group kit-full">
+                    <label>群机器人通知 Webhook 地址（企微 / 钉钉 / 飞书）</label>
+                    <input class="kit-form-control" type="text" name="notify_webhook_url"
+                           value="<?= e($notifyUrl) ?>" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...">
+                </div>
+                <div class="kit-form-group">
+                    <label>机器人类型</label>
+                    <select class="kit-form-select" name="notify_webhook_type">
+                        <option value="auto" <?= $notifyType === 'auto' ? 'selected' : '' ?>>自动识别</option>
+                        <option value="wecom" <?= $notifyType === 'wecom' ? 'selected' : '' ?>>企业微信</option>
+                        <option value="dingtalk" <?= $notifyType === 'dingtalk' ? 'selected' : '' ?>>钉钉</option>
+                        <option value="feishu" <?= $notifyType === 'feishu' ? 'selected' : '' ?>>飞书</option>
+                    </select>
                 </div>
             </div>
             <div class="kit-mt-4">

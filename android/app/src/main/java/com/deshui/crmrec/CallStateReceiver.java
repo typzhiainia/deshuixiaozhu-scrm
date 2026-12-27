@@ -16,7 +16,6 @@ import android.telephony.TelephonyManager;
  */
 public class CallStateReceiver extends BroadcastReceiver {
     private static final String CHANNEL = "crmrec_call";
-    private static String lastState = TelephonyManager.EXTRA_STATE_IDLE;
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -30,12 +29,13 @@ public class CallStateReceiver extends BroadcastReceiver {
         String state = intent.getStringExtra(TelephonyManager.EXTRA_STATE);
         if (state == null) return;
 
-        // 从响铃/通话中回到空闲状态，说明通话刚刚结束
+        String prev = store.lastCallState();
+        // 从通话中回到空闲状态，说明通话刚刚结束
         if (TelephonyManager.EXTRA_STATE_IDLE.equals(state)
-                && (TelephonyManager.EXTRA_STATE_OFFHOOK.equals(lastState))) {
+                && TelephonyManager.EXTRA_STATE_OFFHOOK.equals(prev)) {
             notifyFollowUp(context);
         }
-        lastState = state;
+        store.setLastCallState(state);
     }
 
     private void notifyFollowUp(Context ctx) {

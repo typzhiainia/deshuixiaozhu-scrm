@@ -50,16 +50,17 @@ jobs:
       - name: Build release APK
         working-directory: android
         env:
+          APP_VERSION_NAME: ${{ steps.appver.outputs.name }}
           SERVER_URL: ${{ github.event.inputs.server_url || vars.SCRM_SERVER_URL }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          EXTRA=""
+          ARGS=(assembleRelease --no-daemon "-PappVersionName=$APP_VERSION_NAME")
           if [ -n "$SERVER_URL" ]; then
-            EXTRA="-PserverUrl=$SERVER_URL"
+            ARGS+=("-PserverUrl=$SERVER_URL")
           fi
-          gradle assembleRelease --no-daemon -PappVersionName=${{ steps.appver.outputs.name }} $EXTRA
+          gradle "${ARGS[@]}"
       - uses: actions/upload-artifact@v7
         with:
           name: crm-recorder-apk

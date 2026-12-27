@@ -42,6 +42,8 @@ $router->post('/api/customers/import', [ApiController::class, 'import']);
 $router->get('/api/followups', [ApiController::class, 'followups']);
 $router->get('/api/reminders', [ApiController::class, 'reminders']);
 $router->get('/api/reports', [ApiController::class, 'reports']);
+$router->get('/api/reports/calls', [ApiController::class, 'callReport']);
+$router->post('/api/webhooks/leads', [ApiController::class, 'webhookLead']);
 $router->get('/api/profile', [ApiController::class, 'profile']);
 $router->post('/api/profile/password', [ApiController::class, 'changePassword']);
 $router->get('/api/customers/{id}', [ApiController::class, 'customerDetail']);

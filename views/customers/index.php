@@ -316,7 +316,7 @@ $hasMoreFilters = !empty($filters['tag'])
                                 <?php foreach (array_slice(\App\Models\Customer::tagList($row['tags'] ?? ''), 0, 3) as $t): ?><span class="kit-badge"><?= e($t) ?></span> <?php endforeach; ?>
                             </td>
                             <td class="kit-nowrap">
-                                <div><?= e($row['phone'] ?: '—') ?></div>
+                                <div><?= e($row['phone'] ? mask_phone($row['phone']) : '—') ?></div>
                                 <?php $rowArea = area_label($row['phone_province'] ?? null, $row['phone_city'] ?? null); ?>
                                 <?php if ($rowArea): ?>
                                     <div class="kit-cell-sub">

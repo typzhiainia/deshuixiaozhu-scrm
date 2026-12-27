@@ -11,10 +11,24 @@ namespace App\Support;
  */
 class Setting
 {
-    /** 可通过后台调整的参数及校验范围 [键 => [最小值, 最大值]] */
+    /** 可通过后台调整的数值参数及校验范围 [键 => [最小值, 最大值]] */
     public const EDITABLE = [
-        'auto_recycle_days'   => [1, 365],
-        'claim_limit_per_day' => [1, 99],
+        'auto_recycle_days'    => [1, 365],
+        'claim_limit_per_day'  => [1, 99],
+        'first_follow_minutes' => [0, 10080],   // 0 = 关闭，>0 新线索超时未首呼自动回收
+        'valid_call_seconds'   => [10, 600],    // 有效通话时长阈值（秒）
+        'mask_phone'           => [0, 1],       // 1 = 对普通销售脱敏显示手机号
+    ];
+
+    /** 文本类系统参数（质检词库 / 自动分配 / Webhook / 群机器人） */
+    public const TEXT_KEYS = [
+        'qc_sensitive_words',   // 敏感词（逗号分隔），命中推送预警
+        'qc_intent_words',      // 意向词（逗号分隔），命中自动打标签
+        'auto_assign_mode',     // off | round_robin | least_load | region
+        'auto_assign_users',    // 参与自动分配的员工 ID（逗号分隔，空=全部可分配销售）
+        'webhook_secret',       // 外部线索接收 Webhook 密钥（空=关闭）
+        'notify_webhook_url',   // 群机器人 Webhook 地址（企微/钉钉/飞书）
+        'notify_webhook_type',  // auto | wecom | dingtalk | feishu
     ];
 
     /** 进程内缓存：[键 => 值] */
@@ -35,7 +49,7 @@ class Setting
 
     public static function get(string $key, ?string $default = null): ?string
     {
-        return self::all()[$key] ?? $default;
+        return self::$cache !== null ? (self::$cache[$key] ?? $default) : (self::all()[$key] ?? $default);
     }
 
     public static function set(string $key, string $value, ?int $operatorId = null): void
@@ -67,15 +81,21 @@ class Setting
      */
     public static function applyToConfig(): void
     {
+        if (!isset($GLOBALS['config']['business'])) {
+            $GLOBALS['config']['business'] = [];
+        }
         foreach (array_keys(self::EDITABLE) as $key) {
             $value = self::get($key);
             if ($value === null || $value === '') {
                 continue;
             }
-            if (!isset($GLOBALS['config']['business'])) {
-                $GLOBALS['config']['business'] = [];
-            }
             $GLOBALS['config']['business'][$key] = (int) $value;
+        }
+        foreach (self::TEXT_KEYS as $key) {
+            $value = self::get($key);
+            if ($value !== null) {
+                $GLOBALS['config']['business'][$key] = $value;
+            }
         }
     }
 }

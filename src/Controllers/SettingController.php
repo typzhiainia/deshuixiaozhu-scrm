@@ -40,6 +40,9 @@ class SettingController extends Controller
         $values = [];
         $errors = [];
         foreach (Setting::EDITABLE as $key => [$min, $max]) {
+            if (!array_key_exists($key, $_POST)) {
+                continue;
+            }
             $value = (int) input($key, 0);
             if ($value < $min || $value > $max) {
                 $errors[$key] = "取值需在 {$min} - {$max} 之间";
@@ -54,15 +57,17 @@ class SettingController extends Controller
         foreach ($values as $key => $value) {
             Setting::set($key, (string) $value, (int) Auth::id());
         }
+        foreach (Setting::TEXT_KEYS as $key) {
+            if (array_key_exists($key, $_POST)) {
+                Setting::set($key, trim((string) $_POST[$key]), (int) Auth::id());
+            }
+        }
         Setting::applyToConfig();
 
         ActivityLog::operation(
             '系统管理',
             '系统参数设置',
-            sprintf('更新系统参数：超期回收 %d 天 / 每日领取上限 %d 条',
-                $values['auto_recycle_days'],
-                $values['claim_limit_per_day']
-            )
+            '更新系统参数（公海/脱敏/质检词/自动分配/Webhook/群通知）'
         );
 
         flash('success', '系统参数已保存，立即生效');

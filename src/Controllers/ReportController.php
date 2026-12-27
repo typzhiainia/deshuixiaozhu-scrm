@@ -93,12 +93,23 @@ class ReportController extends Controller
         $stalledDays = (int) config('business.auto_recycle_days', 15);
         $stalledList = Customer::stalledList($stalledDays, 20);
 
+        // 通话统计看板（电销通次、时长、有效率、质检预警）
+        $callFilters = [];
+        if (!empty($filters['created_from'])) {
+            $callFilters['date_from'] = $filters['created_from'];
+        }
+        if (!empty($filters['created_to'])) {
+            $callFilters['date_to'] = $filters['created_to'];
+        }
+        $callStats = \App\Models\CallRecording::callStats($callFilters);
+
         $this->view('reports.index', [
             'title'         => '统计报表',
             'extraScripts'  => [
                 'ui-kit/vendor/chart.umd.min.js',
                 'ui-kit/js/report-charts.js',
             ],
+            'callStats'     => $callStats,
             'filters'       => $filters,
             'range'         => $range,
             'total'         => $total,

@@ -80,9 +80,9 @@ final class Store {
         sp.edit().putBoolean("can_view_pool", can).apply();
     }
 
-    void clearToken() { sp.edit().remove("token").apply(); }
+    synchronized void clearToken() { sp.edit().remove("token").apply(); }
 
-    void clearSession() {
+    synchronized void clearSession() {
         sp.edit()
                 .remove("token")
                 .remove("real_name")
@@ -90,6 +90,9 @@ final class Store {
                 .remove("department")
                 .apply();
     }
+
+    String lastCallState() { return sp.getString("last_call_state", "IDLE"); }
+    void setLastCallState(String state) { sp.edit().putString("last_call_state", state == null ? "IDLE" : state).apply(); }
 
     // ---- 同步状态 ----
     /** 开启同步：只上传开启之后产生的录音，不翻历史 */
@@ -99,19 +102,29 @@ final class Store {
         e.apply();
     }
 
-    boolean isDone(String key) { return sp.getStringSet("done", new HashSet<>()).contains(key); }
+    synchronized boolean isDone(String key) { return sp.getStringSet("done", new HashSet<>()).contains(key); }
 
-    void markDone(String key) {
+    synchronized void markDone(String key) {
         Set<String> s = new HashSet<>(sp.getStringSet("done", new HashSet<>()));
         s.add(key);
         int count = sp.getInt("total_uploaded", 0) + 1;
         String now = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.CHINA).format(new Date());
-        sp.edit()
+        SharedPreferences.Editor ed = sp.edit()
                 .putStringSet("done", s)
                 .putInt("total_uploaded", count)
-                .putString("last_sync_at", now)
-                .apply();
-        removePending(key);
+                .putString("last_sync_at", now);
+        try {
+            JSONArray old = new JSONArray(sp.getString("pending_queue", "[]"));
+            JSONArray next = new JSONArray();
+            for (int i = 0; i < old.length(); i++) {
+                JSONObject item = old.optJSONObject(i);
+                if (item != null && !key.equals(item.optString("key"))) {
+                    next.put(item);
+                }
+            }
+            ed.putString("pending_queue", next.toString());
+        } catch (Exception ignored) { /* ignore */ }
+        ed.apply();
     }
 
     // ---- 持久化失败重试队列 ----

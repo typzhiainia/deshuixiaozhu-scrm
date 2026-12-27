@@ -793,10 +793,10 @@ $test('Updater::versionCode 统一换算，下载与更新地址强制 HTTPS 与
 $test('Updater 对接模拟更新中心：no_release、版本检查、SHA-256 校验与上报格式', static function () use ($assert, $assertThrows, $tmpDir): void {
     $mockDir = $tmpDir . '/mock_uc';
     mkdir($mockDir, 0755, true);
-    $pkg = $mockDir . '/scrm-1.2.0.zip';
+    $pkg = $mockDir . '/scrm-9.9.9.zip';
     $z = new \ZipArchive();
     $z->open($pkg, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
-    $z->addFromString('version.json', '{"version":"1.2.0"}');
+    $z->addFromString('version.json', '{"version":"9.9.9"}');
     $z->addFromString('src/bootstrap.php', '<?php');
     $z->addFromString('public/index.php', '<?php');
     $z->close();
@@ -816,12 +816,12 @@ if (\$path === '/api/v1/releases/latest') {
     }
     header('Content-Type: application/json');
     echo json_encode([
-        'version' => '1.2.0',
+        'version' => '9.9.9',
         'notes' => 'mock release',
         'digest' => 'sha256:{$digest}',
         'bytes' => {$bytes},
         'published_at' => '2026-12-25T09:00:00+00:00',
-        'download' => 'api/v1/releases/download?product=scrm&v=1.2.0',
+        'download' => 'api/v1/releases/download?product=scrm&v=9.9.9',
     ]);
     exit;
 }
@@ -866,7 +866,7 @@ PHP);
 
         $GLOBALS['config']['updates']['product'] = 'scrm';
         $info = Updater::check();
-        $assert($info['has_update'] === true && $info['latest'] === '1.2.0', '应检测到新版本 1.2.0');
+        $assert($info['has_update'] === true && $info['latest'] === '9.9.9', '应检测到新版本 9.9.9');
 
         $dlPath = $tmpDir . '/dl.zip';
         $actualDigest = Updater::download($info['download_url'], $dlPath, $info['digest']);
@@ -875,10 +875,10 @@ PHP);
         $assertThrows(static fn() => Updater::download($info['download_url'], $tmpDir . '/dl_bad.zip', str_repeat('0', 64)), 'SHA-256', '错误摘要应中止下载');
         $assert(!is_file($tmpDir . '/dl_bad.zip'), '摘要不匹配时不应保留文件');
 
-        $reported = Updater::reportTelemetry('1.2.0', "http://127.0.0.1:{$mockPort}");
+        $reported = Updater::reportTelemetry('9.9.9', "http://127.0.0.1:{$mockPort}");
         $assert($reported === true, '上报接口返回 204 应判定成功');
         $rep = json_decode((string) file_get_contents($mockDir . '/report.json'), true);
-        $assert(($rep['product'] ?? '') === 'scrm' && ($rep['version'] ?? '') === '1.2.0' && preg_match('/^[a-f0-9]{64}$/D', (string) ($rep['id'] ?? '')) === 1, '上报 JSON 字段不符合更新中心规范');
+        $assert(($rep['product'] ?? '') === 'scrm' && ($rep['version'] ?? '') === '9.9.9' && preg_match('/^[a-f0-9]{64}$/D', (string) ($rep['id'] ?? '')) === 1, '上报 JSON 字段不符合更新中心规范');
     } finally {
         $GLOBALS['config']['updates']['server'] = $prevServer;
         $GLOBALS['config']['updates']['product'] = $prevProduct;
@@ -987,6 +987,81 @@ $test('清除演示数据：退回演示账号名下正式客资并删除演示�
     $assert($after !== null && $after['assigned_to'] === null && $after['status'] === 'pool', '正式客资应保留并退回公海池');
     $rec = Database::one('SELECT * FROM call_recordings WHERE id = ?', [$recId]);
     $assert($rec !== null && (int) $rec['user_id'] === (int) $admin['id'], '演示账号上传的录音应转交操作人');
+});
+
+echo "\n=== 6. v1.2 / v1.3 电销核心能力与自动化 ===\n";
+
+$test('mask_phone 手机号脱敏与 Notifier 类型识别', static function () use ($assert): void {
+    $assert(mask_phone('13800138001', true) === '138****8001', '11 位手机号应脱敏为 138****8001');
+    $assert(mask_phone('02112345678', true) === '123****78' || str_contains(mask_phone('02112345678', true), '****'), '固话也应包含 ****');
+    $assert(\App\Support\Notifier::detectType('https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=x') === 'wecom', '应识别企业微信');
+    $assert(\App\Support\Notifier::detectType('https://oapi.dingtalk.com/robot/send?access_token=x') === 'dingtalk', '应识别钉钉');
+    $assert(\App\Support\Notifier::detectType('https://open.feishu.cn/open-apis/bot/v2/hook/x') === 'feishu', '应识别飞书');
+});
+
+$test('录音关键词质检与通话统计看板 CallRecording::callStats()', static function () use ($assert, $admin): void {
+    Auth::actingAs((int) $admin['id']);
+    $GLOBALS['config']['business']['qc_sensitive_words'] = '退费,私单';
+    $GLOBALS['config']['business']['qc_intent_words'] = '报价,合同';
+    $GLOBALS['config']['business']['valid_call_seconds'] = 30;
+    $now = now();
+    $cid = Customer::insert([
+        'name' => '质检测试客户', 'phone' => '13600001122', 'status' => 'following',
+        'priority' => 'medium', 'follow_count' => 0, 'created_at' => $now, 'updated_at' => $now,
+    ]);
+    $rid = Database::insert('call_recordings', [
+        'user_id' => (int) $admin['id'], 'customer_id' => $cid, 'phone' => '13600001122',
+        'direction' => 'outbound', 'duration' => 65, 'call_time' => $now,
+        'file_path' => 'test/qc1.mp3', 'file_size' => 10, 'mime_type' => 'audio/mpeg',
+        'status' => 'completed', 'created_at' => $now, 'updated_at' => $now,
+    ]);
+    $qc = RecordingService::runKeywordQc('客户说希望先发报价，另外不要走私单。', ['id' => $rid, 'customer_id' => $cid, 'phone' => '13600001122']);
+    $assert(in_array('私单', $qc['sensitive_hits'], true), '应命中敏感词 私单');
+    $assert(in_array('报价', $qc['intent_tags'], true), '应命中意向词 报价');
+    $after = Customer::find($cid);
+    $assert(in_array('报价', Customer::tagList($after['tags'] ?? ''), true), '意向词应自动追加为客户标签');
+
+    Database::update('call_recordings', ['analysis' => json_encode(['qc' => $qc], JSON_UNESCAPED_UNICODE)], 'id = ?', [$rid]);
+    Database::insert('call_recordings', [
+        'user_id' => (int) $admin['id'], 'customer_id' => $cid, 'phone' => '13600001122',
+        'direction' => 'inbound', 'duration' => 12, 'call_time' => $now,
+        'file_path' => 'test/qc2.mp3', 'file_size' => 10, 'mime_type' => 'audio/mpeg',
+        'status' => 'completed', 'created_at' => $now, 'updated_at' => $now,
+    ]);
+    $stats = CallRecording::callStats([], 30);
+    $assert($stats['total_calls'] >= 2, '总通次应至少为 2');
+    $assert($stats['valid_calls'] >= 1, '有效通话应至少为 1');
+    $assert($stats['qc_alerts'] >= 1, '质检敏感词预警应至少为 1');
+    $assert(!empty($stats['by_user']), '员工排行不应为空');
+});
+
+$test('autoAssign 轮询分配与 first_follow_minutes 超时未首呼回收', static function () use ($assert, $admin): void {
+    Auth::actingAs((int) $admin['id']);
+    $now = now();
+    $u1 = Database::insert('users', [
+        'username' => 'rr_user_1', 'password' => password_hash('123456', PASSWORD_DEFAULT),
+        'real_name' => '轮询甲', 'role_id' => (int) $admin['role_id'], 'status' => 1, 'created_at' => $now, 'updated_at' => $now,
+    ]);
+    $u2 = Database::insert('users', [
+        'username' => 'rr_user_2', 'password' => password_hash('123456', PASSWORD_DEFAULT),
+        'real_name' => '轮询乙', 'role_id' => (int) $admin['role_id'], 'status' => 1, 'created_at' => $now, 'updated_at' => $now,
+    ]);
+    $GLOBALS['config']['business']['auto_assign_mode'] = 'round_robin';
+    $GLOBALS['config']['business']['auto_assign_users'] = $u1 . ',' . $u2;
+    \App\Support\Setting::set('auto_assign_last_uid', '0');
+
+    $c1 = Customer::insert(['name' => '轮询客户1', 'phone' => '13500001101', 'status' => 'pool', 'priority' => 'medium', 'follow_count' => 0, 'created_at' => $now, 'updated_at' => $now]);
+    $c2 = Customer::insert(['name' => '轮询客户2', 'phone' => '13500001102', 'status' => 'pool', 'priority' => 'medium', 'follow_count' => 0, 'created_at' => $now, 'updated_at' => $now]);
+    $a1 = CustomerService::autoAssign($c1);
+    $a2 = CustomerService::autoAssign($c2);
+    $assert($a1 === $u1 && $a2 === $u2, '轮询应依次分配给 u1/u2，实际 ' . var_export([$a1, $a2], true));
+
+    // 模拟超时未首呼回收
+    $GLOBALS['config']['business']['first_follow_minutes'] = 30;
+    Database::update('customers', ['assigned_at' => date('Y-m-d H:i:s', time() - 3600), 'follow_count' => 0], 'id = ?', [$c1]);
+    $recycled = CustomerService::autoRecycle();
+    $assert(isset($recycled[$c1]), '新线索超时 30 分钟未首呼应被自动回收');
+    $assert(Customer::find($c1)['status'] === 'pool' && Customer::find($c1)['assigned_to'] === null, '回收后应回到公海池');
 });
 
 echo "\n结果：{$passed} 通过，{$failed} 失败\n";

@@ -398,7 +398,7 @@ class Installer
                 if ($ownedIds) {
                     $oIn = implode(',', array_fill(0, count($ownedIds), '?'));
                     Database::run(
-                        "UPDATE customers SET assigned_to = NULL, assigned_at = NULL, department_id = NULL, status = 'pool', updated_at = ?
+                        "UPDATE customers SET assigned_to = NULL, assigned_at = NULL, department_id = NULL, status = 'pool', deal_amount = NULL, updated_at = ?
                          WHERE id IN ({$oIn})",
                         array_merge([now()], $ownedIds)
                     );

@@ -588,6 +588,33 @@ if (!function_exists('csv_download')) {
     }
 }
 
+if (!function_exists('mask_phone')) {
+    /**
+     * 手机号脱敏显示（开启防飞单脱敏且当前用户非管理员/无导出权限时脱敏）
+     */
+    function mask_phone(?string $phone, bool $force = false): string
+    {
+        $raw = trim((string) $phone);
+        if ($raw === '') {
+            return '';
+        }
+        $enabled = $force || ((int) config('business.mask_phone', 0) === 1
+            && !\App\Support\Acl::isSuperAdmin()
+            && !\App\Support\Acl::can('data.all'));
+        if (!$enabled) {
+            return $raw;
+        }
+        if (preg_match('/^(\d{3})\d{4}(\d{4})$/', $raw, $m)) {
+            return $m[1] . '****' . $m[2];
+        }
+        $len = strlen($raw);
+        if ($len >= 7) {
+            return substr($raw, 0, 3) . '****' . substr($raw, -2);
+        }
+        return '****';
+    }
+}
+
 if (!function_exists('db')) {
     function db(): PDO
     {

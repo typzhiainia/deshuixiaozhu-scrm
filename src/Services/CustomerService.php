@@ -116,19 +116,25 @@ class CustomerService
         if ($primaryId === $secondaryId) {
             throw new \RuntimeException('不能把客户合并到自身');
         }
-        $p = Customer::find($primaryId);
-        $s = Customer::find($secondaryId);
-        if (!$p || !$s) {
-            throw new \RuntimeException('客资不存在');
-        }
-        if (!Acl::canAccessCustomer($p) || !Acl::canAccessCustomer($s)) {
-            throw new \RuntimeException('客资不在您的数据权限范围内');
-        }
-        if (!Acl::canEditCustomer($p) || !Acl::canEditCustomer($s)) {
-            throw new \RuntimeException('您没有编辑所选客资的权限');
-        }
 
-        Database::transaction(function () use ($p, $s, $primaryId, $secondaryId) {
+        Database::transaction(function () use ($primaryId, $secondaryId) {
+            $p = Customer::find($primaryId);
+            $s = Customer::find($secondaryId);
+            if (!$p || !$s) {
+                throw new \RuntimeException('客资不存在或已被合并');
+            }
+            if (!Acl::canAccessCustomer($p) || !Acl::canAccessCustomer($s)) {
+                throw new \RuntimeException('客资不在您的数据权限范围内');
+            }
+            if (!Acl::canEditCustomer($p) || !Acl::canEditCustomer($s)) {
+                throw new \RuntimeException('您没有编辑所选客资的权限');
+            }
+
+            $deleted = Database::delete('customers', 'id = ?', [$secondaryId]);
+            if ($deleted !== 1) {
+                throw new \RuntimeException('被合并客资已被其他操作处理，请刷新重试');
+            }
+
             Database::run('UPDATE followups SET customer_id = ? WHERE customer_id = ?', [$primaryId, $secondaryId]);
             Database::run('UPDATE customer_logs SET customer_id = ? WHERE customer_id = ?', [$primaryId, $secondaryId]);
             Database::run('UPDATE call_recordings SET customer_id = ? WHERE customer_id = ?', [$primaryId, $secondaryId]);
@@ -162,14 +168,20 @@ class CustomerService
             if ($mergeNotes) {
                 $upd['remark'] = trim(($p['remark'] ?? '') . "\n[合并自 #" . $secondaryId . '] ' . implode('；', $mergeNotes));
             }
-            $upd['follow_count'] = (int) $p['follow_count'] + (int) $s['follow_count'];
+
+            // 根据真实跟进记录与历史计数取较大值，避免并发丢计数
+            $realCount = (int) Database::value('SELECT COUNT(*) FROM followups WHERE customer_id = ?', [$primaryId], 0);
+            $upd['follow_count'] = max($realCount, (int) $p['follow_count'] + (int) $s['follow_count']);
             $last = array_filter([$p['last_follow_at'], $s['last_follow_at']]);
+            $realLast = Database::value('SELECT MAX(follow_at) FROM followups WHERE customer_id = ?', [$primaryId]);
+            if ($realLast) {
+                $last[] = (string) $realLast;
+            }
             $upd['last_follow_at'] = $last ? max($last) : null;
             $next = array_filter([$p['next_follow_at'], $s['next_follow_at']]);
             $upd['next_follow_at'] = $next ? min($next) : null;
             Customer::updateById($primaryId, $upd);
 
-            Database::delete('customers', 'id = ?', [$secondaryId]);
             ActivityLog::customerLog($primaryId, 'update', ['reason' => '合并重复客户 #' . $secondaryId . '（' . $s['name'] . '）']);
             ActivityLog::operation('客户管理', '合并客户', '客资 #' . $secondaryId . ' 合并入 #' . $primaryId, 'customer', $primaryId);
         });
@@ -243,13 +255,14 @@ class CustomerService
         }
 
         $fromUser = (int) $customer['assigned_to'];
-        Customer::updateById($customerId, [
-            'assigned_to'   => null,
-            'assigned_at'   => null,
-            'department_id' => null,
-            'status'        => 'pool',
-            'deal_amount'   => null,
-        ]);
+        $affected = Database::run(
+            "UPDATE customers SET assigned_to = NULL, assigned_at = NULL, department_id = NULL, status = 'pool', deal_amount = NULL, updated_at = ?
+             WHERE id = ? AND assigned_to = ?",
+            [now(), $customerId, $fromUser]
+        )->rowCount();
+        if ($affected === 0) {
+            throw new \RuntimeException('该客资归属已变更，请刷新重试');
+        }
 
         $ownerName = User::find($fromUser)['real_name'] ?? '';
         ActivityLog::customerLog($customerId, $auto ? 'auto_recycle' : 'recycle', [
@@ -270,45 +283,49 @@ class CustomerService
         Acl::authorize('customer.claim', '您没有领取公海客资的权限');
 
         $user = Auth::user();
+        $uid = (int) $user['id'];
         $limit = User::claimLimit($user);
-        $claimed = User::claimedToday((int) $user['id']);
-        if ($claimed >= $limit) {
-            throw new \RuntimeException('今日领取已达上限（' . $limit . ' 条），请明日再试');
-        }
 
-        $customer = Customer::find($customerId);
-        if (!$customer) {
-            throw new \RuntimeException('客资不存在');
-        }
-        if ($customer['assigned_to'] !== null) {
-            throw new \RuntimeException('该客资已被其他同事领取');
-        }
+        Database::transaction(function () use ($customerId, $user, $uid, $limit): void {
+            $claimed = User::claimedToday($uid);
+            if ($claimed >= $limit) {
+                throw new \RuntimeException('今日领取已达上限（' . $limit . ' 条），请明日再试');
+            }
 
-        // 乐观更新，避免并发重复领取
-        $affected = Database::run(
-            'UPDATE customers SET assigned_to = ?, assigned_at = ?, department_id = ?, status = ?, updated_at = ?
-             WHERE id = ? AND assigned_to IS NULL',
-            [
-                (int) $user['id'],
-                now(),
-                $user['department_id'] !== null ? (int) $user['department_id'] : null,
-                'following',
-                now(),
-                $customerId,
-            ]
-        )->rowCount();
+            $customer = Customer::find($customerId);
+            if (!$customer) {
+                throw new \RuntimeException('客资不存在');
+            }
+            if ($customer['assigned_to'] !== null) {
+                throw new \RuntimeException('该客资已被其他同事领取');
+            }
 
-        if ($affected === 0) {
-            throw new \RuntimeException('该客资已被其他同事领取');
-        }
+            // 乐观更新，避免并发重复领取
+            $affected = Database::run(
+                'UPDATE customers SET assigned_to = ?, assigned_at = ?, department_id = ?, status = ?, updated_at = ?
+                 WHERE id = ? AND assigned_to IS NULL',
+                [
+                    $uid,
+                    now(),
+                    $user['department_id'] !== null ? (int) $user['department_id'] : null,
+                    'following',
+                    now(),
+                    $customerId,
+                ]
+            )->rowCount();
 
-        ActivityLog::customerLog($customerId, 'claim', [
-            'to_user'     => (int) $user['id'],
-            'from_status' => 'pool',
-            'to_status'   => 'following',
-            'reason'      => '员工领取公海客资',
-        ]);
-        ActivityLog::operation('客户管理', '领取客资', '领取客资 #' . $customerId, 'customer', $customerId);
+            if ($affected === 0) {
+                throw new \RuntimeException('该客资已被其他同事领取');
+            }
+
+            ActivityLog::customerLog($customerId, 'claim', [
+                'to_user'     => $uid,
+                'from_status' => 'pool',
+                'to_status'   => 'following',
+                'reason'      => '员工领取公海客资',
+            ]);
+            ActivityLog::operation('客户管理', '领取客资', '领取客资 #' . $customerId, 'customer', $customerId);
+        });
     }
 
     /**
@@ -487,10 +504,46 @@ class CustomerService
      */
     public static function autoRecycle(?int $days = null, ?int $limit = 500): array
     {
+        $done = [];
+
+        // 1. 新线索超时未首呼回收（first_follow_minutes > 0 时生效）
+        $firstMin = (int) config('business.first_follow_minutes', 0);
+        if ($firstMin > 0) {
+            $cutoff = date('Y-m-d H:i:s', time() - $firstMin * 60);
+            $skip = (array) config('business.recycle_skip_statuses', []);
+            $where = 'c.assigned_to IS NOT NULL AND c.follow_count = 0 AND c.assigned_at IS NOT NULL AND c.assigned_at <= ?';
+            $params = [$cutoff];
+            if ($skip) {
+                $where .= ' AND c.status NOT IN (' . implode(', ', array_fill(0, count($skip), '?')) . ')';
+                $params = array_merge($params, $skip);
+            }
+            $overdueNew = Database::all(
+                'SELECT c.id, c.name, u.real_name AS owner_name FROM customers c
+                 LEFT JOIN users u ON u.id = c.assigned_to
+                 WHERE ' . $where . ' ORDER BY c.assigned_at ASC LIMIT ' . (int) $limit,
+                $params
+            );
+            foreach ($overdueNew as $customer) {
+                try {
+                    self::recycle((int) $customer['id'], sprintf(
+                        '新线索超过 %d 分钟未首呼，系统自动回收（原跟进人：%s）',
+                        $firstMin,
+                        $customer['owner_name'] ?? '未知'
+                    ), true);
+                    $done[(int) $customer['id']] = $customer['name'];
+                } catch (\Throwable $e) {
+                    continue;
+                }
+            }
+        }
+
+        // 2. 长期未跟进自动回收
         $days = $days ?? (int) config('business.auto_recycle_days', 15);
         $list = Customer::stalledList($days, $limit, false);
-        $done = [];
         foreach ($list as $customer) {
+            if (isset($done[(int) $customer['id']])) {
+                continue;
+            }
             try {
                 self::recycle((int) $customer['id'], sprintf(
                     '超过 %d 天未跟进，系统自动回收（原跟进人：%s）',
@@ -499,11 +552,115 @@ class CustomerService
                 ), true);
                 $done[(int) $customer['id']] = $customer['name'];
             } catch (\Throwable $e) {
-                // 单条失败不影响整体
                 continue;
             }
         }
+
+        if ($done) {
+            \App\Support\Notifier::send('公海自动回收通知', '本次共自动回收 ' . count($done) . ' 条客资至公海池。');
+        }
         return $done;
+    }
+
+    /**
+     * 线索自动分配（支持 round_robin 轮询 / least_load 最少负载 / region 地区匹配）
+     * 返回被分配的员工 ID，未启用或无候选人返回 null。
+     */
+    public static function autoAssign(int $customerId): ?int
+    {
+        $mode = (string) config('business.auto_assign_mode', 'off');
+        if (!in_array($mode, ['round_robin', 'least_load', 'region'], true)) {
+            return null;
+        }
+
+        $customer = Customer::find($customerId);
+        if (!$customer || $customer['assigned_to'] !== null) {
+            return null;
+        }
+
+        $poolRaw = trim((string) config('business.auto_assign_users', ''));
+        if ($poolRaw !== '') {
+            $ids = array_values(array_filter(array_map('intval', explode(',', $poolRaw)), static fn($v) => $v > 0));
+            if (!$ids) {
+                return null;
+            }
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $candidates = Database::all("SELECT id, real_name, department_id FROM users WHERE status = 1 AND id IN ({$ph}) ORDER BY id ASC", $ids);
+        } else {
+            $candidates = Database::all('SELECT id, real_name, department_id FROM users WHERE status = 1 ORDER BY id ASC');
+        }
+        if (!$candidates) {
+            return null;
+        }
+
+        $target = null;
+        if ($mode === 'least_load') {
+            $bestLoad = PHP_INT_MAX;
+            foreach ($candidates as $u) {
+                $load = (int) Database::value(
+                    "SELECT COUNT(*) FROM customers WHERE assigned_to = ? AND status NOT IN ('deal','invalid','pool')",
+                    [(int) $u['id']],
+                    0
+                );
+                if ($load < $bestLoad) {
+                    $bestLoad = $load;
+                    $target = $u;
+                }
+            }
+        } elseif ($mode === 'region' && (!empty($customer['phone_province']) || !empty($customer['region']))) {
+            $areaKey = (string) ($customer['phone_province'] ?: $customer['region']);
+            foreach ($candidates as $u) {
+                if (!empty($u['department_id'])) {
+                    $deptName = (string) Database::value('SELECT name FROM departments WHERE id = ?', [(int) $u['department_id']], '');
+                    if ($deptName !== '' && (str_contains($deptName, $areaKey) || str_contains($areaKey, $deptName))) {
+                        $target = $u;
+                        break;
+                    }
+                }
+            }
+            if (!$target) {
+                $target = self::pickRoundRobin($candidates);
+            }
+        } else {
+            $target = self::pickRoundRobin($candidates);
+        }
+
+        if (!$target) {
+            return null;
+        }
+
+        $uid = (int) $target['id'];
+        $status = in_array((string) $customer['status'], ['pool', 'new'], true) ? 'following' : (string) $customer['status'];
+        Customer::updateById($customerId, [
+            'assigned_to'   => $uid,
+            'assigned_at'   => now(),
+            'department_id' => $target['department_id'] !== null ? (int) $target['department_id'] : null,
+            'status'        => $status,
+        ]);
+        ActivityLog::customerLog($customerId, 'assign', [
+            'from_user'     => null,
+            'to_user'       => $uid,
+            'from_status'   => $customer['status'],
+            'to_status'     => $status,
+            'operator_id'   => null,
+            'operator_name' => '系统自动分配',
+            'reason'        => '按规则自动分配（' . $mode . '）',
+        ]);
+        return $uid;
+    }
+
+    private static function pickRoundRobin(array $candidates): array
+    {
+        $lastId = (int) (\App\Support\Setting::get('auto_assign_last_uid', '0') ?? 0);
+        $picked = $candidates[0];
+        foreach ($candidates as $u) {
+            if ((int) $u['id'] > $lastId) {
+                $picked = $u;
+                break;
+            }
+        }
+        \App\Support\Setting::set('auto_assign_last_uid', (string) $picked['id']);
+        return $picked;
     }
 
     /**

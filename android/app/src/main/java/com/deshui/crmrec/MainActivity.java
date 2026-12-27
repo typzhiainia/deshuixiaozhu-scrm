@@ -184,7 +184,8 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
-        if (Build.VERSION.SDK_INT >= 33) {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
 
@@ -288,6 +289,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             Api.Result r = Api.dashboard(store.server(), store.token());
             runOnUiThread(() -> {
+                if (!Ui.isAlive(this)) return;
                 if (r.status == 401) { Ui.handleAuthExpired(this, store); return; }
                 dashContainer.removeAllViews();
 
@@ -349,13 +351,17 @@ public class MainActivity extends Activity {
                         Ui.statCard(this, "成交金额", Ui.formatMoney(st.optDouble("deal_amount", 0)), Ui.SUCCESS, null)
                 ), Ui.cardLp(this));
                 int poolCount = st.optInt("pool_count", 0);
-                store.setCanViewPool(poolCount > 0 || store.canViewPool());
+                boolean canPool = r.json.has("can_view_pool") ? r.json.optBoolean("can_view_pool", false) : (poolCount > 0);
+                store.setCanViewPool(canPool);
+                if (btnScopePool != null) {
+                    btnScopePool.setVisibility(canPool ? View.VISIBLE : View.GONE);
+                }
                 dashContainer.addView(kpiRow(
-                        Ui.statCard(this, "公海池线索", String.valueOf(poolCount), Ui.PRIMARY, v -> {
+                        Ui.statCard(this, "公海池线索", canPool ? String.valueOf(poolCount) : "—", Ui.PRIMARY, canPool ? v -> {
                             custScope = "pool";
                             updateCustScopeBtns();
                             switchTab(TAB_CUSTOMERS);
-                        }),
+                        } : null),
                         Ui.statCard(this, "回收预警", String.valueOf(st.optInt("stalled_count", 0)), Ui.WARNING, v -> { remMode = 2; switchTab(TAB_REMINDERS); })
                 ), Ui.cardLp(this));
             });
@@ -1137,7 +1143,7 @@ public class MainActivity extends Activity {
                     store.setEnabled(false);
                     UploadService.stop(this);
                     new Thread(() -> Api.logout(server, token)).start();
-                    Ui.handleAuthExpired(this, store);
+                    Ui.handleAuthExpired(this, store, "已退出登录");
                 })
                 .setNegativeButton("取消", null)
                 .show();

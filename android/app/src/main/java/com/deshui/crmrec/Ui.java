@@ -325,10 +325,25 @@ final class Ui {
         return new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.CHINA).format(cal.getTime());
     }
 
+    static boolean isAlive(Activity act) {
+        return act != null && !act.isFinishing() && !act.isDestroyed();
+    }
+
+    static String optStr(org.json.JSONObject o, String key, String def) {
+        if (o == null || o.isNull(key)) return def;
+        String s = o.optString(key, def);
+        return "null".equals(s) ? def : s;
+    }
+
     /** 全局 401 处理：清空失效 Token 并跳转登录页 */
     static void handleAuthExpired(Activity act, Store store) {
+        handleAuthExpired(act, store, "登录已失效，请重新登录");
+    }
+
+    static void handleAuthExpired(Activity act, Store store, String message) {
         store.clearSession();
-        toast(act, "登录已失效，请重新登录");
+        if (!isAlive(act)) return;
+        toast(act, message);
         Intent i = new Intent(act, LoginActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         act.startActivity(i);

@@ -161,4 +161,92 @@ class CallRecording extends Model
         $tone  = self::STATUS_TONES[$status] ?? 'neutral';
         return '<span class="kit-badge kit-badge-' . e($tone) . '">' . e($label) . '</span>';
     }
+
+    /**
+     * 电销通话统计看板（总通次、总时长、有效通话、呼入/呼出、敏感词命中、按员工排行）
+     *
+     * @return array{total_calls:int,total_duration:int,valid_calls:int,valid_rate:float,inbound:int,outbound:int,qc_alerts:int,valid_seconds:int,by_user:array}
+     */
+    public static function callStats(array $filters = [], ?int $validSeconds = null): array
+    {
+        $validSeconds = $validSeconds ?? max(10, (int) config('business.valid_call_seconds', 30));
+        [$whereSql, $params] = self::buildWhere($filters);
+
+        $rows = Database::all(
+            'SELECT r.user_id, u.real_name AS user_name, r.direction, r.duration, r.analysis '
+            . self::JOINS . ' WHERE ' . $whereSql,
+            $params
+        );
+
+        $totalCalls = 0;
+        $totalDuration = 0;
+        $validCalls = 0;
+        $inbound = 0;
+        $outbound = 0;
+        $qcAlerts = 0;
+        $byUser = [];
+
+        foreach ($rows as $row) {
+            $dur = max(0, (int) $row['duration']);
+            $isValid = $dur >= $validSeconds;
+            $totalCalls++;
+            $totalDuration += $dur;
+            if ($isValid) {
+                $validCalls++;
+            }
+            if (($row['direction'] ?? '') === 'inbound') {
+                $inbound++;
+            } else {
+                $outbound++;
+            }
+            $hasQcAlert = false;
+            if (!empty($row['analysis'])) {
+                $dec = json_decode((string) $row['analysis'], true);
+                if (!empty($dec['qc']['sensitive_hits'])) {
+                    $qcAlerts++;
+                    $hasQcAlert = true;
+                }
+            }
+
+            $uid = (int) ($row['user_id'] ?? 0);
+            if (!isset($byUser[$uid])) {
+                $byUser[$uid] = [
+                    'user_id'        => $uid,
+                    'user_name'      => $row['user_name'] ?: ('#' . $uid),
+                    'calls'          => 0,
+                    'valid_calls'    => 0,
+                    'total_duration' => 0,
+                    'qc_alerts'      => 0,
+                ];
+            }
+            $byUser[$uid]['calls']++;
+            $byUser[$uid]['total_duration'] += $dur;
+            if ($isValid) {
+                $byUser[$uid]['valid_calls']++;
+            }
+            if ($hasQcAlert) {
+                $byUser[$uid]['qc_alerts']++;
+            }
+        }
+
+        $userList = array_values($byUser);
+        foreach ($userList as &$u) {
+            $u['valid_rate']   = $u['calls'] > 0 ? round($u['valid_calls'] / $u['calls'] * 100, 1) : 0.0;
+            $u['avg_duration'] = $u['calls'] > 0 ? (int) round($u['total_duration'] / $u['calls']) : 0;
+        }
+        unset($u);
+        usort($userList, static fn($a, $b) => $b['calls'] <=> $a['calls']);
+
+        return [
+            'total_calls'    => $totalCalls,
+            'total_duration' => $totalDuration,
+            'valid_calls'    => $validCalls,
+            'valid_rate'     => $totalCalls > 0 ? round($validCalls / $totalCalls * 100, 1) : 0.0,
+            'inbound'        => $inbound,
+            'outbound'       => $outbound,
+            'qc_alerts'      => $qcAlerts,
+            'valid_seconds'  => $validSeconds,
+            'by_user'        => $userList,
+        ];
+    }
 }

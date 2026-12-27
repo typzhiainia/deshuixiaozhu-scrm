@@ -654,3 +654,54 @@ $areaBase = array_diff_key($baseQuery, ['province' => 1, 'city' => 1]);
     </div>
 </div>
 </div>
+
+<?php if (!empty($callStats) && is_array($callStats)): ?>
+<div class="kit-card kit-mt-4">
+    <div class="kit-card-head">
+        <span>电销通话统计看板</span>
+        <div class="kit-spacer"></div>
+        <span class="kit-tag">有效通话 ≥ <?= (int) $callStats['valid_seconds'] ?> 秒</span>
+    </div>
+    <div class="kit-card-body">
+        <div class="kit-kpi-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px">
+            <div class="kit-card" style="padding:12px"><div class="kit-text-muted kit-fs-sub">总通次</div><div style="font-size:1.35rem;font-weight:700"><?= (int) $callStats['total_calls'] ?></div></div>
+            <div class="kit-card" style="padding:12px"><div class="kit-text-muted kit-fs-sub">有效通话</div><div style="font-size:1.35rem;font-weight:700"><?= (int) $callStats['valid_calls'] ?> <span class="kit-fs-sub kit-text-muted">(<?= e((string) $callStats['valid_rate']) ?>%)</span></div></div>
+            <div class="kit-card" style="padding:12px"><div class="kit-text-muted kit-fs-sub">总时长（分钟）</div><div style="font-size:1.35rem;font-weight:700"><?= e((string) round($callStats['total_duration'] / 60, 1)) ?></div></div>
+            <div class="kit-card" style="padding:12px"><div class="kit-text-muted kit-fs-sub">呼出 / 呼入</div><div style="font-size:1.35rem;font-weight:700"><?= (int) $callStats['outbound'] ?> / <?= (int) $callStats['inbound'] ?></div></div>
+            <div class="kit-card" style="padding:12px"><div class="kit-text-muted kit-fs-sub">质检敏感词预警</div><div style="font-size:1.35rem;font-weight:700" class="<?= $callStats['qc_alerts'] > 0 ? 'kit-text-danger' : '' ?>"><?= (int) $callStats['qc_alerts'] ?></div></div>
+        </div>
+        <?php if (!empty($callStats['by_user'])): ?>
+        <div class="kit-table-wrap">
+            <table class="kit-table">
+                <thead>
+                <tr>
+                    <th>员工</th>
+                    <th class="kit-nowrap">总通次</th>
+                    <th class="kit-nowrap">有效通次</th>
+                    <th class="kit-nowrap">有效率</th>
+                    <th class="kit-nowrap">总时长</th>
+                    <th class="kit-nowrap">平均时长</th>
+                    <th class="kit-nowrap">敏感词预警</th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($callStats['by_user'] as $u): ?>
+                <tr>
+                    <td><?= e((string) $u['user_name']) ?></td>
+                    <td class="kit-mono"><?= (int) $u['calls'] ?></td>
+                    <td class="kit-mono"><?= (int) $u['valid_calls'] ?></td>
+                    <td class="kit-mono"><?= e((string) $u['valid_rate']) ?>%</td>
+                    <td class="kit-mono"><?= e((string) round($u['total_duration'] / 60, 1)) ?> 分钟</td>
+                    <td class="kit-mono"><?= (int) $u['avg_duration'] ?> 秒</td>
+                    <td class="kit-mono <?= $u['qc_alerts'] > 0 ? 'kit-text-danger' : '' ?>"><?= (int) $u['qc_alerts'] ?></td>
+                </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php else: ?>
+        <div class="kit-empty">当前时间范围内暂无通话录音数据</div>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>

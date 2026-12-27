@@ -142,7 +142,8 @@ class ApiController extends Controller
                 'due_today'      => $dueToday['total'],
                 'overdue'        => $overdue['total'],
             ],
-            'statuses' => $this->statusOptions(),
+            'can_view_pool' => Acl::canViewPool(),
+            'statuses'      => $this->statusOptions(),
         ]);
     }
 
@@ -434,6 +435,9 @@ class ApiController extends Controller
             return [
                 'id'             => (int) $row['id'],
                 'name'           => $row['name'],
+                'phone'          => $row['phone'] ?? null,
+                'status'         => $row['status'] ?? null,
+                'priority'       => $row['priority'] ?? null,
                 'owner_name'     => $row['owner_name'] ?? null,
                 'no_follow_days' => $noFollowDays,
                 'days_left'      => $stalledDays - $noFollowDays,
@@ -954,6 +958,114 @@ class ApiController extends Controller
             }
         }
         $this->ok($meta);
+    }
+
+    /**
+     * GET /api/reports/calls —— 电销通话统计看板（通次、时长、有效通话、质检预警、员工排行）
+     */
+    public function callReport(): void
+    {
+        $this->requireToken();
+        if (!Acl::can('report.view')) {
+            $this->fail('您没有查看统计报表的权限', 403);
+        }
+
+        $filters = [];
+        foreach (['user_id', 'date_from', 'date_to', 'direction'] as $key) {
+            $value = query_param($key);
+            if ($value !== null && $value !== '') {
+                $filters[$key] = $value;
+            }
+        }
+        $validSeconds = query_param('valid_seconds');
+        $stats = CallRecording::callStats($filters, $validSeconds !== null && is_numeric($validSeconds) ? (int) $validSeconds : null);
+        $this->ok(['stats' => $stats]);
+    }
+
+    /**
+     * POST /api/webhooks/leads —— 通用外部线索接收口（需配置 webhook_secret）
+     *
+     * 鉴权：Header `X-Webhook-Secret` 或查询参数 `?secret=`
+     * 请求体：JSON 或表单，支持 name/phone/company/wechat/industry/region/source/remark/tags
+     */
+    public function webhookLead(): void
+    {
+        $configured = trim((string) \App\Support\Setting::get('webhook_secret', ''));
+        if ($configured === '') {
+            $this->fail('系统尚未启用外部线索 Webhook（请在后台系统参数设置 webhook_secret）', 403);
+        }
+
+        $provided = trim((string) ($_SERVER['HTTP_X_WEBHOOK_SECRET'] ?? ($_GET['secret'] ?? '')));
+        if ($provided === '' || !hash_equals($configured, $provided)) {
+            $this->fail('Webhook 密钥校验失败', 401);
+        }
+
+        $body = $this->body();
+        $name = trim((string) ($body['name'] ?? ($body['contact'] ?? '')));
+        $phone = preg_replace('/[\s\-–—()]/', '', trim((string) ($body['phone'] ?? ''))) ?? '';
+        if (preg_match('/^\+?86(1[3-9]\d{9})$/', $phone, $m)) {
+            $phone = $m[1];
+        }
+        if ($name === '' && $phone === '') {
+            $this->fail('至少需要提供客户姓名（name）或手机号（phone）', 422);
+        }
+        if ($name === '') {
+            $name = '线索-' . substr($phone, -4);
+        }
+
+        // 手机号去重
+        if ($phone !== '') {
+            $exists = Customer::findByPhone($phone);
+            if ($exists) {
+                $this->ok([
+                    'duplicate'   => true,
+                    'customer_id' => (int) $exists['id'],
+                    'message'     => '手机号已存在，已跳过重复入库',
+                ]);
+            }
+        }
+
+        $now = now();
+        $row = Customer::attachPhoneArea([
+            'name'         => mb_substr($name, 0, 60),
+            'contact'      => mb_substr((string) ($body['contact'] ?? $name), 0, 60),
+            'phone'        => $phone !== '' ? $phone : null,
+            'wechat'       => !empty($body['wechat']) ? trim((string) $body['wechat']) : null,
+            'email'        => !empty($body['email']) ? trim((string) $body['email']) : null,
+            'company'      => !empty($body['company']) ? trim((string) $body['company']) : null,
+            'industry'     => !empty($body['industry']) ? trim((string) $body['industry']) : null,
+            'region'       => !empty($body['region']) ? trim((string) $body['region']) : null,
+            'source'       => !empty($body['source']) ? trim((string) $body['source']) : '外部Webhook',
+            'status'       => 'pool',
+            'priority'     => in_array((string) ($body['priority'] ?? ''), ['low', 'medium', 'high', 'urgent'], true) ? (string) $body['priority'] : 'medium',
+            'tags'         => Customer::normalizeTags((string) ($body['tags'] ?? '')),
+            'remark'       => !empty($body['remark']) ? trim((string) $body['remark']) : null,
+            'follow_count' => 0,
+            'created_at'   => $now,
+            'updated_at'   => $now,
+        ]);
+
+        $customerId = Customer::insert($row);
+        $assignedTo = \App\Services\CustomerService::autoAssign($customerId);
+
+        ActivityLog::customerLog($customerId, 'create', [
+            'operator_id'   => null,
+            'operator_name' => 'Webhook',
+            'reason'        => '外部线索接入（来源：' . ($row['source'] ?? '外部Webhook') . '）',
+        ]);
+
+        \App\Support\Notifier::send(
+            '新线索接入',
+            "客户：{$name}\n电话：" . ($phone ?: '—') . "\n来源：" . ($row['source'] ?? '外部Webhook')
+            . ($assignedTo ? "\n已自动分配给员工 #{$assignedTo}" : "\n已进入公海池")
+        );
+
+        $this->ok([
+            'duplicate'   => false,
+            'customer_id' => $customerId,
+            'assigned_to' => $assignedTo,
+            'message'     => '线索接收成功',
+        ], 201);
     }
 
     private function body(): array

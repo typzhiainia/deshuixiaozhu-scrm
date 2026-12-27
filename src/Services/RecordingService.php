@@ -141,7 +141,13 @@ class RecordingService
 
         $customer = $recording['customer_id'] ? Customer::find((int) $recording['customer_id']) : null;
 
-        CallRecording::updateById($id, ['status' => 'processing', 'error' => null]);
+        $claimed = Database::run(
+            "UPDATE call_recordings SET status = 'processing', error = NULL WHERE id = ? AND status <> 'processing'",
+            [$id]
+        )->rowCount();
+        if ($claimed === 0) {
+            throw new \RuntimeException('该录音正在分析中，请勿重复提交');
+        }
 
         try {
             $analysis = LlmClient::analyze($transcript, [
@@ -156,6 +162,12 @@ class RecordingService
             $followupId = !empty($recording['followup_id']) ? (int) $recording['followup_id'] : null;
             if ($followupId === null && config('recordings.ai.auto_followup', true)) {
                 $followupId = self::createFollowUp($recording, $analysis);
+            }
+
+            // 质检关键词检测（零 LLM 依赖）
+            $qc = self::runKeywordQc($transcript, $recording);
+            if ($qc['sensitive_hits'] || $qc['intent_tags']) {
+                $analysis['qc'] = $qc;
             }
 
             CallRecording::updateById($id, [
@@ -489,5 +501,70 @@ class RecordingService
     private static function isMobilePhone(string $phone): bool
     {
         return (bool) preg_match('/^1[3-9]\d{9}$/', $phone);
+    }
+
+    /**
+     * 录音转写关键词质检（零 LLM 依赖）：
+     * - 命中敏感词：记录日志并推送群机器人预警
+     * - 命中意向词：自动追加到关联客户标签
+     *
+     * @return array{sensitive_hits: array<int,string>, intent_tags: array<int,string>}
+     */
+    public static function runKeywordQc(string $transcript, array $recording): array
+    {
+        $split = static function (string $raw): array {
+            $parts = preg_split('/[,，、;；\r\n]+/u', $raw) ?: [];
+            $out = [];
+            foreach ($parts as $p) {
+                $p = trim($p);
+                if ($p !== '' && !in_array($p, $out, true)) {
+                    $out[] = $p;
+                }
+            }
+            return $out;
+        };
+
+        $sensitiveWords = $split((string) config('business.qc_sensitive_words', ''));
+        $intentWords    = $split((string) config('business.qc_intent_words', ''));
+
+        $sensitiveHits = [];
+        foreach ($sensitiveWords as $word) {
+            if (mb_stripos($transcript, $word) !== false) {
+                $sensitiveHits[] = $word;
+            }
+        }
+
+        $intentHits = [];
+        foreach ($intentWords as $word) {
+            if (mb_stripos($transcript, $word) !== false) {
+                $intentHits[] = $word;
+            }
+        }
+
+        $recId = (int) ($recording['id'] ?? 0);
+        if ($sensitiveHits) {
+            $detail = '录音 #' . $recId . ' 命中敏感词：' . implode('、', $sensitiveHits);
+            ActivityLog::operation('录音质检', '敏感词预警', $detail, 'recording', $recId ?: null);
+            \App\Support\Notifier::send('录音敏感词预警', $detail . "\n号码：" . ($recording['phone'] ?? '—'));
+        }
+
+        if ($intentHits && !empty($recording['customer_id'])) {
+            $cid = (int) $recording['customer_id'];
+            $customer = Customer::find($cid);
+            if ($customer) {
+                $merged = Customer::normalizeTags(implode(',', array_merge(
+                    Customer::tagList($customer['tags'] ?? null),
+                    $intentHits
+                )));
+                if ($merged !== ($customer['tags'] ?? null)) {
+                    Customer::updateById($cid, ['tags' => $merged]);
+                }
+            }
+        }
+
+        return [
+            'sensitive_hits' => $sensitiveHits,
+            'intent_tags'    => $intentHits,
+        ];
     }
 }

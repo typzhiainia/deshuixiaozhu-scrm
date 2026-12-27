@@ -162,14 +162,18 @@ class Auth
     {
         $max     = (int) config('security.login_max_fail', 5);
         $minutes = (int) config('security.lock_minutes', 15);
-        $fails   = (int) $user['login_fails'] + 1;
+        $uid     = (int) $user['id'];
 
-        $data = ['login_fails' => $fails];
-        if ($fails >= $max) {
-            $data['locked_until'] = date('Y-m-d H:i:s', time() + $minutes * 60);
-            $data['login_fails']  = 0;
-        }
-        Database::update('users', $data, 'id = ?', [(int) $user['id']]);
+        Database::transaction(static function () use ($uid, $max, $minutes): void {
+            Database::run('UPDATE users SET login_fails = COALESCE(login_fails, 0) + 1 WHERE id = ?', [$uid]);
+            $fails = (int) Database::value('SELECT login_fails FROM users WHERE id = ?', [$uid], 0);
+            if ($fails >= $max) {
+                Database::update('users', [
+                    'locked_until' => date('Y-m-d H:i:s', time() + $minutes * 60),
+                    'login_fails'  => 0,
+                ], 'id = ?', [$uid]);
+            }
+        });
     }
 
     public static function login(int $userId): void
