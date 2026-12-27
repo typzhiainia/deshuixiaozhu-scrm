@@ -126,7 +126,7 @@ class AdPlatformService
         };
 
         $name = $pick($d, ['name', 'user_name', 'leads_name', 'contact', 'customer_name', 'username']);
-        $phone = $pick($d, ['telphone', 'telephone', 'phone', 'mobile', 'leads_tel', 'tel', 'cellphone']);
+        $phone = $pick($d, ['telphone', 'telephone', 'phone', 'mobile', 'leads_telephone', 'leads_tel', 'tel', 'cellphone']);
         $phone = preg_replace('/[\s\-–—()]/', '', $phone) ?? '';
         if (preg_match('/^\+?86(1[3-9]\d{9})$/', $phone, $m)) {
             $phone = $m[1];
@@ -424,17 +424,31 @@ class AdPlatformService
                 'access_token' => $cfg['access_token'],
                 'timestamp'    => time(),
                 'nonce'        => bin2hex(random_bytes(8)),
-                'page'         => max(1, $page),
-                'page_size'    => min(100, max(1, $pageSize)),
             ];
-            if ($cfg['advertiser_id'] !== '') {
-                $query['account_id'] = (int) $cfg['advertiser_id'];
+            $startTs = strtotime($startTime) ?: (time() - 86400);
+            $endTs = strtotime($endTime) ?: time();
+            if ($endTs <= $startTs) {
+                $endTs = $startTs + 60;
             }
-            $resp = self::httpRequest('GET', 'https://api.e.qq.com/v1.3/lead_clues/get?' . http_build_query($query));
+            $body = [
+                'account_id' => (int) $cfg['advertiser_id'],
+                'time_range' => [
+                    'start_time' => $startTs,
+                    'end_time'   => $endTs,
+                    'time_type'  => 'TIME_TYPE_ACTION_TIME',
+                ],
+                'page'      => max(1, $page),
+                'page_size' => min(200, max(1, $pageSize)),
+            ];
+            $resp = self::httpRequest(
+                'POST',
+                'https://api.e.qq.com/v1.3/lead_clues/get?' . http_build_query($query),
+                $body
+            );
             if (!$resp['ok'] || (int) ($resp['json']['code'] ?? -1) !== 0) {
                 return ['ok' => false, 'message' => (string) ($resp['json']['message'] ?? $resp['error'] ?? '拉取失败')];
             }
-            $rows = (array) ($resp['json']['data']['list'] ?? []);
+            $rows = (array) ($resp['json']['data']['leads_info'] ?? []);
         } else {
             return ['ok' => false, 'message' => '该平台暂不支持主动拉取，请使用实时回调 Webhook'];
         }
@@ -504,7 +518,7 @@ class AdPlatformService
             if ($logidUrl === '' || $token === '') {
                 return ['ok' => false, 'status' => 422, 'message' => '缺少百度 logid_url（含 bd_vid）或转化 token'];
             }
-            $resp = self::httpRequest('POST', 'https://ocpc.baidu.com/api/uploadConvertData', [
+            $resp = self::httpRequest('POST', 'https://ocpc.baidu.com/ocpcapi/api/uploadConvertData', [
                 'token'           => $token,
                 'conversionTypes' => [[
                     'logidUrl' => $logidUrl,
