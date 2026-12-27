@@ -7,7 +7,7 @@
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B-777BB4?logo=php&logoColor=white)
 ![Database](https://img.shields.io/badge/Database-SQLite%20%7C%20MySQL-4479A1?logo=mysql&logoColor=white)
 ![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-10B981)
-![Version](https://img.shields.io/badge/Version-v1.4.0-2563EB)
+![Version](https://img.shields.io/badge/Version-v1.5.0-2563EB)
 
 [功能概览](#功能概览) · [技术栈](#技术栈与环境要求) · [快速开始](#快速开始) · [生产部署](#四生产部署) · [在线更新](#十二版本升级与在线更新)
 
