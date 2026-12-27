@@ -1128,6 +1128,22 @@ $test('广告平台适配器：巨量 / 百度 / 腾讯 / 快手 回调解析、
     $assert($dl['source'] === '巨量本地推' && $dl['phone'] === '13300001104', '巨量本地推解析异常');
     $dlResp = \App\Services\AdPlatformService::formatWebhookResponse('douyin_local', ['duplicate' => false]);
     $assert(($dlResp['code'] ?? -1) === 0, '巨量本地推响应需包含 code=0');
+
+    if (function_exists('openssl_encrypt')) {
+        $key = random_bytes(32);
+        $nonce = random_bytes(12);
+        $tag = '';
+        $cipher = openssl_encrypt('13800138000', 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag);
+        $b64 = base64_encode($nonce . $cipher . $tag);
+        $plain = \App\Services\AdPlatformService::decryptAesGcm($b64, base64_encode($key));
+        $assert($plain === '13800138000', 'AES-256-GCM 解密应还原明文手机号');
+        $assert(\App\Services\AdPlatformService::decryptAesGcm('bad', base64_encode($key)) === null, '非法密文应返回 null');
+    }
+
+    $noToken = \App\Services\AdPlatformService::pullLeads('douyin_local', '2026-01-01 00:00:00', '2026-01-02 00:00:00');
+    $assert($noToken['ok'] === false, '缺少 AccessToken 时 pullLeads 应返回 ok=false');
+    $badConv = \App\Services\AdPlatformService::reportConversion('baidu', []);
+    $assert($badConv['ok'] === false && $badConv['status'] === 422, '缺少百度 bd_vid/token 应返回 422');
 });
 
 echo "\n结果：{$passed} 通过，{$failed} 失败\n";

@@ -52,6 +52,10 @@ class AdPlatformService
             $keys[] = "ad_{$code}_app_id";
             $keys[] = "ad_{$code}_app_secret";
             $keys[] = "ad_{$code}_access_token";
+            $keys[] = "ad_{$code}_refresh_token";
+            $keys[] = "ad_{$code}_token_expires_at";
+            $keys[] = "ad_{$code}_advertiser_id";
+            $keys[] = "ad_{$code}_aes_key";
             $keys[] = "ad_{$code}_callback_secret";
         }
         return $keys;
@@ -66,11 +70,15 @@ class AdPlatformService
     {
         $code = strtolower(trim($platform));
         return [
-            'enabled'         => (string) Setting::get("ad_{$code}_enabled", '0') === '1',
-            'app_id'          => trim((string) Setting::get("ad_{$code}_app_id", '')),
-            'app_secret'      => trim((string) Setting::get("ad_{$code}_app_secret", '')),
-            'access_token'    => trim((string) Setting::get("ad_{$code}_access_token", '')),
-            'callback_secret' => trim((string) Setting::get("ad_{$code}_callback_secret", '')),
+            'enabled'          => (string) Setting::get("ad_{$code}_enabled", '0') === '1',
+            'app_id'           => trim((string) Setting::get("ad_{$code}_app_id", '')),
+            'app_secret'       => trim((string) Setting::get("ad_{$code}_app_secret", '')),
+            'access_token'     => trim((string) Setting::get("ad_{$code}_access_token", '')),
+            'refresh_token'    => trim((string) Setting::get("ad_{$code}_refresh_token", '')),
+            'token_expires_at' => (int) Setting::get("ad_{$code}_token_expires_at", '0'),
+            'advertiser_id'    => trim((string) Setting::get("ad_{$code}_advertiser_id", '')),
+            'aes_key'          => trim((string) Setting::get("ad_{$code}_aes_key", '')),
+            'callback_secret'  => trim((string) Setting::get("ad_{$code}_callback_secret", '')),
         ];
     }
 
@@ -263,5 +271,301 @@ class AdPlatformService
             ];
         }
         return $out;
+    }
+
+    /**
+     * 解密巨量引擎 / 巨量本地推线索敏感字段（AES-256-GCM，Base64(12B nonce + cipher + 16B tag)）
+     */
+    public static function decryptAesGcm(string $ciphertextB64, string $keyB64): ?string
+    {
+        if (!function_exists('openssl_decrypt')) {
+            return null;
+        }
+        $raw = base64_decode($ciphertextB64, true);
+        $key = base64_decode($keyB64, true);
+        if ($raw === false || $key === false || strlen($key) !== 32 || strlen($raw) <= 28) {
+            return null;
+        }
+        $nonce = substr($raw, 0, 12);
+        $tag = substr($raw, -16);
+        $cipher = substr($raw, 12, -16);
+        $plain = openssl_decrypt($cipher, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag);
+        return $plain === false ? null : $plain;
+    }
+
+    /**
+     * 用 OAuth auth_code 换取 access_token / refresh_token 并保存
+     *
+     * @return array{ok:bool,message:string,data?:array}
+     */
+    public static function exchangeAuthCode(string $platform, string $authCode): array
+    {
+        $code = strtolower(trim($platform));
+        $cfg = self::config($code);
+        if ($cfg['app_id'] === '' || $cfg['app_secret'] === '') {
+            return ['ok' => false, 'message' => '请先配置 AppID 与 AppSecret'];
+        }
+
+        if ($code === 'oceanengine' || $code === 'douyin_local') {
+            $resp = self::httpRequest('POST', 'https://api.oceanengine.com/open_api/oauth2/access_token/', [
+                'app_id'    => $cfg['app_id'],
+                'secret'    => $cfg['app_secret'],
+                'auth_code' => $authCode,
+            ]);
+            if ($resp['ok'] && isset($resp['json']['data']['access_token'])) {
+                $d = $resp['json']['data'];
+                self::saveTokens($code, (string) $d['access_token'], (string) ($d['refresh_token'] ?? ''), (int) ($d['expires_in'] ?? 86400));
+                return ['ok' => true, 'message' => '授权换取成功', 'data' => $d];
+            }
+            return ['ok' => false, 'message' => (string) ($resp['json']['message'] ?? $resp['error'] ?? '换取失败')];
+        }
+
+        if ($code === 'tencent') {
+            $url = 'https://api.e.qq.com/oauth/token?' . http_build_query([
+                'client_id'          => $cfg['app_id'],
+                'client_secret'      => $cfg['app_secret'],
+                'grant_type'         => 'authorization_code',
+                'authorization_code' => $authCode,
+            ]);
+            $resp = self::httpRequest('GET', $url);
+            if ($resp['ok'] && isset($resp['json']['data']['access_token'])) {
+                $d = $resp['json']['data'];
+                self::saveTokens($code, (string) $d['access_token'], (string) ($d['refresh_token'] ?? ''), (int) ($d['access_token_expires_in'] ?? 86400));
+                return ['ok' => true, 'message' => '授权换取成功', 'data' => $d];
+            }
+            return ['ok' => false, 'message' => (string) ($resp['json']['message'] ?? $resp['error'] ?? '换取失败')];
+        }
+
+        return ['ok' => false, 'message' => '该平台暂未实现 OAuth 自动换取，请在后台直接填入 AccessToken'];
+    }
+
+    /**
+     * 刷新即将过期的 access_token 并持久化新的 refresh_token
+     *
+     * @return array{ok:bool,message:string}
+     */
+    public static function refreshAccessToken(string $platform): array
+    {
+        $code = strtolower(trim($platform));
+        $cfg = self::config($code);
+        if ($cfg['app_id'] === '' || $cfg['app_secret'] === '' || $cfg['refresh_token'] === '') {
+            return ['ok' => false, 'message' => '缺少 AppID / AppSecret / refresh_token'];
+        }
+
+        if ($code === 'oceanengine' || $code === 'douyin_local') {
+            $resp = self::httpRequest('POST', 'https://api.oceanengine.com/open_api/oauth2/refresh_token/', [
+                'app_id'        => $cfg['app_id'],
+                'secret'        => $cfg['app_secret'],
+                'refresh_token' => $cfg['refresh_token'],
+            ]);
+            if ($resp['ok'] && isset($resp['json']['data']['access_token'])) {
+                $d = $resp['json']['data'];
+                self::saveTokens($code, (string) $d['access_token'], (string) ($d['refresh_token'] ?? $cfg['refresh_token']), (int) ($d['expires_in'] ?? 86400));
+                return ['ok' => true, 'message' => 'Token 刷新成功'];
+            }
+            return ['ok' => false, 'message' => (string) ($resp['json']['message'] ?? $resp['error'] ?? '刷新失败')];
+        }
+
+        if ($code === 'tencent') {
+            $url = 'https://api.e.qq.com/oauth/token?' . http_build_query([
+                'client_id'     => $cfg['app_id'],
+                'client_secret' => $cfg['app_secret'],
+                'grant_type'    => 'refresh_token',
+                'refresh_token' => $cfg['refresh_token'],
+            ]);
+            $resp = self::httpRequest('GET', $url);
+            if ($resp['ok'] && isset($resp['json']['data']['access_token'])) {
+                $d = $resp['json']['data'];
+                self::saveTokens($code, (string) $d['access_token'], (string) ($d['refresh_token'] ?? $cfg['refresh_token']), (int) ($d['access_token_expires_in'] ?? 86400));
+                return ['ok' => true, 'message' => 'Token 刷新成功'];
+            }
+            return ['ok' => false, 'message' => (string) ($resp['json']['message'] ?? $resp['error'] ?? '刷新失败')];
+        }
+
+        return ['ok' => false, 'message' => '该平台暂未实现自动刷新'];
+    }
+
+    /**
+     * 主动拉取线索列表（支持 oceanengine / douyin_local / tencent）
+     *
+     * @return array{ok:bool,imported?:int,duplicate?:int,failed?:int,message?:string}
+     */
+    public static function pullLeads(string $platform, string $startTime, string $endTime, int $page = 1, int $pageSize = 50): array
+    {
+        $code = strtolower(trim($platform));
+        $cfg = self::config($code);
+        if ($cfg['access_token'] === '') {
+            return ['ok' => false, 'message' => '缺少 AccessToken'];
+        }
+
+        $rows = [];
+        if ($code === 'douyin_local' || $code === 'oceanengine') {
+            $endpoint = $code === 'douyin_local'
+                ? 'https://api.oceanengine.com/open_api/2/tools/clue/life/get/'
+                : 'https://api.oceanengine.com/open_api/2/tools/clue/get/';
+            $query = [
+                'start_time' => $startTime,
+                'end_time'   => $endTime,
+                'page'       => max(1, $page),
+                'page_size'  => min(100, max(1, $pageSize)),
+            ];
+            if ($cfg['advertiser_id'] !== '') {
+                $query['advertiser_ids'] = json_encode([(int) $cfg['advertiser_id']]);
+            }
+            $resp = self::httpRequest('GET', $endpoint . '?' . http_build_query($query), null, [
+                'Access-Token: ' . $cfg['access_token'],
+            ]);
+            if (!$resp['ok'] || (int) ($resp['json']['code'] ?? -1) !== 0) {
+                return ['ok' => false, 'message' => (string) ($resp['json']['message'] ?? $resp['error'] ?? '拉取失败')];
+            }
+            $rows = (array) ($resp['json']['data']['list'] ?? []);
+        } elseif ($code === 'tencent') {
+            $query = [
+                'access_token' => $cfg['access_token'],
+                'timestamp'    => time(),
+                'nonce'        => bin2hex(random_bytes(8)),
+                'page'         => max(1, $page),
+                'page_size'    => min(100, max(1, $pageSize)),
+            ];
+            if ($cfg['advertiser_id'] !== '') {
+                $query['account_id'] = (int) $cfg['advertiser_id'];
+            }
+            $resp = self::httpRequest('GET', 'https://api.e.qq.com/v1.3/lead_clues/get?' . http_build_query($query));
+            if (!$resp['ok'] || (int) ($resp['json']['code'] ?? -1) !== 0) {
+                return ['ok' => false, 'message' => (string) ($resp['json']['message'] ?? $resp['error'] ?? '拉取失败')];
+            }
+            $rows = (array) ($resp['json']['data']['list'] ?? []);
+        } else {
+            return ['ok' => false, 'message' => '该平台暂不支持主动拉取，请使用实时回调 Webhook'];
+        }
+
+        $imported = 0;
+        $duplicate = 0;
+        $failed = 0;
+        foreach ($rows as $raw) {
+            if (!is_array($raw)) {
+                continue;
+            }
+            $lead = self::parseWebhookPayload($code, $raw);
+            // 若配置了 AES 密钥且手机号看起来是加密密文，则自动解密
+            if ($cfg['aes_key'] !== '' && $lead['phone'] !== '' && !preg_match('/^\d{7,15}$/', $lead['phone'])) {
+                $plain = self::decryptAesGcm($lead['phone'], $cfg['aes_key']);
+                if ($plain !== null) {
+                    $lead['phone'] = preg_replace('/^\+?86(1[3-9]\d{9})$/', '$1', $plain) ?? $plain;
+                }
+            }
+            try {
+                $r = self::ingestLead($lead);
+                if ($r['duplicate']) {
+                    $duplicate++;
+                } else {
+                    $imported++;
+                }
+            } catch (\Throwable $e) {
+                $failed++;
+            }
+        }
+
+        return ['ok' => true, 'imported' => $imported, 'duplicate' => $duplicate, 'failed' => $failed];
+    }
+
+    /**
+     * 转化回传（oCPC）：支持巨量引擎/巨量本地推、百度
+     *
+     * @return array{ok:bool,status:int,message:string}
+     */
+    public static function reportConversion(string $platform, array $params): array
+    {
+        $code = strtolower(trim($platform));
+        $cfg = self::config($code);
+
+        if ($code === 'oceanengine' || $code === 'douyin_local') {
+            $callback = trim((string) ($params['callback'] ?? ''));
+            $eventType = trim((string) ($params['event_type'] ?? 'valid_clue'));
+            if ($callback === '') {
+                return ['ok' => false, 'status' => 422, 'message' => '缺少巨量 click_id/callback 参数'];
+            }
+            $resp = self::httpRequest('POST', 'https://analytics.oceanengine.com/api/v2/conversion', [
+                'event_type' => $eventType,
+                'context'    => ['ad' => ['callback' => $callback]],
+                'timestamp'  => (int) round(microtime(true) * 1000),
+            ]);
+            return [
+                'ok'      => $resp['ok'] && (int) ($resp['json']['code'] ?? -1) === 0,
+                'status'  => $resp['status'],
+                'message' => (string) ($resp['json']['message'] ?? $resp['error'] ?? ''),
+            ];
+        }
+
+        if ($code === 'baidu') {
+            $logidUrl = trim((string) ($params['logid_url'] ?? ''));
+            $token = trim((string) ($params['token'] ?? $cfg['access_token']));
+            $newType = (int) ($params['new_type'] ?? 3); // 3 = 表单提交成功
+            if ($logidUrl === '' || $token === '') {
+                return ['ok' => false, 'status' => 422, 'message' => '缺少百度 logid_url（含 bd_vid）或转化 token'];
+            }
+            $resp = self::httpRequest('POST', 'https://ocpc.baidu.com/api/uploadConvertData', [
+                'token'           => $token,
+                'conversionTypes' => [[
+                    'logidUrl' => $logidUrl,
+                    'newType'  => $newType,
+                ]],
+            ]);
+            return [
+                'ok'      => $resp['ok'] && (int) ($resp['json']['header']['status'] ?? -1) === 0,
+                'status'  => $resp['status'],
+                'message' => (string) ($resp['json']['header']['desc'] ?? $resp['error'] ?? ''),
+            ];
+        }
+
+        return ['ok' => false, 'status' => 422, 'message' => '该平台暂未实现转化回传'];
+    }
+
+    private static function saveTokens(string $code, string $accessToken, string $refreshToken, int $expiresIn): void
+    {
+        Setting::set("ad_{$code}_access_token", $accessToken);
+        if ($refreshToken !== '') {
+            Setting::set("ad_{$code}_refresh_token", $refreshToken);
+        }
+        Setting::set("ad_{$code}_token_expires_at", (string) (time() + max(60, $expiresIn)));
+        Setting::applyToConfig();
+    }
+
+    /**
+     * @return array{ok:bool,status:int,json:?array,error:?string}
+     */
+    private static function httpRequest(string $method, string $url, ?array $jsonBody = null, array $headers = []): array
+    {
+        if (!function_exists('curl_init')) {
+            return ['ok' => false, 'status' => 0, 'json' => null, 'error' => '服务器未启用 curl 扩展'];
+        }
+        $ch = curl_init($url);
+        $opts = [
+            CURLOPT_CUSTOMREQUEST  => strtoupper($method),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_HTTPHEADER     => array_merge(['Accept: application/json'], $headers),
+        ];
+        if ($jsonBody !== null) {
+            $opts[CURLOPT_POSTFIELDS] = json_encode($jsonBody, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $opts[CURLOPT_HTTPHEADER][] = 'Content-Type: application/json; charset=UTF-8';
+        }
+        curl_setopt_array($ch, $opts);
+        $raw = curl_exec($ch);
+        $err = curl_error($ch);
+        $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($raw === false) {
+            return ['ok' => false, 'status' => $status, 'json' => null, 'error' => $err ?: '请求失败'];
+        }
+        $decoded = json_decode((string) $raw, true);
+        return [
+            'ok'     => $status >= 200 && $status < 300,
+            'status' => $status,
+            'json'   => is_array($decoded) ? $decoded : null,
+            'error'  => null,
+        ];
     }
 }
