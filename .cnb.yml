@@ -22,3 +22,40 @@ $:
             - 'nohup php -S 0.0.0.0:8000 -t public public/router.php > storage/server.log 2>&1 &'
             - sleep 1
             - curl -s -o /dev/null -w "应用已启动，HTTP %{http_code}\n" http://127.0.0.1:8000/login
+  tag_push:
+    - docker:
+        image: ubuntu:24.04
+      stages:
+        - name: 安装 PHP 环境
+          script:
+            - apt-get update -qq
+            - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq php-cli php-sqlite3 php-mbstring php-zip php-curl git >/dev/null
+            - php -v
+        - name: 语法检查与测试
+          script:
+            - find bin config database public routes src tests views -name '*.php' -print0 | xargs -0 -n1 php -l
+            - php tests/run.php
+        - name: 校验 Tag 与 version.json 一致
+          script:
+            - TAG_VER="${CNB_BRANCH#v}"
+            - PKG_VER="$(php -r '$d=json_decode(file_get_contents("version.json"),true); echo $d["version"]??"";')"
+            - echo "Tag version: $TAG_VER | version.json: $PKG_VER"
+            - test -n "$PKG_VER" && test "$TAG_VER" = "$PKG_VER"
+        - name: 打包 scrm.zip
+          script:
+            - mkdir -p dist
+            - php bin/release-pack.php --out=dist/scrm.zip
+            - (cd dist && sha256sum scrm.zip > scrm.zip.sha256)
+            - ls -lh dist/scrm.zip
+            - cat dist/scrm.zip.sha256
+        - name: 创建/更新 CNB Release
+          type: git:release
+          options:
+            overlying: true
+            latest: true
+        - name: 上传 Release 附件
+          image: cnbcool/attachments:latest
+          settings:
+            attachments:
+              - dist/scrm.zip
+              - dist/scrm.zip.sha256
