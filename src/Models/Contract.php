@@ -56,6 +56,31 @@ class Contract extends Model
         return ['ct.owner_id = ?', [(int) Auth::id()]];
     }
 
+    /**
+     * 判断当前登录用户是否在数据权限范围内可访问该合同
+     */
+    public static function canAccess(array $contract): bool
+    {
+        $scope = Acl::scope();
+        if ($scope === Acl::SCOPE_ALL) {
+            return true;
+        }
+        $uid = (int) Auth::id();
+        $ownerId = isset($contract['owner_id']) ? (int) $contract['owner_id'] : 0;
+        if ($ownerId === $uid) {
+            return true;
+        }
+        if ($scope === Acl::SCOPE_DEPT && $ownerId > 0) {
+            $user = Auth::user();
+            $myDept = $user ? ($user['department_id'] ?? null) : null;
+            if ($myDept !== null) {
+                $ownerDept = Database::value('SELECT department_id FROM users WHERE id = ?', [$ownerId]);
+                return $ownerDept !== null && (int) $ownerDept === (int) $myDept;
+            }
+        }
+        return false;
+    }
+
     public static function paginate(array $filters, int $page, int $perPage): array
     {
         [$scopeSql, $params] = self::scopeWhere();

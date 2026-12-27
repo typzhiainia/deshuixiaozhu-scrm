@@ -301,15 +301,27 @@ if (is_file($appMetaFile)) {
                         </div>
                         <div class="kit-form-group">
                             <label>AppSecret / ClientSecret</label>
-                            <input class="kit-form-control" type="password" name="ad_<?= e($code) ?>_app_secret" value="<?= e((string) $cfg['app_secret']) ?>" placeholder="开发者 Secret">
+                            <input class="kit-form-control" type="password" name="ad_<?= e($code) ?>_app_secret" value="" placeholder="<?= $cfg['app_secret'] !== '' ? '已配置（留空保持不变）' : '开发者 Secret' ?>">
+                        </div>
+                        <div class="kit-form-group">
+                            <label>广告主 / 账户 ID（拉取线索必填）</label>
+                            <input class="kit-form-control" type="text" name="ad_<?= e($code) ?>_advertiser_id" value="<?= e((string) $cfg['advertiser_id']) ?>" placeholder="advertiser_id / account_id">
                         </div>
                         <div class="kit-form-group">
                             <label>AccessToken（选填）</label>
-                            <input class="kit-form-control" type="text" name="ad_<?= e($code) ?>_access_token" value="<?= e((string) $cfg['access_token']) ?>" placeholder="用于主动拉取或回传转化">
+                            <input class="kit-form-control" type="password" name="ad_<?= e($code) ?>_access_token" value="" placeholder="<?= $cfg['access_token'] !== '' ? '已配置（留空保持不变）' : '用于主动拉取或回传转化' ?>">
                         </div>
                         <div class="kit-form-group">
+                            <label>RefreshToken（选填）</label>
+                            <input class="kit-form-control" type="password" name="ad_<?= e($code) ?>_refresh_token" value="" placeholder="<?= $cfg['refresh_token'] !== '' ? '已配置（留空保持不变）' : '用于自动续期 Token' ?>">
+                        </div>
+                        <div class="kit-form-group">
+                            <label>AES-256-GCM 密钥（巨量选填）</label>
+                            <input class="kit-form-control" type="password" name="ad_<?= e($code) ?>_aes_key" value="" placeholder="<?= $cfg['aes_key'] !== '' ? '已配置（留空保持不变）' : 'Base64 编码的 32 字节密钥' ?>">
+                        </div>
+                        <div class="kit-form-group kit-full">
                             <label>回调密钥（选填）</label>
-                            <input class="kit-form-control" type="text" name="ad_<?= e($code) ?>_callback_secret" value="<?= e((string) $cfg['callback_secret']) ?>" placeholder="留空则使用全局 webhook_secret">
+                            <input class="kit-form-control" type="password" name="ad_<?= e($code) ?>_callback_secret" value="" placeholder="<?= $cfg['callback_secret'] !== '' ? '已配置（留空保持不变）' : '留空则使用全局 webhook_secret' ?>">
                         </div>
                     </div>
                 </div>

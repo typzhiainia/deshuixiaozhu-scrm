@@ -420,6 +420,9 @@ class AdPlatformService
             }
             $rows = (array) ($resp['json']['data']['list'] ?? []);
         } elseif ($code === 'tencent') {
+            if ($cfg['advertiser_id'] === '' || (int) $cfg['advertiser_id'] <= 0) {
+                return ['ok' => false, 'message' => '腾讯广告拉取线索必须填写广告主 ID（account_id）'];
+            }
             $query = [
                 'access_token' => $cfg['access_token'],
                 'timestamp'    => time(),

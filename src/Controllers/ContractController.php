@@ -100,6 +100,9 @@ class ContractController extends Controller
         if (!$contract) {
             abort(404, '合同不存在');
         }
+        if (!Contract::canAccess($contract)) {
+            abort(403, '您没有权限查看该合同');
+        }
         $this->view('contracts.show', [
             'title'     => '合同详情 · ' . $contract['title'],
             'contract'  => $contract,
@@ -114,6 +117,9 @@ class ContractController extends Controller
         $contract = Contract::findDetail((int) $id);
         if (!$contract) {
             abort(404, '合同不存在');
+        }
+        if (!Contract::canAccess($contract)) {
+            abort(403, '您没有权限编辑该合同');
         }
         $this->view('contracts.form', [
             'title'     => '编辑合同 · ' . $contract['title'],
@@ -132,6 +138,9 @@ class ContractController extends Controller
         $contract = Contract::find($cid);
         if (!$contract) {
             abort(404, '合同不存在');
+        }
+        if (!Contract::canAccess($contract)) {
+            abort(403, '您没有权限编辑该合同');
         }
         [$data, $items, $errors] = $this->validate($cid);
         if ($errors) {
@@ -159,6 +168,9 @@ class ContractController extends Controller
         if (!$contract) {
             abort(404, '合同不存在');
         }
+        if (!Contract::canAccess($contract)) {
+            abort(403, '您没有权限登记该合同回款');
+        }
         $add = round((float) input('amount', 0), 2);
         if ($add <= 0) {
             flash('error', '回款金额必须大于 0');
@@ -182,6 +194,9 @@ class ContractController extends Controller
         $contract = Contract::find($cid);
         if (!$contract) {
             abort(404, '合同不存在');
+        }
+        if (!Contract::canAccess($contract)) {
+            abort(403, '您没有权限删除该合同');
         }
         Database::transaction(static function () use ($cid): void {
             Database::delete('contract_items', 'contract_id = ?', [$cid]);

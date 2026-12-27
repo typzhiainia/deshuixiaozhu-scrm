@@ -103,6 +103,11 @@
                     </tbody>
                 </table>
             </div>
+            <?php if ((int) $pages > 1): ?>
+                <div class="kit-mt-3" style="padding:0 12px 12px">
+                    <?= paginate_links((int) $page, (int) $pages, $filters) ?>
+                </div>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 </div>

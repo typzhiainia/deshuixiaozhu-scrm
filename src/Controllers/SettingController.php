@@ -79,18 +79,30 @@ class SettingController extends Controller
     {
         Acl::authorize('system.setting');
         $uid = (int) Auth::id();
+        $secretFields = ['app_secret', 'access_token', 'refresh_token', 'aes_key', 'callback_secret'];
         foreach (array_keys(\App\Services\AdPlatformService::PLATFORMS) as $code) {
             $enabled = !empty($_POST["ad_{$code}_enabled"]) ? '1' : '0';
             Setting::set("ad_{$code}_enabled", $enabled, $uid);
-            foreach (['app_id', 'app_secret', 'access_token', 'callback_secret'] as $field) {
-                $key = "ad_{$code}_{$field}";
+            foreach (['app_id', 'advertiser_id'] as $plainField) {
+                $key = "ad_{$code}_{$plainField}";
                 if (array_key_exists($key, $_POST)) {
                     Setting::set($key, trim((string) $_POST[$key]), $uid);
                 }
             }
+            foreach ($secretFields as $field) {
+                $key = "ad_{$code}_{$field}";
+                if (!array_key_exists($key, $_POST)) {
+                    continue;
+                }
+                $val = trim((string) $_POST[$key]);
+                // 密钥类留空表示保持原值不变，避免误清空或回显明文
+                if ($val !== '') {
+                    Setting::set($key, $val, $uid);
+                }
+            }
         }
         Setting::applyToConfig();
-        ActivityLog::operation('系统管理', '广告平台配置', '更新广告平台 AppID / Secret 接入配置');
+        ActivityLog::operation('系统管理', '广告平台配置', '更新广告平台接入配置');
         flash('success', '广告平台接入配置已保存，回调接口立即生效');
         redirect('/settings');
     }
