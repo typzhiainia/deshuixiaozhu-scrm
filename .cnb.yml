@@ -24,13 +24,20 @@ $:
             - curl -s -o /dev/null -w "应用已启动，HTTP %{http_code}\n" http://127.0.0.1:8000/login
   tag_push:
     - docker:
-        image: ubuntu:24.04
+        image: php:8.3-cli-bookworm
       stages:
-        - name: 安装 PHP 环境
+        - name: 安装 PHP 扩展（zip）
           script:
-            - apt-get update -qq
-            - DEBIAN_FRONTEND=noninteractive apt-get install -y -qq php-cli php-sqlite3 php-mbstring php-zip php-curl git >/dev/null
-            - php -v
+            - |
+              set -e
+              apt-get update -o Acquire::Retries=3 > /tmp/apt-update.log 2>&1 || { cat /tmp/apt-update.log; exit 1; }
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libzip-dev > /tmp/apt-install.log 2>&1 || {
+                cat /tmp/apt-install.log
+                exit 1
+              }
+              docker-php-ext-install -j"$(nproc)" zip
+              php -v
+              php -m | grep -E '^(pdo_sqlite|sqlite3|mbstring|zip|curl)$'
         - name: 语法检查与测试
           script:
             - find bin config database public routes src tests views -name '*.php' -print0 | xargs -0 -n1 php -l
