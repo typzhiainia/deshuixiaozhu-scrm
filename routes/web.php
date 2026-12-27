@@ -6,12 +6,14 @@
 
 use App\Controllers\ApiController;
 use App\Controllers\AuthController;
+use App\Controllers\ContractController;
 use App\Controllers\CustomerController;
 use App\Controllers\DashboardController;
 use App\Controllers\FollowUpController;
 use App\Controllers\InstallController;
 use App\Controllers\LogController;
 use App\Controllers\PoolController;
+use App\Controllers\ProductController;
 use App\Controllers\ProfileController;
 use App\Controllers\RecordingController;
 use App\Controllers\ReminderController;
@@ -139,3 +141,21 @@ $router->get('/logs', [LogController::class, 'index']);
 $router->get('/profile', [ProfileController::class, 'index']);
 $router->post('/profile', [ProfileController::class, 'update']);
 $router->post('/profile/password', [ProfileController::class, 'password']);
+
+// 产品管理
+$router->get('/products', [ProductController::class, 'index']);
+$router->get('/products/create', [ProductController::class, 'create']);
+$router->post('/products', [ProductController::class, 'store']);
+$router->get('/products/{id}/edit', [ProductController::class, 'edit']);
+$router->post('/products/{id}/delete', [ProductController::class, 'destroy']);
+$router->post('/products/{id}', [ProductController::class, 'update']);
+
+// 合同管理
+$router->get('/contracts', [ContractController::class, 'index']);
+$router->get('/contracts/create', [ContractController::class, 'create']);
+$router->post('/contracts', [ContractController::class, 'store']);
+$router->get('/contracts/{id}/edit', [ContractController::class, 'edit']);
+$router->post('/contracts/{id}/payment', [ContractController::class, 'recordPayment']);
+$router->post('/contracts/{id}/delete', [ContractController::class, 'destroy']);
+$router->post('/contracts/{id}', [ContractController::class, 'update']);
+$router->get('/contracts/{id}', [ContractController::class, 'show']);

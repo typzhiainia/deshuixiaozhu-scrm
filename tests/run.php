@@ -1064,6 +1064,39 @@ $test('autoAssign 轮询分配与 first_follow_minutes 超时未首呼回收', s
     $assert(Customer::find($c1)['status'] === 'pool' && Customer::find($c1)['assigned_to'] === null, '回收后应回到公海池');
 });
 
+$test('产品与合同管理：明细汇总、回款统计与 30 天内到期', static function () use ($assert, $admin): void {
+    Auth::actingAs((int) $admin['id']);
+    $now = now();
+    $pid = \App\Models\Product::insert([
+        'name' => '电销年卡', 'code' => 'DX-01', 'category' => '套餐',
+        'unit' => '套', 'price' => 1200, 'status' => 1, 'created_at' => $now, 'updated_at' => $now,
+    ]);
+    $cid = Customer::insert([
+        'name' => '合同测试客', 'phone' => '13400001122', 'status' => 'deal',
+        'priority' => 'high', 'follow_count' => 0, 'created_at' => $now, 'updated_at' => $now,
+    ]);
+    $ctId = \App\Models\Contract::insert([
+        'contract_no' => \App\Models\Contract::generateNo(),
+        'title' => '测试年度合同', 'customer_id' => $cid, 'owner_id' => (int) $admin['id'],
+        'status' => 'active', 'total_amount' => 0, 'paid_amount' => 600,
+        'sign_date' => date('Y-m-d'), 'start_date' => date('Y-m-d'),
+        'end_date' => date('Y-m-d', strtotime('+10 days')),
+        'created_at' => $now, 'updated_at' => $now,
+    ]);
+    $sum = \App\Models\Contract::replaceItems($ctId, [
+        ['product_id' => $pid, 'product_name' => '电销年卡', 'unit' => '套', 'unit_price' => 1200, 'quantity' => 2],
+    ]);
+    \App\Models\Contract::updateById($ctId, ['total_amount' => $sum]);
+    $assert($sum === 2400.0, '明细自动汇总应为 2400');
+
+    $summary = \App\Models\Contract::summary();
+    $assert($summary['total_count'] >= 1, '合同数应 >= 1');
+    $assert($summary['total_amount'] >= 2400.0, '合同总额应 >= 2400');
+    $assert($summary['paid_amount'] >= 600.0, '已回款应 >= 600');
+    $assert($summary['expiring_30d'] >= 1, '30 天内到期合同数应 >= 1');
+    $assert(count(\App\Models\Contract::listByCustomer($cid)) === 1, '按客户查询应命中 1 份合同');
+});
+
 echo "\n结果：{$passed} 通过，{$failed} 失败\n";
 if ($failed > 0) {
     foreach ($failures as $f) {

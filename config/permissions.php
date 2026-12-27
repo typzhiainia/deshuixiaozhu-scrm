@@ -27,6 +27,12 @@ return [
         'recording.analyze' => 'AI 分析录音',
         'recording.delete'  => '删除通话录音',
     ],
+    '产品与合同' => [
+        'product.view'    => '查看产品',
+        'product.manage'  => '管理产品',
+        'contract.view'   => '查看合同',
+        'contract.manage' => '管理合同',
+    ],
     '数据与报表' => [
         'report.view' => '查看统计报表',
         'data.dept'   => '数据范围：本部门',

@@ -132,8 +132,9 @@ class CustomerController extends Controller
             'title'       => '客资详情 · ' . $customer['name'],
             'customer'    => $customer,
             'followups'   => FollowUp::listByCustomer((int) $customer['id'], 200),
-            'recordings'  => CallRecording::listByCustomer((int) $customer['id'], 100),
-            'logs'        => ActivityLog::customerLogs((int) $customer['id'], 100),
+            'recordings'   => CallRecording::listByCustomer((int) $customer['id'], 100),
+            'contracts'    => Acl::can('contract.view') ? \App\Models\Contract::listByCustomer((int) $customer['id']) : [],
+            'logs'         => ActivityLog::customerLogs((int) $customer['id'], 100),
             'nextStatuses' => CustomerService::nextStatuses((string) $customer['status']),
         ]);
     }

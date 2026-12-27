@@ -428,3 +428,37 @@ $errors      = take_errors();
     </div>
 </div>
 </div>
+
+<?php if (\App\Support\Acl::can('contract.view')): ?>
+<div class="kit-card kit-mt-4">
+    <div class="kit-card-head">
+        <span>关联合同（<?= count($contracts ?? []) ?>）</span>
+        <div class="kit-spacer"></div>
+        <?php if (\App\Support\Acl::can('contract.manage')): ?>
+            <a class="kit-btn kit-btn-sm kit-btn-primary" href="<?= e(url('/contracts/create', ['customer_id' => (int) $customer['id']])) ?>">+ 新建合同</a>
+        <?php endif; ?>
+    </div>
+    <div class="kit-card-body kit-tight">
+        <?php if (empty($contracts)): ?>
+            <div class="kit-empty">暂无合同记录</div>
+        <?php else: ?>
+            <div class="kit-table-wrap">
+                <table class="kit-table">
+                    <thead><tr><th>合同</th><th>状态</th><th>总额</th><th>已回款</th><th>到期日期</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($contracts as $ct): ?>
+                        <tr>
+                            <td><a href="<?= e(url('/contracts/' . (int) $ct['id'])) ?>"><?= e($ct['title']) ?></a><div class="kit-cell-sub kit-mono"><?= e($ct['contract_no']) ?></div></td>
+                            <td><?= \App\Models\Contract::statusBadge((string) $ct['status']) ?></td>
+                            <td class="kit-mono">¥<?= e(number_format((float) $ct['total_amount'], 2)) ?></td>
+                            <td class="kit-mono">¥<?= e(number_format((float) $ct['paid_amount'], 2)) ?></td>
+                            <td><?= e($ct['end_date'] ?: '—') ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>

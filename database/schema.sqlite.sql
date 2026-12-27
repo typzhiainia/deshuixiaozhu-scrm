@@ -175,3 +175,54 @@ CREATE INDEX idx_followups_time ON followups (follow_at);
 CREATE INDEX idx_customer_logs_customer ON customer_logs (customer_id);
 CREATE INDEX idx_customer_logs_action ON customer_logs (action, created_at);
 CREATE INDEX idx_operation_logs_user ON operation_logs (user_id, created_at);
+
+CREATE TABLE products (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    code TEXT,
+    category TEXT,
+    unit TEXT DEFAULT '套',
+    price NUMERIC NOT NULL DEFAULT 0,
+    status INTEGER NOT NULL DEFAULT 1,
+    description TEXT,
+    created_by INTEGER,
+    created_at TEXT,
+    updated_at TEXT
+);
+
+CREATE TABLE contracts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contract_no TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    customer_id INTEGER,
+    owner_id INTEGER,
+    status TEXT NOT NULL DEFAULT 'draft',
+    total_amount NUMERIC NOT NULL DEFAULT 0,
+    paid_amount NUMERIC NOT NULL DEFAULT 0,
+    sign_date TEXT,
+    start_date TEXT,
+    end_date TEXT,
+    remark TEXT,
+    created_by INTEGER,
+    created_at TEXT,
+    updated_at TEXT
+);
+
+CREATE TABLE contract_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contract_id INTEGER NOT NULL,
+    product_id INTEGER,
+    product_name TEXT NOT NULL,
+    unit TEXT DEFAULT '套',
+    unit_price NUMERIC NOT NULL DEFAULT 0,
+    quantity NUMERIC NOT NULL DEFAULT 1,
+    amount NUMERIC NOT NULL DEFAULT 0
+);
+
+CREATE INDEX idx_products_status ON products (status);
+CREATE INDEX idx_products_category ON products (category);
+CREATE INDEX idx_contracts_customer ON contracts (customer_id);
+CREATE INDEX idx_contracts_owner ON contracts (owner_id);
+CREATE INDEX idx_contracts_status ON contracts (status);
+CREATE INDEX idx_contracts_end_date ON contracts (end_date);
+CREATE INDEX idx_contract_items_contract ON contract_items (contract_id);

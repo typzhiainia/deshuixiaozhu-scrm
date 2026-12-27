@@ -197,3 +197,57 @@ CREATE TABLE user_tokens (
     UNIQUE KEY uk_user_tokens_token (token),
     KEY idx_user_tokens_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE products (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    name VARCHAR(120) NOT NULL,
+    code VARCHAR(60) DEFAULT NULL,
+    category VARCHAR(60) DEFAULT NULL,
+    unit VARCHAR(20) DEFAULT '套',
+    price DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    status TINYINT NOT NULL DEFAULT 1,
+    description TEXT,
+    created_by INT UNSIGNED DEFAULT NULL,
+    created_at DATETIME DEFAULT NULL,
+    updated_at DATETIME DEFAULT NULL,
+    PRIMARY KEY (id),
+    KEY idx_products_status (status),
+    KEY idx_products_category (category)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE contracts (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    contract_no VARCHAR(60) NOT NULL,
+    title VARCHAR(160) NOT NULL,
+    customer_id INT UNSIGNED DEFAULT NULL,
+    owner_id INT UNSIGNED DEFAULT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'draft',
+    total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    sign_date DATE DEFAULT NULL,
+    start_date DATE DEFAULT NULL,
+    end_date DATE DEFAULT NULL,
+    remark TEXT,
+    created_by INT UNSIGNED DEFAULT NULL,
+    created_at DATETIME DEFAULT NULL,
+    updated_at DATETIME DEFAULT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_contracts_no (contract_no),
+    KEY idx_contracts_customer (customer_id),
+    KEY idx_contracts_owner (owner_id),
+    KEY idx_contracts_status (status),
+    KEY idx_contracts_end_date (end_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE contract_items (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    contract_id INT UNSIGNED NOT NULL,
+    product_id INT UNSIGNED DEFAULT NULL,
+    product_name VARCHAR(120) NOT NULL,
+    unit VARCHAR(20) DEFAULT '套',
+    unit_price DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    quantity DECIMAL(10,2) NOT NULL DEFAULT 1.00,
+    amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    PRIMARY KEY (id),
+    KEY idx_contract_items_contract (contract_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -408,6 +408,120 @@ class Schema
         }
     }
 
+    /**
+     * 产品与合同模块表（products / contracts / contract_items）
+     */
+    public static function ensureProductsAndContractsTables(): void
+    {
+        $isMysql = self::driver() === 'mysql';
+        $sqls = $isMysql ? [
+            'CREATE TABLE IF NOT EXISTS products (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                name VARCHAR(120) NOT NULL,
+                code VARCHAR(60) DEFAULT NULL,
+                category VARCHAR(60) DEFAULT NULL,
+                unit VARCHAR(20) DEFAULT "套",
+                price DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                status TINYINT NOT NULL DEFAULT 1,
+                description TEXT,
+                created_by INT UNSIGNED DEFAULT NULL,
+                created_at DATETIME DEFAULT NULL,
+                updated_at DATETIME DEFAULT NULL,
+                PRIMARY KEY (id),
+                KEY idx_products_status (status),
+                KEY idx_products_category (category)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+            'CREATE TABLE IF NOT EXISTS contracts (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                contract_no VARCHAR(60) NOT NULL,
+                title VARCHAR(160) NOT NULL,
+                customer_id INT UNSIGNED DEFAULT NULL,
+                owner_id INT UNSIGNED DEFAULT NULL,
+                status VARCHAR(20) NOT NULL DEFAULT "draft",
+                total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                sign_date DATE DEFAULT NULL,
+                start_date DATE DEFAULT NULL,
+                end_date DATE DEFAULT NULL,
+                remark TEXT,
+                created_by INT UNSIGNED DEFAULT NULL,
+                created_at DATETIME DEFAULT NULL,
+                updated_at DATETIME DEFAULT NULL,
+                PRIMARY KEY (id),
+                UNIQUE KEY uk_contracts_no (contract_no),
+                KEY idx_contracts_customer (customer_id),
+                KEY idx_contracts_owner (owner_id),
+                KEY idx_contracts_status (status),
+                KEY idx_contracts_end_date (end_date)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+            'CREATE TABLE IF NOT EXISTS contract_items (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                contract_id INT UNSIGNED NOT NULL,
+                product_id INT UNSIGNED DEFAULT NULL,
+                product_name VARCHAR(120) NOT NULL,
+                unit VARCHAR(20) DEFAULT "套",
+                unit_price DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                quantity DECIMAL(10,2) NOT NULL DEFAULT 1.00,
+                amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+                PRIMARY KEY (id),
+                KEY idx_contract_items_contract (contract_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+        ] : [
+            'CREATE TABLE IF NOT EXISTS products (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                code TEXT,
+                category TEXT,
+                unit TEXT DEFAULT "套",
+                price NUMERIC NOT NULL DEFAULT 0,
+                status INTEGER NOT NULL DEFAULT 1,
+                description TEXT,
+                created_by INTEGER,
+                created_at TEXT,
+                updated_at TEXT
+            )',
+            'CREATE TABLE IF NOT EXISTS contracts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                contract_no TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL,
+                customer_id INTEGER,
+                owner_id INTEGER,
+                status TEXT NOT NULL DEFAULT "draft",
+                total_amount NUMERIC NOT NULL DEFAULT 0,
+                paid_amount NUMERIC NOT NULL DEFAULT 0,
+                sign_date TEXT,
+                start_date TEXT,
+                end_date TEXT,
+                remark TEXT,
+                created_by INTEGER,
+                created_at TEXT,
+                updated_at TEXT
+            )',
+            'CREATE TABLE IF NOT EXISTS contract_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                contract_id INTEGER NOT NULL,
+                product_id INTEGER,
+                product_name TEXT NOT NULL,
+                unit TEXT DEFAULT "套",
+                unit_price NUMERIC NOT NULL DEFAULT 0,
+                quantity NUMERIC NOT NULL DEFAULT 1,
+                amount NUMERIC NOT NULL DEFAULT 0
+            )',
+        ];
+
+        try {
+            $pdo = Database::pdo();
+            foreach ($sqls as $sql) {
+                $pdo->exec($sql);
+            }
+            self::ensureIndexes('products', ['idx_products_status' => 'status', 'idx_products_category' => 'category']);
+            self::ensureIndexes('contracts', ['idx_contracts_customer' => 'customer_id', 'idx_contracts_owner' => 'owner_id', 'idx_contracts_status' => 'status', 'idx_contracts_end_date' => 'end_date']);
+            self::ensureIndexes('contract_items', ['idx_contract_items_contract' => 'contract_id']);
+        } catch (\Throwable $e) {
+            // 并发建表等场景忽略
+        }
+    }
+
     private static function driver(): string
     {
         return (string) config('database.driver', 'sqlite');
