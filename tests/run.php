@@ -1121,6 +1121,13 @@ $test('广告平台适配器：巨量 / 百度 / 腾讯 / 快手 回调解析、
 
     $ksResp = \App\Services\AdPlatformService::formatWebhookResponse('kuaishou', ['duplicate' => false]);
     $assert(($ksResp['result'] ?? 0) === 1, '快手响应需包含 result=1');
+
+    $dl = \App\Services\AdPlatformService::parseWebhookPayload('douyin_local', [
+        'data' => ['clue_id' => 'dl2001', 'name' => '本地推客', 'telphone' => '13300001104', 'city_name' => '成都'],
+    ]);
+    $assert($dl['source'] === '巨量本地推' && $dl['phone'] === '13300001104', '巨量本地推解析异常');
+    $dlResp = \App\Services\AdPlatformService::formatWebhookResponse('douyin_local', ['duplicate' => false]);
+    $assert(($dlResp['code'] ?? -1) === 0, '巨量本地推响应需包含 code=0');
 });
 
 echo "\n结果：{$passed} 通过，{$failed} 失败\n";

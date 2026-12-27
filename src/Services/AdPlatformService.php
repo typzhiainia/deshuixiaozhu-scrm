@@ -22,6 +22,11 @@ class AdPlatformService
             'source'   => '巨量引擎',
             'doc_hint' => '填入巨量开放平台 AppID / Secret 及可选 AccessToken',
         ],
+        'douyin_local' => [
+            'label'    => '巨量本地推（抖音生活服务）',
+            'source'   => '巨量本地推',
+            'doc_hint' => '填入巨量本地推 AppID / Secret（权限点：本地推管理 100000005，接口 /tools/clue/life/get/）',
+        ],
         'baidu' => [
             'label'    => '百度（基木鱼 / 营销通）',
             'source'   => '百度广告',
@@ -231,7 +236,7 @@ class AdPlatformService
         if ($code === 'baidu') {
             return ['errno' => 0, 'errmsg' => 'ok'] + $base;
         }
-        if ($code === 'oceanengine') {
+        if ($code === 'oceanengine' || $code === 'douyin_local') {
             return ['code' => 0, 'message' => 'success'] + $base;
         }
         if ($code === 'tencent') {
