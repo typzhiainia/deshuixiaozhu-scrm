@@ -97,5 +97,13 @@ class Setting
                 $GLOBALS['config']['business'][$key] = $value;
             }
         }
+        if (class_exists(\App\Services\AdPlatformService::class)) {
+            foreach (\App\Services\AdPlatformService::settingKeys() as $key) {
+                $value = self::get($key);
+                if ($value !== null) {
+                    $GLOBALS['config']['business'][$key] = $value;
+                }
+            }
+        }
     }
 }

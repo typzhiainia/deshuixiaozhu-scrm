@@ -272,3 +272,49 @@ if (is_file($appMetaFile)) {
         </form>
     </div>
 </div>
+
+<?php $adPlatforms = $adPlatforms ?? \App\Services\AdPlatformService::overview(); ?>
+<div class="kit-card kit-max-w-640 kit-mt-4">
+    <div class="kit-card-head">广告平台线索接入（巨量 / 百度 / 腾讯 / 快手）</div>
+    <div class="kit-card-body">
+        <div class="kit-chart-tip kit-mb-3">
+            填入对应平台的开发者 <strong>AppID / Secret</strong> 并勾选启用，将回调地址配置到广告平台后台即可自动接收线索（自动查重、识别归属地、按规则分配并推送群通知）。
+        </div>
+        <form method="post" action="<?= e(url('/settings/ad-platforms')) ?>">
+            <?= csrf_field() ?>
+            <?php foreach ($adPlatforms as $code => $meta): $cfg = $meta['config']; ?>
+                <div style="border:1px solid var(--border,#e2e8f0);border-radius:10px;padding:12px 14px;margin-bottom:12px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+                        <strong><?= e($meta['label']) ?></strong>
+                        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer">
+                            <input type="checkbox" name="ad_<?= e($code) ?>_enabled" value="1" <?= !empty($cfg['enabled']) ? 'checked' : '' ?>>
+                            <span>启用</span>
+                        </label>
+                    </div>
+                    <div class="kit-chart-tip" style="margin-bottom:8px">
+                        回调地址：<code>POST <?= e($meta['callback_path']) ?></code>（支持 <code>X-Webhook-Secret</code> 或 <code>?secret=</code> 校验；留空则沿用全局 <code>webhook_secret</code>）
+                    </div>
+                    <div class="kit-form-grid">
+                        <div class="kit-form-group">
+                            <label>AppID / ClientID</label>
+                            <input class="kit-form-control" type="text" name="ad_<?= e($code) ?>_app_id" value="<?= e((string) $cfg['app_id']) ?>" placeholder="开发者 AppID">
+                        </div>
+                        <div class="kit-form-group">
+                            <label>AppSecret / ClientSecret</label>
+                            <input class="kit-form-control" type="password" name="ad_<?= e($code) ?>_app_secret" value="<?= e((string) $cfg['app_secret']) ?>" placeholder="开发者 Secret">
+                        </div>
+                        <div class="kit-form-group">
+                            <label>AccessToken（选填）</label>
+                            <input class="kit-form-control" type="text" name="ad_<?= e($code) ?>_access_token" value="<?= e((string) $cfg['access_token']) ?>" placeholder="用于主动拉取或回传转化">
+                        </div>
+                        <div class="kit-form-group">
+                            <label>回调密钥（选填）</label>
+                            <input class="kit-form-control" type="text" name="ad_<?= e($code) ?>_callback_secret" value="<?= e((string) $cfg['callback_secret']) ?>" placeholder="留空则使用全局 webhook_secret">
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+            <button class="kit-btn kit-btn-primary" type="submit">保存广告平台配置</button>
+        </form>
+    </div>
+</div>

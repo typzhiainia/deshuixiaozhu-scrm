@@ -30,6 +30,7 @@ class SettingController extends Controller
             'updateServer'   => $server,
             'updateProduct'  => $product,
             'updateInfo'     => $updateInfo,
+            'adPlatforms'    => \App\Services\AdPlatformService::overview(),
         ]);
     }
 
@@ -71,6 +72,26 @@ class SettingController extends Controller
         );
 
         flash('success', '系统参数已保存，立即生效');
+        redirect('/settings');
+    }
+
+    public function saveAdPlatforms(): void
+    {
+        Acl::authorize('system.setting');
+        $uid = (int) Auth::id();
+        foreach (array_keys(\App\Services\AdPlatformService::PLATFORMS) as $code) {
+            $enabled = !empty($_POST["ad_{$code}_enabled"]) ? '1' : '0';
+            Setting::set("ad_{$code}_enabled", $enabled, $uid);
+            foreach (['app_id', 'app_secret', 'access_token', 'callback_secret'] as $field) {
+                $key = "ad_{$code}_{$field}";
+                if (array_key_exists($key, $_POST)) {
+                    Setting::set($key, trim((string) $_POST[$key]), $uid);
+                }
+            }
+        }
+        Setting::applyToConfig();
+        ActivityLog::operation('系统管理', '广告平台配置', '更新广告平台 AppID / Secret 接入配置');
+        flash('success', '广告平台接入配置已保存，回调接口立即生效');
         redirect('/settings');
     }
 

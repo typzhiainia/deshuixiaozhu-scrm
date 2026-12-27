@@ -1097,6 +1097,32 @@ $test('产品与合同管理：明细汇总、回款统计与 30 天内到期', 
     $assert(count(\App\Models\Contract::listByCustomer($cid)) === 1, '按客户查询应命中 1 份合同');
 });
 
+$test('广告平台适配器：巨量 / 百度 / 腾讯 / 快手 回调解析、去重与响应格式', static function () use ($assert): void {
+    $oe = \App\Services\AdPlatformService::parseWebhookPayload('oceanengine', [
+        'data' => ['clue_id' => 'oe1001', 'name' => '抖音客', 'telphone' => '+8613300001101', 'city_name' => '深圳'],
+    ]);
+    $assert($oe['phone'] === '13300001101' && $oe['source'] === '巨量引擎', '巨量引擎解析异常');
+    $r1 = \App\Services\AdPlatformService::ingestLead($oe);
+    $assert($r1['duplicate'] === false && $r1['customer_id'] > 0, '巨量线索首次应入库');
+    $r1dup = \App\Services\AdPlatformService::ingestLead($oe);
+    $assert($r1dup['duplicate'] === true && $r1dup['customer_id'] === $r1['customer_id'], '重复手机号应去重');
+
+    $bd = \App\Services\AdPlatformService::parseWebhookPayload('baidu', [
+        'clue' => ['user_name' => '百度客', 'mobile' => '13300001102', 'form_name' => '基木鱼咨询'],
+    ]);
+    $assert($bd['source'] === '百度广告' && str_contains((string) $bd['remark'], '基木鱼咨询'), '百度解析异常');
+    $bdResp = \App\Services\AdPlatformService::formatWebhookResponse('baidu', ['duplicate' => false]);
+    $assert(($bdResp['errno'] ?? -1) === 0, '百度响应需包含 errno=0');
+
+    $tx = \App\Services\AdPlatformService::parseWebhookPayload('tencent', [
+        'data' => ['leads_info' => ['leads_name' => '腾讯客', 'leads_tel' => '13300001103']],
+    ]);
+    $assert($tx['source'] === '腾讯广告', '腾讯来源异常');
+
+    $ksResp = \App\Services\AdPlatformService::formatWebhookResponse('kuaishou', ['duplicate' => false]);
+    $assert(($ksResp['result'] ?? 0) === 1, '快手响应需包含 result=1');
+});
+
 echo "\n结果：{$passed} 通过，{$failed} 失败\n";
 if ($failed > 0) {
     foreach ($failures as $f) {

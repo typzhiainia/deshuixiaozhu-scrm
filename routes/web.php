@@ -45,6 +45,7 @@ $router->get('/api/followups', [ApiController::class, 'followups']);
 $router->get('/api/reminders', [ApiController::class, 'reminders']);
 $router->get('/api/reports', [ApiController::class, 'reports']);
 $router->get('/api/reports/calls', [ApiController::class, 'callReport']);
+$router->post('/api/webhooks/leads/{channel}', [ApiController::class, 'webhookLeadByChannel']);
 $router->post('/api/webhooks/leads', [ApiController::class, 'webhookLead']);
 $router->get('/api/profile', [ApiController::class, 'profile']);
 $router->post('/api/profile/password', [ApiController::class, 'changePassword']);
@@ -126,6 +127,7 @@ $router->post('/roles/{id}', [RoleController::class, 'update']);
 
 // 系统参数与在线更新
 $router->get('/settings', [SettingController::class, 'index']);
+$router->post('/settings/ad-platforms', [SettingController::class, 'saveAdPlatforms']);
 $router->post('/settings', [SettingController::class, 'save']);
 $router->post('/settings/update/check', [SettingController::class, 'checkUpdate']);
 $router->post('/settings/update/apply', [SettingController::class, 'applyUpdate']);

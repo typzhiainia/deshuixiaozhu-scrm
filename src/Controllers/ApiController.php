@@ -1068,6 +1068,42 @@ class ApiController extends Controller
         ], 201);
     }
 
+    /**
+     * POST /api/webhooks/leads/{channel} —— 广告平台专用回调（oceanengine / baidu / tencent / kuaishou）
+     */
+    public function webhookLeadByChannel(string $channel): void
+    {
+        $code = strtolower(trim($channel));
+        if (!\App\Services\AdPlatformService::isSupported($code)) {
+            $this->fail('不支持的广告平台渠道：' . $channel, 404);
+        }
+
+        $cfg = \App\Services\AdPlatformService::config($code);
+        if (!$cfg['enabled']) {
+            $this->fail('该广告平台接入尚未启用（请在后台「系统参数 → 广告平台线索接入」开启）', 403);
+        }
+
+        $expected = \App\Services\AdPlatformService::expectedSecret($code);
+        if ($expected !== '') {
+            $provided = trim((string) ($_SERVER['HTTP_X_WEBHOOK_SECRET'] ?? ($_GET['secret'] ?? '')));
+            if ($provided === '' || !hash_equals($expected, $provided)) {
+                $this->fail('回调密钥校验失败', 401);
+            }
+        }
+
+        $lead = \App\Services\AdPlatformService::parseWebhookPayload($code, $this->body());
+        try {
+            $result = \App\Services\AdPlatformService::ingestLead($lead);
+        } catch (\RuntimeException $e) {
+            $this->fail($e->getMessage(), 422);
+        }
+
+        json_response(
+            \App\Services\AdPlatformService::formatWebhookResponse($code, $result),
+            $result['duplicate'] ? 200 : 201
+        );
+    }
+
     private function body(): array
     {
         $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
